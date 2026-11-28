@@ -288,10 +288,9 @@ function drawFeedback(t, y) {
   const label=fx.label||(hit?'onBeat':fx.kind==='miss'?'tooLate':'offBeat');
   const art=$('judgmentArt'),text=$('judgmentText'),detail=$('judgmentDetail');
   layer.hidden=false;layer.dataset.feedback=label;
-  art.hidden=label==='offBeat';text.hidden=label!=='offBeat';detail.hidden=!hit;
+  art.hidden=label==='offBeat';text.hidden=label!=='offBeat';detail.hidden=true;
   if(label==='offBeat'){text.textContent='OFF BEAT!';text.style.top=((y+14)/675*100)+'%';}
   else {if(art.dataset.name!==label){art.src=assetPaths[label];art.dataset.name=label;}art.style.top=(y/675*100)+'%';art.style.width='calc('+(hit?284:350)+' / 675 * 100cqh)';}
-  if(hit){detail.textContent=fx.kind.toUpperCase()+' · '+(fx.delta>0?'+':'')+Math.round(fx.delta*1000)+' ms';detail.style.top=((y+79)/675*100)+'%';}
 }
 
 function hand(x,y,size=240,rotation=Math.PI/2,open=false){const a=assets.hand;if(!a)return;c.save();c.translate(x,y);c.rotate(rotation);c.drawImage(a,0,open?0:a.height/2,a.width/3,a.height/2,-size/2,-size/2,size,size);c.restore();}
