@@ -19,3 +19,4 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:16px;pa
 .ui-beat-hud{background:transparent url('../elements/rhythm/variable-bars/slim/bar-4-pending-slim.svg') center/100% 100% no-repeat;isolation:isolate}
 .ui-dot{background:transparent;transform:translateZ(0)}
 .ui-dot[data-result="miss"]{background:var(--cream)}
+.ui-count-art{position:absolute;left:35%;top:23%;width:30%;height:54%;object-fit:contain;pointer-events:none}.ui-count-art.is-number{transform:scale(1.12)}.ui-entry-message{position:absolute;left:15%;right:15%;bottom:11%;text-align:center;font-size:clamp(10px,1.2cqw,18px);line-height:1.5}.ui-count-in:focus{outline:none}

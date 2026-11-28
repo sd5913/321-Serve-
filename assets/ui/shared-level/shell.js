@@ -2,39 +2,73 @@
 'use strict';
 const level=Number(document.body.dataset.level),frame=document.getElementById('nativeGame'),stage=document.getElementById('levelScreen');
 const ui=new URL('../elements/',document.currentScript.src),asset=p=>new URL(p,ui).href;
-const title=new URL('../level-select/title-'+level+'.svg',document.currentScript.src).href;
+const bridgeBase=new URL('.',document.currentScript.src);
+const countFiles=['countdown-3.svg','countdown-2.svg','countdown-1.svg','countdown-go-red.svg'].map(name=>asset('tutorial/rice-rice-baby/'+name));
 const colors=level===2?['#357CFF','#72a5ff','#4c88e8']:['#FF786E','#ff9b91','#e86b61'];
 stage.style.cssText=`--accent:${colors[0]};--result-light:${colors[1]};--result-dark:${colors[2]}`;
 const image=(path,alt,cls='')=>`<img class="${cls}" src="${asset(path)}" alt="${alt}">`;
 const button=(id,path,alt,cls='')=>`<button id="${id}" class="image-button ${cls}" type="button" aria-label="${alt}">${image(path,alt)}</button>`;
 const layer=document.createElement('div');layer.className='ui-layer';
 layer.innerHTML=`<div id="uiHud" hidden><span id="uiScore" class="ui-score">000000</span>${button('uiPause','buttons/pause.svg','Pause','ui-pause')}<img id="uiJudgment" class="ui-judgment" alt="" hidden><div class="ui-beat-hud" id="uiBeatHud" role="img" aria-label="Four-input judgment group">${'<i class="ui-dot"></i>'.repeat(4)}</div><span id="uiCombo" class="ui-combo">0 COMBO</span><div id="uiDirections" class="ui-directions" ${level===2?'':'hidden'}><button data-direction="left" aria-label="Jump left">←</button><button data-direction="up" aria-label="Jump up">↑</button><button data-direction="right" aria-label="Jump right">→</button></div><div class="ui-progress"><i id="uiProgress"></i></div></div>
-<section id="uiIntro" class="ui-cover ui-intro" aria-label="${level===2?'How to Catch a Fish':'Sashimi, Baby!'}">${image('branding/logo-321-serve.svg','321 Serve!','ui-logo')}<img class="ui-level-title" src="${title}" alt="${level===2?'How to Catch a Fish':'Sashimi, Baby!'}">${button('uiStart','buttons/unified/start.svg','Start','ui-start')}${button('uiBack','buttons/unified/back.svg','Back to levels','ui-back')}</section>
+<section id="uiIntro" class="ui-cover ui-intro ui-count-in" aria-label="Countdown" tabindex="0"><img id="uiCount" class="ui-count-art" alt="" hidden><p id="uiEntryMessage" class="ui-entry-message" role="status">Loading…</p>${button('uiBack','buttons/unified/back.svg','Back to levels','ui-back')}</section>
 <section id="uiPaused" class="ui-cover" hidden><div class="ui-panel" role="dialog" aria-modal="true" aria-label="Paused">${image('titles/paused.svg','PAUSED','ui-panel-title')}${button('uiResume','buttons/unified/resume.svg','Resume','ui-resume')}${button('uiRestart','buttons/unified/restart.svg','Restart','ui-restart')}${button('uiHome','buttons/unified/home-pause.svg','Home','ui-home')}<button id="uiSettings" class="ui-settings-link">SETTINGS</button></div></section>
 <section id="uiSettingsPanel" class="ui-cover" hidden><div class="ui-panel" role="dialog" aria-modal="true" aria-label="Settings">${image('titles/settings.svg','SETTINGS','ui-panel-title')}<div class="ui-setting-body"><button id="uiMuteSettings">SOUND ON</button><p>Sound uses this level’s original audio mix.</p></div>${button('uiSettingsBack','buttons/unified/back.svg','Back','ui-settings-back')}</div></section>
 <section id="uiQuit" class="ui-cover ui-quit" hidden><div class="ui-panel" role="dialog" aria-modal="true" aria-label="Quit game?">${image('titles/quit-game.svg','QUIT GAME?','ui-panel-title')}${image('labels/progress-will-be-lost.svg','Your progress will be lost.','ui-quit-message')}${button('uiCancelQuit','buttons/unified/cancel.svg','Cancel','ui-resume')}${button('uiConfirmQuit','buttons/unified/quit.svg','Quit','ui-home')}</div></section>
 <section id="uiResults" class="ui-cover ui-results" aria-label="Results" hidden>${image('branding/logo-321-serve.svg','321 Serve!','ui-result-logo')}${image('titles/nice-cuts.svg','NICE CUTS!','ui-result-title')}<img id="uiAccuracy" class="ui-accuracy" alt="0%">${image('result/label-on-beat.svg','ON BEAT','ui-result-tag')}${image('decorations/celebration-left.svg','','ui-celebration left')}${image('decorations/celebration-right.svg','','ui-celebration right')}<p id="uiResultStats" class="ui-result-stats"></p>${button('uiResultRetry','buttons/unified/retry.svg','Retry','ui-result-retry')}${button('uiResultHome','buttons/unified/home-result.svg','Home','ui-result-home')}</section><span id="uiAnnounce" class="ui-sr-only" role="status"></span>`;
 stage.append(layer);
 const $=id=>document.getElementById(id),dots=[...layer.querySelectorAll('.ui-dot')];
-let adapter,paused=false,muted=false,started=false,lastEvent='',feedbackUntil=0,finished=false;
-$('uiStart').disabled=true;
+let adapter,paused=false,muted=false,started=false,lastEvent='',feedbackUntil=0,finished=false,entryBusy=false,entryVersion=0;
+stage.dataset.entryState='loading';frame.inert=true;
+const countReady=Promise.all(countFiles.map(src=>{const img=new Image();img.src=src;return img.decode();}));
+// Attach a rejection handler immediately; display failures when initialization reaches count-in.
+countReady.catch(()=>{});
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function home(){location.assign(new URL('../../index.html#level-'+level,location.href));}
 function hideModals(){for(const id of ['uiPaused','uiSettingsPanel','uiQuit'])$(id).hidden=true;}
 function feedback(label){if(!started||paused||finished)return;const el=$('uiJudgment');el.dataset.label=label;el.src=asset('feedback/'+label+'.svg');el.alt=label.replaceAll('-',' ').toUpperCase();el.hidden=false;feedbackUntil=performance.now()+700;$('uiAnnounce').textContent=el.alt;}
 window.LevelUI={feedback};
-async function begin(){if(!adapter)return;frame.inert=false;hideModals();paused=false;finished=false;lastEvent='';feedbackUntil=0;$('uiJudgment').hidden=true;$('uiResults').hidden=true;$('uiIntro').hidden=true;$('uiHud').hidden=false;dots.forEach(d=>d.removeAttribute('data-result'));started=true;await adapter.start();frame.contentWindow.focus();}
+function entryMessage(state,text){stage.dataset.entryState=state;$('uiEntryMessage').textContent=text;$('uiEntryMessage').hidden=!text;}
+async function begin(){
+ if(!adapter||!adapter.ready()||entryBusy)return;
+ entryBusy=true;const version=++entryVersion;started=false;frame.inert=true;adapter.stop();hideModals();paused=false;finished=false;lastEvent='';feedbackUntil=0;$('uiJudgment').hidden=true;$('uiResults').hidden=true;$('uiHud').hidden=true;$('uiIntro').hidden=false;dots.forEach(d=>d.removeAttribute('data-result'));
+ try{await countReady;}catch{entryBusy=false;entryMessage('error','Artwork could not load. Tap to reload.');return;}
+ $('uiCount').src=countFiles[0];$('uiCount').alt='3';$('uiCount').hidden=false;
+ let timeout;
+ try{entryMessage('preparing-audio','');await Promise.race([adapter.prepare(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Audio gesture needed')),700);})]);}
+ catch{clearTimeout(timeout);entryBusy=false;entryMessage('awaiting-audio','Tap anywhere to enable sound');return;}
+ clearTimeout(timeout);if(version!==entryVersion)return;
+ entryMessage('countdown','');
+ for(let i=0;i<countFiles.length;i++){
+  $('uiCount').src=countFiles[i];$('uiCount').alt=['3','2','1','GO!'][i];$('uiCount').dataset.step=String(i);$('uiCount').classList.toggle('is-number',i<3);$('uiAnnounce').textContent=$('uiCount').alt;
+  await delay(800);if(version!==entryVersion)return;
+ }
+ try{entryMessage('starting','');await adapter.start();if(version!==entryVersion)return;started=true;frame.inert=false;$('uiIntro').hidden=true;$('uiHud').hidden=false;entryMessage('playing','');frame.contentWindow.focus();}
+ catch{entryMessage('awaiting-audio','Tap anywhere to enable sound');}
+ finally{entryBusy=false;}
+}
 async function pause(){if(!started||finished||paused)return;paused=true;frame.inert=true;await adapter.pause();$('uiJudgment').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();}
 async function resume(){try{await adapter.resume();hideModals();paused=false;frame.inert=false;frame.contentWindow.focus();}catch{$('uiAnnounce').textContent='Tap Resume to enable audio.';}}
 function sound(){muted=!muted;adapter?.mute(muted);for(const id of ['uiSound','uiMuteSettings'])$(id).textContent=muted?'SOUND OFF':'SOUND ON';$('uiSound').setAttribute('aria-pressed',String(muted));}
 function result(s){finished=true;$('uiHud').hidden=true;$('uiResults').hidden=false;hideModals();const accuracy=Math.max(0,Math.min(100,Math.round(s.hits/Math.max(1,s.total)*100)));$('uiAccuracy').src=asset('result/percentages/'+String(accuracy).padStart(3,'0')+'.svg');$('uiAccuracy').alt=accuracy+'%';$('uiResultStats').textContent=`ON BEAT ${s.hits} / ${s.total} · SCORE ${s.score}`;$('uiResultRetry').focus();}
 function tick(){if(adapter&&started&&!paused&&!finished){const s=adapter.snapshot();$('uiScore').textContent=String(s.score).padStart(6,'0');$('uiCombo').textContent=s.combo+' COMBO';$('uiProgress').style.width=(Math.max(0,Math.min(1,s.progress))*100)+'%';const entries=s.results||[],page=Math.floor(Math.max(0,entries.length-1)/4);dots.forEach((dot,i)=>{const r=entries[page*4+i];if(r)dot.dataset.result=r==='hit'?'hit':'miss';else dot.removeAttribute('data-result');});$('uiBeatHud').setAttribute('aria-label',`Four-input judgment group: ${entries.slice(page*4).join(', ')||'pending'}`);if(s.event&&s.event.id!==lastEvent){lastEvent=s.event.id;feedback(s.event.label);}if(performance.now()>feedbackUntil)$('uiJudgment').hidden=true;if(s.finished)result(s);}requestAnimationFrame(tick);}
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();paused?resume():pause();return;}if(started&&!paused&&!finished&&!e.repeat&&['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight'].includes(e.code)&&!e.target.closest('button')){(frame.contentDocument.activeElement||frame.contentDocument.body).dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true,cancelable:true}));e.preventDefault();}});
-for(const id of ['uiStart','uiRestart','uiResultRetry'])$(id).onclick=begin;
+for(const id of ['uiRestart','uiResultRetry'])$(id).onclick=begin;
+$('uiIntro').addEventListener('click',e=>{if(e.target.closest('button'))return;if(stage.dataset.entryState==='error'){location.reload();return;}if(stage.dataset.entryState==='awaiting-audio')begin();});
+$('uiIntro').addEventListener('keydown',e=>{if(['Enter','Space'].includes(e.code)&&stage.dataset.entryState==='awaiting-audio'){e.preventDefault();begin();}});
 $('uiPause').onclick=pause;$('uiResume').onclick=resume;$('uiBack').onclick=home;$('uiResultHome').onclick=home;
 $('uiHome').onclick=()=>{$('uiPaused').hidden=true;$('uiQuit').hidden=false;$('uiCancelQuit').focus();};$('uiCancelQuit').onclick=()=>{$('uiQuit').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();};$('uiConfirmQuit').onclick=home;
 $('uiSettings').onclick=()=>{$('uiPaused').hidden=true;$('uiSettingsPanel').hidden=false;$('uiMuteSettings').focus();};$('uiSettingsBack').onclick=()=>{$('uiSettingsPanel').hidden=true;$('uiPaused').hidden=false;$('uiSettings').focus();};$('uiSound').onclick=sound;$('uiMuteSettings').onclick=sound;
 $('uiFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.();};
 layer.querySelectorAll('[data-direction]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();if(started&&!paused&&!finished)adapter.input(b.dataset.direction);});
-frame.addEventListener('load',()=>{const doc=frame.contentDocument,script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js':'sushi-adapter.js?v=level3-crisp-1',document.currentScript?.src||new URL('../ui/shared-level/shell.js',location.href)).href;script.onload=()=>{adapter=frame.contentWindow.LevelUIAdapter;const ready=()=>{if(adapter?.ready()){$('uiStart').disabled=false;return;}setTimeout(ready,100);};ready();};doc.body.append(script);});
+function connectNative(){
+ const doc=frame.contentDocument;if(!doc||doc.readyState!=='complete'||!doc.URL.includes('index.game.html')||doc.__sharedUIAttached)return;
+ doc.__sharedUIAttached=true;
+ const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to reload.');return;}if(adapter.ready()){adapter.mute(muted);begin();return;}setTimeout(waitReady,100);};
+ if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
+ const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=count-in-1':'sushi-adapter.js?v=count-in-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to reload.');doc.body.append(script);
+}
+frame.addEventListener('load',connectNative);
+// A cached child document can finish before this deferred shell script executes.
+connectNative();
 requestAnimationFrame(tick);
 })();

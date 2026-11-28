@@ -19,7 +19,7 @@ const key = { left: 'a', right: 'd', up: 'w' };
     assert.equal(await page.locator('#selectedLevelTitle').getAttribute('alt'), 'How to Catch a Fish');
     assert.ok(await page.locator('#selectedLevelTitle').evaluate(img => img.decode().then(() => img.naturalWidth)));
     await page.click('#playLevel');
-    await page.waitForURL('**/assets/fish-beat-kitchen/index.html');
+    await page.waitForURL('**/assets/fish-beat-kitchen/index.html*');
     // This suite exercises the preserved native engine; shared UI is covered separately.
     await page.goto(new URL('index.game.html',page.url()).href);
     await page.waitForFunction(() => !document.getElementById('start').disabled);

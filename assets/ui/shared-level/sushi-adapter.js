@@ -43,6 +43,8 @@ document.addEventListener('click',e=>{if(held){e.preventDefault();e.stopImmediat
 document.addEventListener('click',e=>{if(!held&&running&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
 window.LevelUIAdapter={
 ready:()=>artReady,
+stop:()=>{held=false;sessionId++;clearPendingTimers();timerRecords=[];running=false;if(raf)cancelAnimationFrame(raf);stopBgm();},
+prepare:async()=>{initAudio();await audioCtx.resume();if(audioCtx.state!=='running')throw Error('Audio not running');},
 start:async()=>{timerRecords=[];held=false;startGame();},
 input:direction=>{if(!held)judge(direction==='left'?'L':'R');},
 pause:async()=>{held=true;pausedAt=performance.now();running=false;if(raf)cancelAnimationFrame(raf);animations=document.getAnimations().filter(a=>a.playState==='running');animations.forEach(a=>a.pause());for(const r of timerRecords){clearTimeout(r.id);r.ms=Math.max(0,r.ms-(pausedAt-r.at));}if(audioCtx?.state==='running')await audioCtx.suspend();bgmEl?.pause();},

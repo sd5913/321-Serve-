@@ -13,7 +13,7 @@ The sushi world retains its 960x540 interaction coordinates and original travel 
 
 The slim bar displays four resolved native judgments per page. It holds a completed page until the next judgment, and does not reset on every press. Inputs ignored by a native engine remain ignored; the UI does not add judgments. Native Perfect and Good both display ON BEAT, native missed notes display TOO LATE, and native wrong/empty input feedback displays OFF BEAT. An engine without an early/late classification is not given a new one.
 
-Tutorial content is retained in the native pages and has not been redesigned. The shared entry goes directly to each level's native start function. Fish retains its three directional controls, including the up input; sushi retains left/right touch and keyboard control.
+Tutorial content is retained in the native pages and has not been redesigned. The shared entry shows 3, 2, 1 and red GO!, each for 0.8 seconds, then calls the native start function. There is no second START button. Fish retains its three directional controls, including the up input; sushi retains left/right touch and keyboard control.
 
 ## Pause and sound
 
@@ -22,3 +22,12 @@ Pausing suspends the existing AudioContext and freezes animation. Sushi's perfor
 ## Verification
 
 Serve the repository locally and run `tests/shared-level-ui.cjs` with `ENTRY_URL` set to the served root, `BROWSER_PATH` set to Chromium and `playwright` available. It checks desktop, landscape and portrait sizes, native hit feedback, score/pause alignment, pause/resume, four-slot paging, result assets and native restart. Timing tests may move native timestamps only inside the test fixture; production charts are unchanged.
+
+
+## Count-in and cached entry initialization
+
+The shell handles both a future iframe load event and a native document that has already completed loading. A per-document guard installs exactly one adapter. This fixes the race where a cached native page completed before the deferred shell script registered its load listener, leaving the former START button disabled.
+
+Assets are decoded before count-in. AudioContext resume is attempted before count-in without starting the soundtrack or game clock. If browser audio policy requires a gesture, the 3 screen displays “Tap anywhere to enable sound”; a screen tap or Enter/Space retries resume. It never adds a START button. Once audio is available, count-in runs automatically and native gameplay/music starts afterward with its original timing. Restart and Retry use the same count-in path.
+
+`tests/level-count-in.cjs` covers delayed shell initialization, cached reload, the four 0.8-second count-in frames, restart and recoverable blocked audio.
