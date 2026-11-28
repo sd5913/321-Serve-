@@ -1,10 +1,11 @@
 (function(){
 'use strict';
-const style=document.createElement('style');style.textContent=`html,body{margin:0!important;padding:0!important;min-height:0!important;width:100%;height:100%;overflow:hidden;background:#357cff}main{width:100%!important;height:100%;max-width:none!important}header,footer,#beat-status,#judgment{display:none!important}.stage{position:absolute;inset:0}canvas{width:100%!important;height:100%!important;object-fit:contain}`;document.head.append(style);
+const host=window.LevelUIHost||parent,direct=host===window;
+const style=document.createElement('style');style.textContent=direct?`.native-world>main{width:100%!important;height:100%;margin:0;padding:0;max-width:none!important}.native-world header,.native-world footer,#beat-status,#judgment{display:none!important}.native-world .stage{position:absolute;inset:0}.native-world canvas{width:100%!important;height:100%!important;object-fit:contain}`:`html,body{margin:0!important;padding:0!important;min-height:0!important;width:100%;height:100%;overflow:hidden;background:#357cff}main{width:100%!important;height:100%;max-width:none!important}header,footer,#beat-status,#judgment{display:none!important}.stage{position:absolute;inset:0}canvas{width:100%!important;height:100%!important;object-fit:contain}`;document.head.append(style);
 let held=false,pausedAt=0;
 function fitCanvas(){const scale=Math.min(3,devicePixelRatio||1)*scene.clientWidth/width;scene.width=Math.max(1,Math.round(width*scale));scene.height=Math.max(1,Math.round(height*scale));ctx.setTransform(scale,0,0,scale,0,0);if(art.net)draw(run?nowInRun():performance.now()/1000,!run);}
 addEventListener('resize',fitCanvas);ready.then(fitCanvas);
-window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();parent.document.getElementById(held?'uiResume':'uiPause').click();}else if(held){e.preventDefault();e.stopImmediatePropagation();}},true);
+if(!direct)window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();host.document.getElementById(held?'uiResume':'uiPause').click();}else if(held){e.preventDefault();e.stopImmediatePropagation();}},true);
 window.LevelUIAdapter={
 ready:()=>!start.disabled,
 error:()=>status.textContent.startsWith('Could not load')?status.textContent:null,

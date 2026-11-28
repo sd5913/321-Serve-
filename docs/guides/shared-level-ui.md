@@ -6,7 +6,7 @@ The live entry pages for How to Catch a Fish and Sashimi, Baby! use the same 19.
 
 - `assets/ui/shared-level/shell.css` and `shell.js`: shared presentation and navigation.
 - `fish-adapter.js` and `sushi-adapter.js`: read the native score, resolved notes and completion state; forward the existing controls; freeze/resume the native clock and animations for the new pause menu.
-- Each level's `index.game.html` is an exact copy of its previously published `index.html`, including any embedded artwork/audio. It can also be opened directly for native-engine regression testing.
+- Archived `index.game.html` files preserve the previous embedded builds for native-engine regression testing. The live entries now run without iframes; level 3 loads extracted CSS/JS and lossless runtime artwork. See `offline-play.md`.
 - `fish.js`, `rhythm.js`, the sushi source HTML, charts, scoring, hit windows and music files are unchanged. Level 1 is unchanged apart from returning to a selected level through the menu hash.
 
 The sushi world retains its 960x540 interaction coordinates and original travel time. It scales uniformly by height within the wider frame; background and countertop extend to the sides. Landing-effect rectangles are converted to world coordinates so scaling does not displace the effects. No gameplay sprite is stretched.
@@ -26,7 +26,7 @@ Serve the repository locally and run `tests/shared-level-ui.cjs` with `ENTRY_URL
 
 ## Count-in and cached entry initialization
 
-The shell polls for the actual native engine readiness and also handles the iframe load event. It does not wait for unrelated resources to finish loading. A per-document guard installs exactly one adapter. This fixes the race where a cached native page completed before the deferred shell script registered its load listener, leaving the former START button disabled.
+The shell polls actual native engine readiness in the same document. It does not require iframe access or wait for unrelated resources to finish loading. A per-document guard installs exactly one adapter. This fixes the race where a cached native page completed before the deferred shell script registered its load listener, leaving the former START button disabled.
 
 Count-in images use image load events, with a timeout and retry prompt. Level 3 artwork reports load failures to the shell, so it cannot silently leave entry readiness false. AudioContext resume is attempted before count-in without starting the soundtrack or game clock. If browser audio policy requires a gesture, the 3 screen displays “Tap anywhere to enable sound”; a screen tap or Enter/Space retries resume. It never adds a START button. Once audio is available, count-in runs automatically and native gameplay/music starts afterward with its original timing. Restart and Retry use the same count-in path.
 

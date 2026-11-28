@@ -1,6 +1,7 @@
 (function(){
 'use strict';
-const level=Number(document.body.dataset.level),frame=document.getElementById('nativeGame'),stage=document.getElementById('levelScreen');
+const level=Number(document.body.dataset.level),direct=document.body.dataset.standalone==='true',frame=document.getElementById(direct?'nativeLayer':'nativeGame'),stage=document.getElementById('levelScreen');
+if(direct){Object.defineProperties(frame,{contentWindow:{value:window},contentDocument:{value:document}});window.LevelUIHost=window;}
 const ui=new URL('../elements/',document.currentScript.src),asset=p=>new URL(p,ui).href;
 const bridgeBase=new URL('.',document.currentScript.src);
 const countFiles=['countdown-3.svg','countdown-2.svg','countdown-1.svg','countdown-go-red.svg'].map(name=>asset('tutorial/rice-rice-baby/'+name));
@@ -53,7 +54,7 @@ async function resume(){try{await adapter.resume();hideModals();paused=false;fra
 function sound(){muted=!muted;adapter?.mute(muted);for(const id of ['uiSound','uiMuteSettings'])$(id).textContent=muted?'SOUND OFF':'SOUND ON';$('uiSound').setAttribute('aria-pressed',String(muted));}
 function result(s){finished=true;$('uiHud').hidden=true;$('uiResults').hidden=false;hideModals();const accuracy=Math.max(0,Math.min(100,Math.round(s.hits/Math.max(1,s.total)*100)));$('uiAccuracy').src=asset('result/percentages/'+String(accuracy).padStart(3,'0')+'.svg');$('uiAccuracy').alt=accuracy+'%';$('uiResultStats').textContent=`ON BEAT ${s.hits} / ${s.total} · SCORE ${s.score}`;$('uiResultRetry').focus();}
 function tick(){if(adapter&&started&&!paused&&!finished){const s=adapter.snapshot();$('uiScore').textContent=String(s.score).padStart(6,'0');$('uiCombo').textContent=s.combo+' COMBO';$('uiProgress').style.width=(Math.max(0,Math.min(1,s.progress))*100)+'%';const entries=s.results||[],page=Math.floor(Math.max(0,entries.length-1)/4);dots.forEach((dot,i)=>{const r=entries[page*4+i];if(r)dot.dataset.result=r==='hit'?'hit':'miss';else dot.removeAttribute('data-result');});$('uiBeatHud').setAttribute('aria-label',`Four-input judgment group: ${entries.slice(page*4).join(', ')||'pending'}`);if(s.event&&s.event.id!==lastEvent){lastEvent=s.event.id;feedback(s.event.label);}if(performance.now()>feedbackUntil)$('uiJudgment').hidden=true;if(s.finished)result(s);}requestAnimationFrame(tick);}
-window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();paused?resume():pause();return;}if(started&&!paused&&!finished&&!e.repeat&&['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight'].includes(e.code)&&!e.target.closest('button')){(frame.contentDocument.activeElement||frame.contentDocument.body).dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true,cancelable:true}));e.preventDefault();}});
+window.addEventListener('keydown',e=>{const gameKey=['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight'].includes(e.code);if(e.code==='Escape'){e.preventDefault();if(direct)e.stopImmediatePropagation();paused?resume():pause();return;}if(direct){if(gameKey&&(!started||paused||finished)){e.preventDefault();e.stopImmediatePropagation();}return;}if(started&&!paused&&!finished&&!e.repeat&&gameKey&&!e.target.closest('button')){(frame.contentDocument.activeElement||frame.contentDocument.body).dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true,cancelable:true}));e.preventDefault();}},direct);
 for(const id of ['uiRestart','uiResultRetry'])$(id).onclick=begin;
 $('uiIntro').addEventListener('click',e=>{if(e.target.closest('button'))return;if(['error','loading-retry'].includes(stage.dataset.entryState)){location.reload();return;}if(stage.dataset.entryState==='awaiting-audio')begin();});
 $('uiIntro').addEventListener('keydown',e=>{if(['Enter','Space'].includes(e.code)&&stage.dataset.entryState==='awaiting-audio'){e.preventDefault();begin();}});
@@ -64,15 +65,16 @@ $('uiFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen()
 layer.querySelectorAll('[data-direction]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();if(started&&!paused&&!finished)adapter.input(b.dataset.direction);});
 function connectNative(){
  let doc;try{doc=frame.contentDocument;}catch{return;}
- if(!doc||!doc.URL.includes('index.game.html')||doc.__sharedUIAttached)return;
+ if(!doc||(!direct&&!doc.URL.includes('index.game.html'))||doc.__sharedUIAttached)return;
  // Native execution can be ready while unrelated images still hold the window load event open.
- const engineReady=level===2?!!frame.contentWindow.FishRhythm&&doc.getElementById('start')?.disabled===false:!!doc.getElementById('wrap')?.style.transform;
+ if(direct&&frame.dataset.runtime==='error'){entryMessage('error','The game could not load. Tap to retry.');clearInterval(nativePoll);return;}
+ const engineReady=level===2?!!frame.contentWindow.FishRhythm&&doc.getElementById('start')?.disabled===false:direct?frame.dataset.runtime==='ready':!!doc.getElementById('wrap')?.style.transform;
  if(!engineReady)return;
  doc.__sharedUIAttached=true;
  clearInterval(nativePoll);
  const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.mute(muted);begin();return;}setTimeout(waitReady,100);};
  if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
- const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=loading-fix-1':'sushi-adapter.js?v=loading-fix-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
+ const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=direct-1':'sushi-adapter.js?v=direct-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
 }
 frame.addEventListener('load',connectNative);
 // Check actual engine readiness rather than requiring the entire child page to finish loading.

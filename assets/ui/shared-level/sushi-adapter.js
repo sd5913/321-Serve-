@@ -1,46 +1,48 @@
 (function(){
 'use strict';
+const host=window.LevelUIHost||parent,direct=host===window;
+const worldWidth=()=>direct?document.getElementById('nativeLayer').clientWidth:innerWidth,worldHeight=()=>direct?document.getElementById('nativeLayer').clientHeight:innerHeight;
 // Keep the original 960x540 interaction coordinates and timings; only fit the world in the shared frame.
-const style=document.createElement('style');style.textContent=`html,body{background:transparent!important;overflow:hidden;width:100%;height:100%}#wrap{position:absolute;left:50%;top:50%;width:960px;height:540px;transform:translate(-50%,-50%) scale(var(--world-scale,1))!important}#game{border-radius:0;box-shadow:none;background:transparent;overflow:visible}#game:before{display:none}#board{left:calc(-1 * var(--world-side,0px));right:calc(-1 * var(--world-side,0px))}#hud,#comboBadge,#feedback,#recipeTitle,#levelTxt,#nextHint,#keySignal,#keys{visibility:hidden!important}#recipes{display:none!important}#clearScreen{visibility:hidden!important}#startScreen{visibility:hidden!important}`;document.head.append(style);
+const style=document.createElement('style');style.textContent=`html,body{background:transparent!important;overflow:hidden;width:100%;height:100%}#wrap{position:absolute;left:50%;top:50%;width:960px;height:540px;transform:translate(-50%,-50%) scale(var(--world-scale,1))!important}#game{border-radius:0;box-shadow:none;background:transparent;overflow:visible}#game:before{display:none}#board{left:calc(-1 * var(--world-side,0px));right:calc(-1 * var(--world-side,0px))}#hud,#comboBadge,#feedback,#recipeTitle,#levelTxt,#nextHint,#keySignal,#keys{visibility:hidden!important}#recipes{display:none!important}#clearScreen{visibility:hidden!important}#startScreen{visibility:hidden!important}`;if(direct)style.textContent=style.textContent.replace(/html,body\{[^}]+\}/,'');document.head.append(style);
 // Asset substitution only: retain every native box, animation, chart and audio reference.
 const artBase=new URL('../../level3/',document.currentScript.src),artURL=p=>new URL(p,artBase).href;
-const replacements={S:artURL('salmon-character-style-1-front.png'),Kbad:artURL('squid-character-frightened.png'),chopClosed:artURL('hand-chopsticks-pinch.png?v=matte-1'),chopOpen:artURL('hand-chopsticks-flick-small.png?v=matte-1'),chopWide:artURL('hand-chopsticks-flick-large.png?v=matte-1')};
+const replacements={S:artURL('runtime/salmon-character-style-1-front.webp'),Kbad:artURL('runtime/squid-character-frightened.webp'),chopClosed:artURL('runtime/hand-chopsticks-pinch.webp?v=direct-1'),chopOpen:artURL('runtime/hand-chopsticks-flick-small.webp?v=direct-1'),chopWide:artURL('runtime/hand-chopsticks-flick-large.webp?v=direct-1')};
 const oldArt=new Map(Object.entries(replacements).map(([key,url])=>[IMG[key],url]));
 Object.assign(IMG,replacements);
-SLICE.S[0]=artURL('salmon-slice-set-b-5.png');SLICE.K[0]=artURL('squid-slice-curved.png');
+SLICE.S[0]=artURL('runtime/salmon-slice-set-b-5.webp');SLICE.K[0]=artURL('runtime/squid-slice-curved.webp');
 for(const img of document.images){const replacement=oldArt.get(img.getAttribute('src'));if(replacement)img.src=replacement;}
 chopImg.src=IMG.chopClosed;
-const board=artURL('cutting-board-1.png'),plate=artURL('plate-round.png');
+const board=artURL('runtime/cutting-board-1.webp'),plate=artURL('runtime/plate-round.webp');
 style.textContent+=`#board{background:transparent url("${board}") center/100% 100% no-repeat;border-color:transparent;box-shadow:none}#plate{background:transparent url("${plate}") center/100% 100% no-repeat;border-color:transparent;box-shadow:none}.plate-inner{background:transparent;border-color:transparent;box-shadow:none}`;
 let artReady=false;
 const activeArt=[...Object.values(replacements),SLICE.S[0],SLICE.K[0],board,plate];
-Promise.all(activeArt.map(src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Artwork could not load'));img.src=src;if(img.complete&&img.naturalWidth)resolve(img);}))).then(()=>{artReady=true;}).catch(()=>{window.LevelUIAssetError='Could not load the level artwork.';parent.document.getElementById('uiAnnounce').textContent='Could not load the level artwork. Please reload.';});
+Promise.all(activeArt.map(src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Artwork could not load'));img.src=src;if(img.complete&&img.naturalWidth)resolve(img);}))).then(()=>{artReady=true;}).catch(()=>{window.LevelUIAssetError='Could not load the level artwork.';host.document.getElementById('uiAnnounce').textContent='Could not load the level artwork. Please reload.';});
 window.Level3Art=Object.freeze({replacements:Object.freeze({...replacements}),slices:Object.freeze({S:SLICE.S[0],K:SLICE.K[0]}),board,plate});
-function fit(){const scale=innerHeight/540;document.documentElement.style.setProperty('--world-scale',scale);document.documentElement.style.setProperty('--world-side',Math.max(0,(innerWidth/scale-960)/2)+'px');}addEventListener('resize',fit);fit();
+function fit(){const scale=worldHeight()/540;document.documentElement.style.setProperty('--world-scale',scale);document.documentElement.style.setProperty('--world-side',Math.max(0,(worldWidth()/scale-960)/2)+'px');}addEventListener('resize',fit);fit();
 style.textContent+='#game:focus{outline:none}';
 // Native landing effects read viewport rectangles; convert them back to the unchanged world coordinates after scaling.
 const nativeFlyFish=flyFish;
 flyFish=function(el,...args){
- const scale=innerHeight/540,targets=[el,gameEl,plateFood].filter(Boolean),saved=targets.map(el=>[el,Object.getOwnPropertyDescriptor(el,'getBoundingClientRect')]);
+ const scale=worldHeight()/540,targets=[el,gameEl,plateFood].filter(Boolean),saved=targets.map(el=>[el,Object.getOwnPropertyDescriptor(el,'getBoundingClientRect')]);
  for(const el of targets){const read=el.getBoundingClientRect.bind(el);el.getBoundingClientRect=()=>{const r=read();return{x:r.x/scale,y:r.y/scale,left:r.left/scale,right:r.right/scale,top:r.top/scale,bottom:r.bottom/scale,width:r.width/scale,height:r.height/scale};};}
  try{return nativeFlyFish(el,...args);}finally{for(const [el,desc]of saved){if(desc)Object.defineProperty(el,'getBoundingClientRect',desc);else delete el.getBoundingClientRect;}}
 };
-sxOf=function(f){if(!f.el)return 632;const r=f.el.getBoundingClientRect(),gr=gameEl.getBoundingClientRect();return(r.left-gr.left+r.width/2)/(innerHeight/540);};
+sxOf=function(f){if(!f.el)return 632;const r=f.el.getBoundingClientRect(),gr=gameEl.getBoundingClientRect();return(r.left-gr.left+r.width/2)/(worldHeight()/540);};
 let held=false,pausedAt=0,animations=[],timerRecords=[],soundMuted=false;
 const outputGains=new Map(),nativeConnect=AudioNode.prototype.connect;
 AudioNode.prototype.connect=function(target,...args){
  if(target===this.context.destination&&this instanceof GainNode){outputGains.set(this,this.gain.value);if(soundMuted)this.gain.value=0;}
  return nativeConnect.call(this,target,...args);
 };
-const nativeFeedback=feedback;feedback=function(text,color){nativeFeedback(text,color);if(/PERFECT|GOOD/.test(text))parent.LevelUI.feedback('on-beat');else if(/MISS/.test(text))parent.LevelUI.feedback('too-late');else if(/Wrong|WRONG|Empty/.test(text))parent.LevelUI.feedback('off-beat');};
+const nativeFeedback=feedback;feedback=function(text,color){nativeFeedback(text,color);if(/PERFECT|GOOD/.test(text))host.LevelUI.feedback('on-beat');else if(/MISS/.test(text))host.LevelUI.feedback('too-late');else if(/Wrong|WRONG|Empty/.test(text))host.LevelUI.feedback('off-beat');};
 // Preserve normal scheduling; retain remaining UI transition time when the new pause dialog is open.
 const nativeLater=later;later=function(fn,ms){const rec={fn,ms,at:performance.now(),id:null};const fire=()=>{timerRecords=timerRecords.filter(x=>x!==rec);fn();};rec.fire=fire;rec.id=nativeLater(fire,ms);timerRecords.push(rec);return rec.id;};
-window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();parent.document.getElementById(held?'uiResume':'uiPause').click();}else if(held){e.preventDefault();e.stopImmediatePropagation();}},true);
+if(!direct)window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();host.document.getElementById(held?'uiResume':'uiPause').click();}else if(held&&(!direct||e.target.closest('#nativeLayer'))){e.preventDefault();e.stopImmediatePropagation();}},true);
 // Register before the original window capture handler by replacing its registration, without altering it.
 window.removeEventListener('keydown',handleKey,true);document.removeEventListener('keydown',handleKey,true);
 window.addEventListener('keydown',handleKey,true);document.addEventListener('keydown',handleKey,true);
-document.addEventListener('click',e=>{if(held){e.preventDefault();e.stopImmediatePropagation();}},true);
-document.addEventListener('click',e=>{if(!held&&running&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
+document.addEventListener('click',e=>{if(held&&(!direct||e.target.closest('#nativeLayer'))){e.preventDefault();e.stopImmediatePropagation();}},true);
+document.addEventListener('click',e=>{if(!held&&running&&(!direct||e.target.closest('#nativeLayer'))&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
 window.LevelUIAdapter={
 ready:()=>artReady,
 error:()=>window.LevelUIAssetError||null,

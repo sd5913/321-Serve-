@@ -11,7 +11,7 @@ const state=page=>page.locator('#levelScreen').getAttribute('data-entry-state');
   await page.route('**/shared-level/shell.js?*',async route=>{await new Promise(ok=>setTimeout(ok,1800));await route.continue();});
   await page.goto(base+'assets/'+folder+'/index.html');await page.waitForFunction(()=>document.getElementById('levelScreen').dataset.entryState==='countdown');
   assert.equal(await page.locator('#uiStart').count(),0);
-  const native=page.frames().find(f=>f.url().includes('index.game.html'));
+  const native=(page.frames().find(f=>f.url().includes('index.game.html'))||page);
   const before=await native.evaluate(isFish=>isFish?!!run:running,folder==='fish-beat-kitchen');assert.equal(before,false,'native game is stopped during count-in');
   const steps=await page.evaluate(()=>new Promise(resolve=>{const img=document.getElementById('uiCount'),samples=[];let prev='';const timer=setInterval(()=>{if(img.alt!==prev){prev=img.alt;samples.push({text:img.alt,time:performance.now()});}if(document.getElementById('levelScreen').dataset.entryState==='playing'){clearInterval(timer);resolve(samples);}},10);}));
   assert.deepEqual(steps.map(x=>x.text),['3','2','1','GO!']);for(let i=1;i<steps.length;i++)assert.ok(steps[i].time-steps[i-1].time>650&&steps[i].time-steps[i-1].time<1050,'0.8 second count-in');
@@ -19,7 +19,7 @@ const state=page=>page.locator('#levelScreen').getAttribute('data-entry-state');
   assert.ok(await native.evaluate(isFish=>isFish?!!run:running,folder==='fish-beat-kitchen'));
   await page.click('#uiPause');await page.click('#uiRestart');await page.waitForFunction(()=>document.getElementById('levelScreen').dataset.entryState==='countdown');await page.waitForFunction(()=>document.getElementById('levelScreen').dataset.entryState==='playing');
   // Reload using the same browser cache: only one adapter is installed and it still auto-starts.
-  await page.reload();await page.waitForFunction(()=>document.getElementById('levelScreen').dataset.entryState==='playing');assert.equal(await page.locator('#nativeGame').evaluate(f=>f.contentDocument.querySelectorAll('script[src*="adapter.js"]').length),1);
+  await page.reload();await page.waitForFunction(()=>document.getElementById('levelScreen').dataset.entryState==='playing');assert.equal(await page.evaluate(()=>document.querySelectorAll('script[src*="adapter.js"]').length),1);
   assert.deepEqual(errors,[]);console.log('PASS '+folder+': delayed shell, warm reload, 3/2/1/red GO, native start after countdown, restart');await page.close();
  }
  // A blocked resume is recoverable by tapping the count-in screen; never show a START button.

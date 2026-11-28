@@ -1,3 +1,69 @@
-<!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FCEBD1"><title>Sashimi, Baby! · 321 Serve!</title><link rel="stylesheet" href="../ui/shared-level/shell.css?v=loading-fix-1"><script src="../ui/shared-level/shell.js?v=loading-fix-1" defer></script></head>
-<body data-level="3"><main><section id="levelScreen" class="level-screen" data-level="3" aria-label="Sashimi, Baby!"><iframe id="nativeGame" class="native-frame" inert src="index.game.html" title="Sashimi, Baby! game" allow="autoplay"></iframe></section><footer><a href="../../index.html#level-3">BACK TO LEVELS</a><span id="uiFooterStatus" role="status">Sashimi, Baby!</span><div class="utility"><button id="uiSound" type="button" aria-pressed="false">SOUND ON</button><button id="uiFull" type="button">FULLSCREEN</button></div></footer></main></body></html>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sashimi, Baby! · 321 Serve!</title><link rel="stylesheet" href="native.css"><script src="native-entry.js?v=direct-1" defer></script><link rel="stylesheet" href="../ui/shared-level/shell.css?v=direct-1"><script src="../ui/shared-level/shell.js?v=direct-1" defer></script></head><body data-level="3" data-standalone="true"><main><section id="levelScreen" class="level-screen" data-level="3" aria-label="Sashimi, Baby!"><div id="nativeLayer" class="native-world" inert><div id="wrap">
+  <div id="game">
+    <div id="board"></div>
+    <div id="plate"><div class="plate-inner"><div id="plateFood"></div></div></div>
+    <div id="lane"></div>
+    <div id="hitline"><div class="circle"></div><div class="dot"></div></div>
+    <div id="nextHint"><span class="lbl">NEXT</span><span class="arr" id="nextArr">←</span><img class="ico" id="nextIco" src="../level3/runtime/salmon-character-style-1-front.webp" alt=""></div>
+    <div id="chop"><img src="../level3/runtime/hand-chopsticks-pinch.webp?v=direct-1" alt="Chopsticks"></div>
+    <div id="particles"></div>
+
+    <div id="recipeTitle">TODAY'S ORDERS</div>
+    <div id="recipes"></div>
+    <div id="hud">
+      <div class="row"><span id="score">0</span><span id="combo"></span></div>
+      <div id="levelTxt">Level 1 · Plate 1/5</div>
+    </div>
+    <div id="comboBadge"></div>
+    <div id="feedback"></div>
+    <div id="keySignal"></div>
+    <div id="promptHint">Press the glowing key to catch it!</div>
+    <div id="keyPrompt" class="hidden">
+      <div class="bigkey" id="bigL"><span class="glyph">←</span><span class="tag">LEFT / A</span></div>
+      <div class="bigkey" id="bigR"><span class="glyph">→</span><span class="tag">RIGHT / D</span></div>
+    </div>
+    <div id="keys">
+      <div class="keyhint" id="keyL"><kbd>←</kbd><img class="fishicon" src="../level3/runtime/salmon-character-style-1-front.webp" alt="">Salmon · Left</div>
+      <div class="keyhint" id="keyR">Squid · Right <img class="fishicon" src="assets/squid.png" alt=""><kbd>→</kbd></div>
+    </div>
+
+    <div class="overlay" id="startScreen">
+      <div class="panel">
+        <h1>Sushi Making</h1>
+        <p>Chopsticks wait on the right while salmon and squid run along the board.<br>
+           Hit <b>Salmon with ←</b> (left side of plate) and <b>Squid with →</b> (right side).<br>
+           Music matches every slice — follow the beat. Closer slices = faster combos.<br>
+           Complete <b>five plates</b> in the order shown above to move on.</p>
+        <div class="howto">
+          <div class="card"><img src="../level3/runtime/salmon-character-style-1-front.webp" alt=""><div class="t">Salmon</div><div class="k">← Left</div></div>
+          <div class="card"><img src="assets/squid.png" alt=""><div class="t">Squid</div><div class="k">Right →</div></div>
+          <div class="card"><img src="assets/plate_salmon.png" alt=""><div class="t">Plate</div><div class="k">Perfect Timing</div></div>
+        </div>
+        <div class="start-actions">
+          <button class="start" id="btnStart">Start Cooking</button>
+          <button class="tut-open" id="btnHowTo">How to Play</button>
+        </div>
+        <p style="margin:12px 0 0;font-size:12px;opacity:.9;letter-spacing:.3px">Click the game first, then press ← / → or A / D. You can also tap the left / right half of the board.</p>
+      </div>
+    </div>
+
+    <div id="demoPanel" class="hidden">
+      <div class="dp-badge" id="dpBadge">LIVE DEMO · STEP 1 OF 5</div>
+      <div class="dp-step" id="dpStep">Two Keys, Two Fish</div>
+      <div class="dp-text" id="dpText">Watch the real game below. Each fish is caught on its own key.</div>
+      <div class="dp-nav">
+        <button class="tut-btn" id="tutPrev">Back</button>
+        <div class="tut-dots" id="tutDots"></div>
+        <button class="tut-btn primary" id="tutNext">Next</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="clearScreen">
+      <div class="panel">
+        <h1 id="clearTitle">Five Plates Done!</h1>
+        <p id="clearDesc">Great job — everything is perfectly plated!</p>
+        <button class="start" id="btnNext">Next Level</button>
+      </div>
+    </div>
+  </div>
+</div></div></section><footer class="shared-footer"><a href="../../index.html#level-3">BACK TO LEVELS</a><span id="uiFooterStatus" role="status">Sashimi, Baby!</span><div class="utility"><button id="uiSound" type="button" aria-pressed="false">SOUND ON</button><button id="uiFull" type="button">FULLSCREEN</button></div></footer></main></body></html>
