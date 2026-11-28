@@ -46,9 +46,9 @@ carousel.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('.
 carousel.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>8){if(!drag.moved){drag.moved=true;carousel.setPointerCapture(e.pointerId);}cards.forEach(c=>c.style.transition='none');render(dx*.7);}});
 function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,moved=drag.moved;drag=null;cards.forEach(c=>c.style.transition='');if(moved){suppressClickUntil=performance.now()+300;select(selected+(Math.abs(dx)>carousel.clientWidth*.045?(dx<0?1:-1):0));}else render();}
 window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;cards.forEach(c=>c.style.transition='');render();});
-if(window.location.hash==='#level-2'){
+if(/^#level-[23]$/.test(window.location.hash)){
  const startButton=el('start');
- const showFishLevel=()=>{select(1);showLevels();};
+ const showFishLevel=()=>{select(Number(window.location.hash.slice(-1))-1);showLevels();};
  if(startButton.disabled){
   const observer=new MutationObserver(()=>{
    if(startButton.disabled)return;

@@ -1,0 +1,17 @@
+(function(){
+'use strict';
+const style=document.createElement('style');style.textContent=`html,body{margin:0!important;padding:0!important;min-height:0!important;width:100%;height:100%;overflow:hidden;background:#357cff}main{width:100%!important;height:100%;max-width:none!important}header,footer,#beat-status,#judgment{display:none!important}.stage{position:absolute;inset:0}canvas{width:100%!important;height:100%!important;object-fit:contain}`;document.head.append(style);
+let held=false,pausedAt=0;
+function fitCanvas(){const scale=Math.min(3,devicePixelRatio||1)*scene.clientWidth/width;scene.width=Math.max(1,Math.round(width*scale));scene.height=Math.max(1,Math.round(height*scale));ctx.setTransform(scale,0,0,scale,0,0);if(art.net)draw(run?nowInRun():performance.now()/1000,!run);}
+addEventListener('resize',fitCanvas);ready.then(fitCanvas);
+window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();parent.document.getElementById(held?'uiResume':'uiPause').click();}else if(held){e.preventDefault();e.stopImmediatePropagation();}},true);
+window.LevelUIAdapter={
+ready:()=>!start.disabled,
+start:async()=>{held=false;await play();},
+input:direction=>{if(!held)input(direction);},
+pause:async()=>{held=true;pausedAt=performance.now();cancelAnimationFrame(frame);if(audio?.state==='running')await audio.suspend();},
+resume:async()=>{if(audio&&audioOrigin!==undefined){await audio.resume();if(audio.state!=='running')throw Error('Audio not running');}clockOrigin+=performance.now()-pausedAt;held=false;loop();},
+mute:value=>{muted=value;if(master)master.gain.value=value?0:.55;},
+snapshot:()=>{const responses=run?.responses||[],done=responses.filter(n=>n.result),last=done.at(-1);let combo=0;for(const n of done){if(['perfect','good'].includes(n.result))combo++;else combo=0;}return{score:run?.score||0,hits:run?.score||0,total:responses.length,combo,results:done.map(n=>['perfect','good'].includes(n.result)?'hit':'miss'),progress:run?nowInRun()/run.end:0,finished:!!run&&!start.hidden,event:last?{id:last.at+':'+last.result,label:['perfect','good'].includes(last.result)?'on-beat':last.result==='wrong'?'off-beat':'too-late'}:null};}
+};
+})();

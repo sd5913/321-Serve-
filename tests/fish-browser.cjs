@@ -12,7 +12,7 @@ const key = { left: 'a', right: 'd', up: 'w' };
     const page = await browser.newPage({ viewport: { width: 1200, height: 720 }, hasTouch: true });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(pathToFileURL(resolve(root, 'index.html')).href);
+    await page.goto(process.env.ENTRY_URL || pathToFileURL(resolve(root, 'index.html')).href);
     await page.click('#start');
     const riceWindows = await page.evaluate(() => [perfectWindow, goodWindow]);
     await page.click('[data-level-dot="2"]');
@@ -20,6 +20,8 @@ const key = { left: 'a', right: 'd', up: 'w' };
     assert.ok(await page.locator('#selectedLevelTitle').evaluate(img => img.decode().then(() => img.naturalWidth)));
     await page.click('#playLevel');
     await page.waitForURL('**/assets/fish-beat-kitchen/index.html');
+    // This suite exercises the preserved native engine; shared UI is covered separately.
+    await page.goto(new URL('index.game.html',page.url()).href);
     await page.waitForFunction(() => !document.getElementById('start').disabled);
     await page.locator('#judgment img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
     assert.deepEqual(await page.evaluate(() => [FishRhythm.perfectWindow, FishRhythm.goodWindow]), riceWindows);
@@ -195,7 +197,7 @@ const key = { left: 'a', right: 'd', up: 'w' };
 
     const audioPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
     audioPage.on('pageerror', error => errors.push(error.message));
-    await audioPage.goto(pathToFileURL(resolve(root, 'assets/fish-beat-kitchen/index.html')).href);
+    await audioPage.goto(process.env.ENTRY_URL ? new URL('assets/fish-beat-kitchen/index.game.html',process.env.ENTRY_URL).href : pathToFileURL(resolve(root, 'assets/fish-beat-kitchen/index.game.html')).href);
     await audioPage.evaluate(() => {
       window.scheduledAudio = [];
       const startSource = AudioBufferSourceNode.prototype.start;
