@@ -56,8 +56,12 @@
       1024,
       644
     ],
-    "width": 969,
-    "height": 543
+    "width": 1676,
+    "height": 939,
+    "originalWidth": 969,
+    "originalHeight": 543,
+    "edit": "Remove specular highlights and outer haze; preserve pose and transparent background.",
+    "originalAsset": "source/highlighted/hand-chopsticks-pinch.png"
   },
   {
     "file": "hand-chopsticks-flick-small.png",
@@ -68,8 +72,12 @@
       2117,
       640
     ],
-    "width": 984,
-    "height": 581
+    "width": 1633,
+    "height": 963,
+    "originalWidth": 984,
+    "originalHeight": 581,
+    "edit": "Remove specular highlights and outer haze; preserve pose and transparent background.",
+    "originalAsset": "source/highlighted/hand-chopsticks-flick-small.png"
   },
   {
     "file": "hand-chopsticks-flick-large.png",
@@ -80,8 +88,12 @@
       1312,
       976
     ],
-    "width": 1206,
-    "height": 876
+    "width": 1472,
+    "height": 1069,
+    "originalWidth": 1206,
+    "originalHeight": 876,
+    "edit": "Remove specular highlights and outer haze; preserve pose and transparent background.",
+    "originalAsset": "source/highlighted/hand-chopsticks-flick-large.png"
   },
   {
     "file": "squid-character-frightened.png",

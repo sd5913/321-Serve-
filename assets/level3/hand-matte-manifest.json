@@ -1,0 +1,39 @@
+{
+  "description": "Matte edits of the uploaded hand poses; transparent PNG, no specular highlights or outer haze.",
+  "sourceFolder": "assets/level3",
+  "files": [
+    {
+      "file": "hand-chopsticks-flick-large.png",
+      "width": 1472,
+      "height": 1069,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "hand-chopsticks-flick-small.png",
+      "width": 1633,
+      "height": 963,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "hand-chopsticks-pinch.png",
+      "width": 1676,
+      "height": 939,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

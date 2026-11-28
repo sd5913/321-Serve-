@@ -2,6 +2,20 @@
 'use strict';
 // Keep the original 960x540 interaction coordinates and timings; only fit the world in the shared frame.
 const style=document.createElement('style');style.textContent=`html,body{background:transparent!important;overflow:hidden;width:100%;height:100%}#wrap{position:absolute;left:50%;top:50%;width:960px;height:540px;transform:translate(-50%,-50%) scale(var(--world-scale,1))!important}#game{border-radius:0;box-shadow:none;background:transparent;overflow:visible}#game:before{display:none}#board{left:calc(-1 * var(--world-side,0px));right:calc(-1 * var(--world-side,0px))}#hud,#comboBadge,#feedback,#recipeTitle,#levelTxt,#nextHint,#keySignal,#keys{visibility:hidden!important}#recipes{display:none!important}#clearScreen{visibility:hidden!important}#startScreen{visibility:hidden!important}`;document.head.append(style);
+// Asset substitution only: retain every native box, animation, chart and audio reference.
+const artBase=new URL('../../level3/',document.currentScript.src),artURL=p=>new URL(p,artBase).href;
+const replacements={S:artURL('salmon-character-style-1-front.png'),Kbad:artURL('squid-character-frightened.png'),chopClosed:artURL('hand-chopsticks-pinch.png?v=matte-1'),chopOpen:artURL('hand-chopsticks-flick-small.png?v=matte-1'),chopWide:artURL('hand-chopsticks-flick-large.png?v=matte-1')};
+const oldArt=new Map(Object.entries(replacements).map(([key,url])=>[IMG[key],url]));
+Object.assign(IMG,replacements);
+SLICE.S[0]=artURL('salmon-slice-set-b-5.png');SLICE.K[0]=artURL('squid-slice-curved.png');
+for(const img of document.images){const replacement=oldArt.get(img.getAttribute('src'));if(replacement)img.src=replacement;}
+chopImg.src=IMG.chopClosed;
+const board=artURL('cutting-board-1.png'),plate=artURL('plate-round.png');
+style.textContent+=`#board{background:transparent url("${board}") center/100% 100% no-repeat;border-color:transparent;box-shadow:none}#plate{background:transparent url("${plate}") center/100% 100% no-repeat;border-color:transparent;box-shadow:none}.plate-inner{background:transparent;border-color:transparent;box-shadow:none}`;
+let artReady=false;
+const activeArt=[...Object.values(replacements),SLICE.S[0],SLICE.K[0],board,plate];
+Promise.all(activeArt.map(src=>{const img=new Image();img.src=src;return img.decode();})).then(()=>{artReady=true;}).catch(()=>{parent.document.getElementById('uiAnnounce').textContent='Could not load the level artwork. Please reload.';});
+window.Level3Art=Object.freeze({replacements:Object.freeze({...replacements}),slices:Object.freeze({S:SLICE.S[0],K:SLICE.K[0]}),board,plate});
 function fit(){const scale=innerHeight/540;document.documentElement.style.setProperty('--world-scale',scale);document.documentElement.style.setProperty('--world-side',Math.max(0,(innerWidth/scale-960)/2)+'px');}addEventListener('resize',fit);fit();
 style.textContent+='#game:focus{outline:none}';
 // Native landing effects read viewport rectangles; convert them back to the unchanged world coordinates after scaling.
@@ -28,7 +42,7 @@ window.addEventListener('keydown',handleKey,true);document.addEventListener('key
 document.addEventListener('click',e=>{if(held){e.preventDefault();e.stopImmediatePropagation();}},true);
 document.addEventListener('click',e=>{if(!held&&running&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
 window.LevelUIAdapter={
-ready:()=>true,
+ready:()=>artReady,
 start:async()=>{timerRecords=[];held=false;startGame();},
 input:direction=>{if(!held)judge(direction==='left'?'L':'R');},
 pause:async()=>{held=true;pausedAt=performance.now();running=false;if(raf)cancelAnimationFrame(raf);animations=document.getAnimations().filter(a=>a.playState==='running');animations.forEach(a=>a.pause());for(const r of timerRecords){clearTimeout(r.id);r.ms=Math.max(0,r.ms-(pausedAt-r.at));}if(audioCtx?.state==='running')await audioCtx.suspend();bgmEl?.pause();},
