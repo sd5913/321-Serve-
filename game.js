@@ -145,18 +145,18 @@ async function start(mode = 'demo') {
 }
 function pause(){
  if(state!=='playing')return;
- pausedAt=time();soundtrack.stop(pausedAt);state='paused';audio.suspend();
+ pausedAt=time();soundtrack.stop(pausedAt);state='paused';audio.suspend();$('demoLabel').hidden=true;
  $('modal').hidden=false;$('resume').focus();
 }
 async function resume(){
  if(state!=='paused'||!await prepareAudio())return;
  studio.stopTimeline();
- clockOrigin=audio.currentTime-pausedAt;state='playing';$('modal').hidden=true;canvas.focus();
+ clockOrigin=audio.currentTime-pausedAt;state='playing';$('demoLabel').hidden=lessonMode!=='demo';$('modal').hidden=true;canvas.focus();
 }
 function finish(){
  soundtrack.stop(END);state='result';pausedAt=END;audio.suspend();
  const acc=Math.round((perfect+good*.7)/(notes.length+strays)*100);
- for(const id of ['modal','settings','quitDialog','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])$(id).hidden=true;
+ for(const id of ['demoLabel','modal','settings','quitDialog','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])$(id).hidden=true;
  $('results').hidden=false;
  $('accuracy').src=ui+'result/percentages/'+String(acc).padStart(3,'0')+'.svg';
  $('accuracy').alt=acc+'%';$('accuracy').setAttribute('aria-label',acc+' percent accuracy');
@@ -611,9 +611,9 @@ async function skipTutorial() {
   }
   if(state==='tutorial')await start('level');
 }
-function showGameplay(){$('phase').hidden=lessonMode==='level'&&!LEVEL_UI_GUIDES.phase;$('skipTutorial').hidden=lessonMode==='level';for(const id of ['overlay','tutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','levelSelect','emptyLevel'])$(id).hidden=true;for(const id of ['pause','gameInfo','progressTrack'])$(id).hidden=false;resizeCanvas();}
+function showGameplay(){$('demoLabel').hidden=lessonMode!=='demo';$('phase').hidden=lessonMode==='level'&&!LEVEL_UI_GUIDES.phase;$('skipTutorial').hidden=lessonMode==='level';for(const id of ['overlay','tutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','levelSelect','emptyLevel'])$(id).hidden=true;for(const id of ['pause','gameInfo','progressTrack'])$(id).hidden=false;resizeCanvas();}
 function showTutorial(){if(state!=='ready')return;tutorialFlow.intro();}
-function goHome(){tutorialFlow.cancel();if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['tutorial','skipTutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
+function goHome(){tutorialFlow.cancel();if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['demoLabel','tutorial','skipTutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
 function openSettings(){if(state==='playing')pause();$('settings').hidden=false;$('musicVolume').focus();}
 function sliderFill(el){el.style.setProperty('--fill',((Number(el.value)-Number(el.min||0))/(Number(el.max||100)-Number(el.min||0))*100)+'%');}
 function resizeCanvas(){

@@ -15,7 +15,7 @@ function panel(next){
  if(state==='playing')soundtrack.stop(time());
  state=next==='count-in'?'count-in':'tutorial';stage=next;
  screen.dataset.stage=next;screen.hidden=false;canvas.inert=true;
- for(const id of ['overlay','levelSelect','emptyLevel','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])el(id).hidden=true;
+ for(const id of ['demoLabel','overlay','levelSelect','emptyLevel','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])el(id).hidden=true;
  card.hidden=true;turn.hidden=true;retry.hidden=true;button.hidden=true;count.hidden=true;
  el('skipTutorial').hidden=next==='count-in'||next==='complete';
 }

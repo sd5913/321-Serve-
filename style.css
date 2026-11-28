@@ -357,3 +357,9 @@ svg.studio-waveform {
 
 /* Keep the score at the right when the formal-round phase label is hidden. */
 .topline #score{margin-left:auto}
+
+/* Demonstration-only status label: no input interception or practice label. */
+.demo-label{position:absolute;z-index:4;left:50%;top:3%;width:clamp(170px,30cqw,450px);height:auto;transform:translateX(-50%);pointer-events:none}
+
+/* The framed demo status replaces the duplicate phase line while it is visible. */
+.demo-label:not([hidden])~.topline #phase{visibility:hidden}
