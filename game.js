@@ -25,6 +25,7 @@ const assetPaths = {
   onBeat: ui + 'feedback/on-beat.svg',
   tooEarly: ui + 'feedback/too-early.svg',
   tooLate: ui + 'feedback/too-late.svg',
+  offBeat: ui + 'feedback/off-beat.svg',
   keyA: ui+'tutorial/rice-rice-baby/key-a.svg', keyD: ui+'tutorial/rice-rice-baby/key-d.svg',
   3: ui + 'countdown/3.svg', 2: ui + 'countdown/2.svg', 1: ui + 'countdown/1.svg'
 };
@@ -288,9 +289,10 @@ function drawFeedback(t, y) {
   const label=fx.label||(hit?'onBeat':fx.kind==='miss'?'tooLate':'offBeat');
   const art=$('judgmentArt'),text=$('judgmentText'),detail=$('judgmentDetail');
   layer.hidden=false;layer.dataset.feedback=label;
-  art.hidden=label==='offBeat';text.hidden=label!=='offBeat';detail.hidden=true;
-  if(label==='offBeat'){text.textContent='OFF BEAT!';text.style.top=((y+14)/675*100)+'%';}
-  else {if(art.dataset.name!==label){art.src=assetPaths[label];art.dataset.name=label;}art.style.top=(y/675*100)+'%';art.style.width='calc('+(hit?284:350)+' / 675 * 100cqh)';}
+  art.hidden=false;text.hidden=true;detail.hidden=true;
+  if(art.dataset.name!==label){art.src=assetPaths[label];art.dataset.name=label;}
+  art.style.top=(y/675*100)+'%';
+  art.style.width='calc('+(hit?284:350)+' / 675 * 100cqh)';
 }
 
 function hand(x,y,size=240,rotation=Math.PI/2,open=false){const a=assets.hand;if(!a)return;c.save();c.translate(x,y);c.rotate(rotation);c.drawImage(a,0,open?0:a.height/2,a.width/3,a.height/2,-size/2,-size/2,size,size);c.restore();}
