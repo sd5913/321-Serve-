@@ -14,7 +14,7 @@ const board=artURL('cutting-board-1.png'),plate=artURL('plate-round.png');
 style.textContent+=`#board{background:transparent url("${board}") center/100% 100% no-repeat;border-color:transparent;box-shadow:none}#plate{background:transparent url("${plate}") center/100% 100% no-repeat;border-color:transparent;box-shadow:none}.plate-inner{background:transparent;border-color:transparent;box-shadow:none}`;
 let artReady=false;
 const activeArt=[...Object.values(replacements),SLICE.S[0],SLICE.K[0],board,plate];
-Promise.all(activeArt.map(src=>{const img=new Image();img.src=src;return img.decode();})).then(()=>{artReady=true;}).catch(()=>{parent.document.getElementById('uiAnnounce').textContent='Could not load the level artwork. Please reload.';});
+Promise.all(activeArt.map(src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Artwork could not load'));img.src=src;if(img.complete&&img.naturalWidth)resolve(img);}))).then(()=>{artReady=true;}).catch(()=>{window.LevelUIAssetError='Could not load the level artwork.';parent.document.getElementById('uiAnnounce').textContent='Could not load the level artwork. Please reload.';});
 window.Level3Art=Object.freeze({replacements:Object.freeze({...replacements}),slices:Object.freeze({S:SLICE.S[0],K:SLICE.K[0]}),board,plate});
 function fit(){const scale=innerHeight/540;document.documentElement.style.setProperty('--world-scale',scale);document.documentElement.style.setProperty('--world-side',Math.max(0,(innerWidth/scale-960)/2)+'px');}addEventListener('resize',fit);fit();
 style.textContent+='#game:focus{outline:none}';
@@ -43,6 +43,7 @@ document.addEventListener('click',e=>{if(held){e.preventDefault();e.stopImmediat
 document.addEventListener('click',e=>{if(!held&&running&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
 window.LevelUIAdapter={
 ready:()=>artReady,
+error:()=>window.LevelUIAssetError||null,
 stop:()=>{held=false;sessionId++;clearPendingTimers();timerRecords=[];running=false;if(raf)cancelAnimationFrame(raf);stopBgm();},
 prepare:async()=>{initAudio();await audioCtx.resume();if(audioCtx.state!=='running')throw Error('Audio not running');},
 start:async()=>{timerRecords=[];held=false;startGame();},

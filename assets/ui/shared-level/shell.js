@@ -19,10 +19,11 @@ stage.append(layer);
 const $=id=>document.getElementById(id),dots=[...layer.querySelectorAll('.ui-dot')];
 let adapter,paused=false,muted=false,started=false,lastEvent='',feedbackUntil=0,finished=false,entryBusy=false,entryVersion=0;
 stage.dataset.entryState='loading';frame.inert=true;
-const countReady=Promise.all(countFiles.map(src=>{const img=new Image();img.src=src;return img.decode();}));
+const countReady=Promise.all(countFiles.map(src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Count-in image could not load'));img.src=src;if(img.complete&&img.naturalWidth)resolve(img);})));
 // Attach a rejection handler immediately; display failures when initialization reaches count-in.
 countReady.catch(()=>{});
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function deadline(promise,ms){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Loading timed out')),ms);})]).finally(()=>clearTimeout(timer));}
 function home(){location.assign(new URL('../../index.html#level-'+level,location.href));}
 function hideModals(){for(const id of ['uiPaused','uiSettingsPanel','uiQuit'])$(id).hidden=true;}
 function feedback(label){if(!started||paused||finished)return;const el=$('uiJudgment');el.dataset.label=label;el.src=asset('feedback/'+label+'.svg');el.alt=label.replaceAll('-',' ').toUpperCase();el.hidden=false;feedbackUntil=performance.now()+700;$('uiAnnounce').textContent=el.alt;}
@@ -31,7 +32,8 @@ function entryMessage(state,text){stage.dataset.entryState=state;$('uiEntryMessa
 async function begin(){
  if(!adapter||!adapter.ready()||entryBusy)return;
  entryBusy=true;const version=++entryVersion;started=false;frame.inert=true;adapter.stop();hideModals();paused=false;finished=false;lastEvent='';feedbackUntil=0;$('uiJudgment').hidden=true;$('uiResults').hidden=true;$('uiHud').hidden=true;$('uiIntro').hidden=false;dots.forEach(d=>d.removeAttribute('data-result'));
- try{await countReady;}catch{entryBusy=false;entryMessage('error','Artwork could not load. Tap to reload.');return;}
+ entryMessage('loading-countdown','Loading countdown…');
+ try{await deadline(countReady,15000);}catch{entryBusy=false;entryMessage('error','Countdown could not load. Tap to retry.');return;}
  $('uiCount').src=countFiles[0];$('uiCount').alt='3';$('uiCount').hidden=false;
  let timeout;
  try{entryMessage('preparing-audio','');await Promise.race([adapter.prepare(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Audio gesture needed')),700);})]);}
@@ -53,7 +55,7 @@ function result(s){finished=true;$('uiHud').hidden=true;$('uiResults').hidden=fa
 function tick(){if(adapter&&started&&!paused&&!finished){const s=adapter.snapshot();$('uiScore').textContent=String(s.score).padStart(6,'0');$('uiCombo').textContent=s.combo+' COMBO';$('uiProgress').style.width=(Math.max(0,Math.min(1,s.progress))*100)+'%';const entries=s.results||[],page=Math.floor(Math.max(0,entries.length-1)/4);dots.forEach((dot,i)=>{const r=entries[page*4+i];if(r)dot.dataset.result=r==='hit'?'hit':'miss';else dot.removeAttribute('data-result');});$('uiBeatHud').setAttribute('aria-label',`Four-input judgment group: ${entries.slice(page*4).join(', ')||'pending'}`);if(s.event&&s.event.id!==lastEvent){lastEvent=s.event.id;feedback(s.event.label);}if(performance.now()>feedbackUntil)$('uiJudgment').hidden=true;if(s.finished)result(s);}requestAnimationFrame(tick);}
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();paused?resume():pause();return;}if(started&&!paused&&!finished&&!e.repeat&&['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight'].includes(e.code)&&!e.target.closest('button')){(frame.contentDocument.activeElement||frame.contentDocument.body).dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true,cancelable:true}));e.preventDefault();}});
 for(const id of ['uiRestart','uiResultRetry'])$(id).onclick=begin;
-$('uiIntro').addEventListener('click',e=>{if(e.target.closest('button'))return;if(stage.dataset.entryState==='error'){location.reload();return;}if(stage.dataset.entryState==='awaiting-audio')begin();});
+$('uiIntro').addEventListener('click',e=>{if(e.target.closest('button'))return;if(['error','loading-retry'].includes(stage.dataset.entryState)){location.reload();return;}if(stage.dataset.entryState==='awaiting-audio')begin();});
 $('uiIntro').addEventListener('keydown',e=>{if(['Enter','Space'].includes(e.code)&&stage.dataset.entryState==='awaiting-audio'){e.preventDefault();begin();}});
 $('uiPause').onclick=pause;$('uiResume').onclick=resume;$('uiBack').onclick=home;$('uiResultHome').onclick=home;
 $('uiHome').onclick=()=>{$('uiPaused').hidden=true;$('uiQuit').hidden=false;$('uiCancelQuit').focus();};$('uiCancelQuit').onclick=()=>{$('uiQuit').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();};$('uiConfirmQuit').onclick=home;
@@ -61,14 +63,21 @@ $('uiSettings').onclick=()=>{$('uiPaused').hidden=true;$('uiSettingsPanel').hidd
 $('uiFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.();};
 layer.querySelectorAll('[data-direction]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();if(started&&!paused&&!finished)adapter.input(b.dataset.direction);});
 function connectNative(){
- const doc=frame.contentDocument;if(!doc||doc.readyState!=='complete'||!doc.URL.includes('index.game.html')||doc.__sharedUIAttached)return;
+ let doc;try{doc=frame.contentDocument;}catch{return;}
+ if(!doc||!doc.URL.includes('index.game.html')||doc.__sharedUIAttached)return;
+ // Native execution can be ready while unrelated images still hold the window load event open.
+ const engineReady=level===2?!!frame.contentWindow.FishRhythm&&doc.getElementById('start')?.disabled===false:!!doc.getElementById('wrap')?.style.transform;
+ if(!engineReady)return;
  doc.__sharedUIAttached=true;
- const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to reload.');return;}if(adapter.ready()){adapter.mute(muted);begin();return;}setTimeout(waitReady,100);};
+ clearInterval(nativePoll);
+ const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.mute(muted);begin();return;}setTimeout(waitReady,100);};
  if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
- const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=count-in-1':'sushi-adapter.js?v=count-in-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to reload.');doc.body.append(script);
+ const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=loading-fix-1':'sushi-adapter.js?v=loading-fix-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
 }
 frame.addEventListener('load',connectNative);
-// A cached child document can finish before this deferred shell script executes.
+// Check actual engine readiness rather than requiring the entire child page to finish loading.
+const nativePoll=setInterval(connectNative,100);
+setTimeout(()=>{if(['loading','loading-countdown'].includes(stage.dataset.entryState))entryMessage('loading-retry','Still loading. Tap to retry.');},20000);
 connectNative();
 requestAnimationFrame(tick);
 })();

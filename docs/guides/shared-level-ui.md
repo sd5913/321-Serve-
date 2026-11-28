@@ -26,8 +26,10 @@ Serve the repository locally and run `tests/shared-level-ui.cjs` with `ENTRY_URL
 
 ## Count-in and cached entry initialization
 
-The shell handles both a future iframe load event and a native document that has already completed loading. A per-document guard installs exactly one adapter. This fixes the race where a cached native page completed before the deferred shell script registered its load listener, leaving the former START button disabled.
+The shell polls for the actual native engine readiness and also handles the iframe load event. It does not wait for unrelated resources to finish loading. A per-document guard installs exactly one adapter. This fixes the race where a cached native page completed before the deferred shell script registered its load listener, leaving the former START button disabled.
 
-Assets are decoded before count-in. AudioContext resume is attempted before count-in without starting the soundtrack or game clock. If browser audio policy requires a gesture, the 3 screen displays “Tap anywhere to enable sound”; a screen tap or Enter/Space retries resume. It never adds a START button. Once audio is available, count-in runs automatically and native gameplay/music starts afterward with its original timing. Restart and Retry use the same count-in path.
+Count-in images use image load events, with a timeout and retry prompt. Level 3 artwork reports load failures to the shell, so it cannot silently leave entry readiness false. AudioContext resume is attempted before count-in without starting the soundtrack or game clock. If browser audio policy requires a gesture, the 3 screen displays “Tap anywhere to enable sound”; a screen tap or Enter/Space retries resume. It never adds a START button. Once audio is available, count-in runs automatically and native gameplay/music starts afterward with its original timing. Restart and Retry use the same count-in path.
 
 `tests/level-count-in.cjs` covers delayed shell initialization, cached reload, the four 0.8-second count-in frames, restart and recoverable blocked audio.
+
+`tests/level-loading.cjs` holds a nonessential native image request open and verifies both engines still start before the window load event. It also checks failed HD artwork produces a visible retry prompt and can recover.

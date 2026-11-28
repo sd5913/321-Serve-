@@ -7,6 +7,7 @@ addEventListener('resize',fitCanvas);ready.then(fitCanvas);
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();parent.document.getElementById(held?'uiResume':'uiPause').click();}else if(held){e.preventDefault();e.stopImmediatePropagation();}},true);
 window.LevelUIAdapter={
 ready:()=>!start.disabled,
+error:()=>status.textContent.startsWith('Could not load')?status.textContent:null,
 stop:()=>{held=false;stop();run=undefined;},
 prepare:async()=>{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;audio??=new Audio();await audio.resume();if(audio.state!=='running')throw Error('Audio not running');},
 start:async()=>{held=false;await play();},
