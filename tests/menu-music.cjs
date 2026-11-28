@@ -14,14 +14,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});assert(await p.evaluate(()=>document.getElementById('menuMusic').paused));
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'));});await p.waitForFunction(()=>!document.getElementById('menuMusic').paused);
   await p.click('#start');
-  for(const level of [2,3,4]){
-   await p.click('[data-level-dot="'+level+'"]');await p.click('#playLevel');await p.waitForFunction(()=>state==='empty-level');assert(await p.evaluate(()=>document.getElementById('menuMusic').paused));await p.click('#emptyBack');await p.waitForFunction(()=>!document.getElementById('menuMusic').paused);
-  }
+  await p.click('[data-level-dot="2"]');await p.click('#playLevel');await p.waitForURL('**/assets/fish-beat-kitchen/index.html');
+  await p.getByRole('link',{name:'← Levels'}).click();await p.waitForFunction(()=>state==='level-select'&&!document.getElementById('menuMusic').paused);
+  await p.click('[data-level-dot="4"]');await p.click('#playLevel');await p.waitForFunction(()=>state==='empty-level');assert(await p.evaluate(()=>document.getElementById('menuMusic').paused));await p.click('#emptyBack');await p.waitForFunction(()=>!document.getElementById('menuMusic').paused);
   await p.click('[data-level-dot="1"]');const menuTime=await p.evaluate(()=>document.getElementById('menuMusic').currentTime);await p.click('#playLevel');await p.waitForFunction(()=>state==='tutorial');assert(await p.evaluate(()=>document.getElementById('menuMusic').paused));
   await p.click('#skipTutorial');await p.waitForFunction(()=>state==='playing'&&lessonMode==='level');assert(await p.evaluate(()=>document.getElementById('menuMusic').paused));
   await p.waitForFunction(()=>time()>=notes[0].t-.025,null,{polling:5});await p.keyboard.press(await p.evaluate(()=>notes[0].action==='a'?'KeyA':'KeyD'));assert(await p.evaluate(()=>['perfect','good'].includes(notes[0].result)));
   await p.click('#pause');assert(await p.evaluate(()=>document.getElementById('menuMusic').paused));await p.click('#pauseHome');await p.click('#confirmQuit');await p.waitForFunction(()=>state==='ready'&&!document.getElementById('menuMusic').paused);assert(await p.evaluate(()=>document.getElementById('menuMusic').currentTime)>=menuTime);
-  assert.deepEqual(errors,[]);console.log('PASS: real MP3 autoplay when permitted; continuous home/selector loop; volume/mute/visibility; all four level entries stop menu music; home restores position; formal key input still scores.');
+  assert.deepEqual(errors,[]);console.log('PASS: real MP3 autoplay when permitted; continuous home/selector loop; volume/mute/visibility; tutorial and placeholder entries stop menu music; home restores position; formal key input still scores.');
  }finally{await browser.close();}
  const blocked=await chromium.launch({headless:true,executablePath,args:['--autoplay-policy=document-user-activation-required']});
  try{

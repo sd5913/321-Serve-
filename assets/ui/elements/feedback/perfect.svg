@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -40 796 286" role="img" aria-label="Perfect!">
+  <defs>
+    <g id="letters">
+      <path transform="translate(0 0)" d="M0 0H68L82 14V48L68 62H30V100H0ZM30 24V42H52V24Z"/>
+      <path transform="translate(91 0)" d="M0 0H82V24H30V38H70V62H30V76H82V100H0Z"/>
+      <path transform="translate(182 0)" d="M0 0H68L82 14V48L68 62L89 100H55L36 65H30V100H0ZM30 24V42H52V24Z"/>
+      <path transform="translate(280 0)" d="M0 0H82V25H30V41H70V65H30V100H0Z"/>
+      <path transform="translate(371 0)" d="M0 0H82V24H30V38H70V62H30V76H82V100H0Z"/>
+      <path transform="translate(462 0)" d="M14 0H68L82 14V31H52V24H30V76H52V69H82V86L68 100H14L0 86V14Z"/>
+      <path transform="translate(553 0)" d="M0 0H90V25H60V100H30V25H0Z"/>
+      <path transform="translate(652 0)" d="M0 0H28V68H0ZM0 78H28V100H0Z"/>
+    </g>
+  </defs>
+  <path d="M39 43C43 63 48 68 68 73C48 78 43 83 39 103C34 83 29 78 9 73C29 68 34 63 39 43Z"
+    transform="translate(0 35)" fill="#FFE879" stroke="#00133A" stroke-width="9" stroke-linejoin="round"/>
+  <g transform="translate(91 112) rotate(-11) skewX(-13)" fill-rule="evenodd" stroke-linejoin="round">
+    <use href="#letters" transform="translate(3 7)" fill="#00133A" stroke="#00133A" stroke-width="24"/>
+    <use href="#letters" fill="#FCEBD1" stroke="#00133A" stroke-width="19" paint-order="stroke fill"/>
+  </g>
+</svg>
