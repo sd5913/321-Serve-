@@ -1,4 +1,43 @@
-# Verification — 2026-11-12
+# Verification
+
+## Current browser verifier — 2026-11-30
+
+Updated `verify.cjs` for the current level selector, phone-oriented tutorial, KitchenSoundtrack audio engine and chart-derived A/D inputs. This supersedes the old verifier's GOT IT, idle media-element seeking and fixed SQUISH/end timestamps. The historical results below are retained as dated records.
+
+Full local Chromium run passed against gameplay source `ceb3b4c`:
+
+- Home settings → level selection → Rice Rice Baby → all four explanation/demo/practice lessons; failed practice replays the demonstration.
+- Real keyboard inputs and real touch gestures in practice and formal play; an actual missed note; current slim four-slot formal HUD.
+- The 800 ms 3/2/1/GO steps occur after tutorial completion; count-in ignores gameplay input. Skip also enters the current count-in.
+- The current KitchenSoundtrack music buffer starts without looping; BPM, chart and judgment windows are unchanged by verification.
+- Foreground AudioContext suspension for 850 ms freezes both game and audio time while the document remains visible.
+- 45 real-time clock samples over 45.12 seconds; maximum absolute game/audio drift was below 0.001 ms in this run. The verifier allows less than 10 ms per sample for browser sampling variation. This measures clocks, not physical input/output latency.
+- Pause freezes time; Settings, quit cancellation and resume work. Both pause/Home and results/Home return to the home screen.
+- Completion advances to the current `END`, not a fixed timestamp. Retry returns to the current lesson explanation; the new round resets score and judgments when its demonstration starts.
+- Simulated audio-resume rejection at initial startup and while resuming a pause is recoverable on the next button press.
+- Desktop/landscape-phone geometry, circular HUD dots, high-DPI rendering, result-control bounds, no missing assets and no JavaScript page errors.
+
+Follow-up: after merging `517a647` (level-selection typography/entry asset versions), the complete flow also passed with an external HTTP entry and the two-sample smoke setting. Gameplay/audio sources were unchanged from the full-run baseline above.
+
+Current chart reported by the verifier: **140 BPM, 90 notes, 76.852 s**, Perfect ±102.857 ms and Good ±171.429 ms. These are read from the current engine rather than restoring old issue-era chart values.
+
+Run with Playwright and its Chromium installed:
+
+```sh
+node verify.cjs
+```
+
+By default the verifier serves this checkout over an ephemeral loopback HTTP port and closes the server/browser on completion. To test an already served checkout or use a system Chrome/Edge executable:
+
+```sh
+ENTRY_URL=http://127.0.0.1:8000/index.html BROWSER_PATH=/path/to/browser node verify.cjs
+```
+
+`GAME_URL` is accepted as an alternative entry setting; `PLAYWRIGHT_MODULE` can identify an existing Playwright module. The default clock check takes 45 one-second samples. `VERIFY_CLOCK_SAMPLES=2` is a short development smoke run and must not be reported as a full 45-sample check. Screenshots and `report.json` are written to `test-output/verify/` (Git-ignored).
+
+Scope: only the verifier and these notes changed. Test-only clock repositioning accelerates round boundaries and aligns input to live chart notes; the drift section uses uninterrupted real time. No game, music, artwork, scoring or judgment code is changed. These checks do **not** replace player-comprehension tests or phone/speaker/headphone timing measurements requested in issue #1.
+
+## Historical verification — 2026-11-12
 
 Passed using Playwright with local Microsoft Edge (headless), against the actual file:// entry point.
 
