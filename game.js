@@ -345,6 +345,16 @@ function drawSmoke(age,charge,outletX,outletY) {
     c.restore();
   }
 }
+// Display geometry only: table.png is stretched to the full canvas.
+// Rail inner edges are at y=62/852 and x=1783/1846 in the original artwork.
+function bounceRailGeometry(sceneLeft, sceneWidth) {
+  const topRail = (675 * (62 / 852) - 61) * (1950 / 1200);
+  const rightRail = sceneLeft + sceneWidth * (1783 / 1846);
+  // Loose-rice PNG has transparent padding. Account for the existing .44 impact squash.
+  const topRadius = 368 * (0.5 - 224 / 1024) / 1.44;
+  const rightRadius = 552 * (1180 / 1536 - 0.5) * 0.56;
+  return {topRail, rightRail, topY:topRail + topRadius, rightX:rightRail - rightRadius};
+}
 function draw(t) {
   const scale=canvas.height/675;
   c.setTransform(scale,0,0,scale,(canvas.width-1200*scale)/2,0);
@@ -385,13 +395,17 @@ function draw(t) {
     c.fillStyle=glow; c.fillRect(-500,-500,1000,1000);
     c.restore();
   }
-  c.restore();c.save();clipScene();
+  c.restore();c.save();
+  const bounceRails=bounceRailGeometry(sceneLeft,(canvas.width/scale)*(1950/1200));
   for (const batch of servings) {
     const age = beat - batch.beat;
     if (age < batch.charge) break;
     const endTime = (batch.beat + batch.length) * BEAT;
     const exitAge = batch.exit ? t - batch.exit.t : t - endTime;
     if (exitAge > .85) continue;
+    c.save();
+    // Bouncing rice reaches the full-screen rails; other patterns retain their original clip.
+    if(batch.kind!=='bounce')clipScene();
     const departure = easeIn((exitAge-.08)/.32)*1250;
     for (let i=batch.count-1; i>=0; i--) {
       const target = batch.count === 3 ? 1460-i*272 : 1105;
@@ -416,7 +430,7 @@ function draw(t) {
         }
       }
       if (batch.kind === 'bounce') {
-        const points = [[485,450],[850,375],[1170,125],[1780,380],[target,450]];
+        const points = [[485,450],[850,375],[1170,bounceRails.topY],[bounceRails.rightX,380],[target,450]];
         const impacts=batch.bounces ?? [1.2,1.4];
         const times = [batch.charge,(batch.charge+impacts[0])/2,...impacts,batch.landing];
         const seg = times.slice(1).findIndex(end => age < end);
@@ -428,7 +442,7 @@ function draw(t) {
           y = points[seg][1]+(points[seg+1][1]-points[seg][1])*f-35*Math.sin(Math.PI*u);
         }
         for (const [at,axis] of [[impacts[0],1],[impacts[1],-1],[batch.landing,1]]) {
-          if (at < batch.landing) impactFlash(at===impacts[0]?1170:1850,at===impacts[0]?55:380,age-at,.3,120);
+          if (at < batch.landing) impactFlash(at===impacts[0]?1170:bounceRails.rightRail,at===impacts[0]?bounceRails.topRail:380,age-at,.3,120);
           const dt = age-at;
           if (dt>=-.045 && dt<.22) squash += axis*.44*(dt<0 ? easeIn(1+dt/.045) : Math.cos(dt*36)*Math.exp(-dt*18));
         }
@@ -459,6 +473,7 @@ function draw(t) {
       }
       transformed(name,x,y,w*(1+squash),h/(1+squash),rotation);
     }
+    c.restore();
   }
   // Tutorial and formal rounds use the same machine frame; food/hands retain their coordinates.
   c.restore();c.save();
