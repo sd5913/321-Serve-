@@ -2,7 +2,7 @@
 'use strict';
 const el=id=>document.getElementById(id),menu=el('levelSelect'),empty=el('emptyLevel'),carousel=el('levelCarousel');
 const base='assets/ui/level-select/';
-const levels=[{name:'Rice Rice Baby',color:'#87DCB0'},{name:'How to Catch a Fish',color:'#357CFF'},{name:'Sashimi Shimmy',color:'#FF786E'},{name:'Grill Me Maybe',color:'#FDE880'}];
+const levels=[{name:'Rice Rice Baby',color:'#87DCB0'},{name:'Catch Me If You Can',color:'#357CFF'},{name:'Sashimi Shimmy',color:'#FF786E'},{name:'Grill Me Maybe',color:'#FDE880'}];
 const cards=Array.from(menu.querySelectorAll('.level-card')),dots=Array.from(menu.querySelectorAll('[data-level-dot]'));
 let selected=0,drag=null,suppressClickUntil=0;
 let switching=false,pending=null;

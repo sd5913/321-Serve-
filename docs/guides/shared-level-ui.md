@@ -1,6 +1,6 @@
 # Shared level 2 and level 3 UI
 
-The live entry pages for How to Catch a Fish and Sashimi Shimmy use the same 19.5:9 (13:6) frame, 1600 px maximum width, cream/navy palette, score/pause alignment, four-slot slim judgment HUD, pause artwork, and result artwork as Rice Rice Baby. Feedback uses the existing outlined SVGs; successful input displays ON BEAT without a secondary Perfect/Good line. The result background follows each level's accent color.
+The live entry pages for Catch Me If You Can and Sashimi Shimmy use the same 19.5:9 (13:6) frame, 1600 px maximum width, cream/navy palette, score/pause alignment, four-slot slim judgment HUD, pause artwork, and result artwork as Rice Rice Baby. Feedback uses the existing outlined SVGs; successful input displays ON BEAT without a secondary Perfect/Good line. The result background follows each level's accent color.
 
 ## Files and boundaries
 

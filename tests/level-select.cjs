@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const names=['Rice Rice Baby','How to Catch a Fish','Sashimi Shimmy','Grill Me Maybe'];
+const names=['Rice Rice Baby','Catch Me If You Can','Sashimi Shimmy','Grill Me Maybe'];
 (async()=>{const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH,headless:true});try{
  const context=await browser.newContext({viewport:{width:1200,height:720},deviceScaleFactor:2,hasTouch:true});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto('file://'+root+'/index.html');await p.waitForFunction(()=>state==='ready');await p.waitForFunction(()=>document.getElementById('startMotion').width>100);

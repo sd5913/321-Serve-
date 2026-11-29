@@ -16,7 +16,7 @@ const key = { left: 'a', right: 'd', up: 'w' };
     await page.click('#start');
     const riceWindows = await page.evaluate(() => [perfectWindow, goodWindow]);
     await page.click('[data-level-dot="2"]');
-    assert.equal(await page.locator('#selectedLevelTitle').getAttribute('alt'), 'How to Catch a Fish');
+    assert.equal(await page.locator('#selectedLevelTitle').getAttribute('alt'), 'Catch Me If You Can');
     assert.ok(await page.locator('#selectedLevelTitle').evaluate(img => img.decode().then(() => img.naturalWidth)));
     await page.click('#playLevel');
     await page.waitForURL('**/assets/fish-beat-kitchen/index.html*');
