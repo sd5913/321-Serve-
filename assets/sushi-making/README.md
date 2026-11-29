@@ -1,4 +1,4 @@
-# Sushi Making
+# Sashimi Shimmy
 
 Level 3 of the game. Self-contained rhythm game build — all artwork and audio are embedded as data URIs, so it works from `file://` or any static host with no extra requests.
 

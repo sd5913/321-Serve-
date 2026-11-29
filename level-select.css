@@ -29,3 +29,19 @@
 .level-swipe-hint span{font-size:1.6cqw}
 .empty-level-screen{z-index:4;background:var(--cream)}
 @media(prefers-reduced-motion:reduce){.level-card{transition:none}}
+
+/* Order sheets: fixed clamp, directional removal and snap-in; native gameplay is unchanged. */
+.level-select-title,.level-highlight,.level-swipe-hint{display:none}
+.level-select-logo{left:3.3333%;top:3.8889%;width:13.59%;height:17.222%;object-fit:contain}
+.level-carousel{top:0;height:100%;isolation:isolate}
+.level-cards{inset:0;z-index:1}
+.level-card{inset:0;width:100%;height:100%;aspect-ratio:auto;transition:none;transform-origin:50% 22.444%;cursor:default}
+.level-card[hidden]{display:none}
+.level-card img{object-fit:contain}
+.order-clip{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:4}
+.level-arrow{top:49.8889%;width:4.51282cqw;height:4.51282cqw}
+.previous-level{left:3.8974%}.next-level{right:3.8974%}
+.level-pagination{top:74.65%;z-index:5;gap:.65cqw}
+.level-play{top:81.111%;left:39.08%;width:22.05%;z-index:5}
+.level-back{left:3.7949%;bottom:5.333%;width:12.564%;z-index:5}
+.level-select-settings{z-index:6}

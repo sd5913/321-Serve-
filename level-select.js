@@ -2,17 +2,29 @@
 'use strict';
 const el=id=>document.getElementById(id),menu=el('levelSelect'),empty=el('emptyLevel'),carousel=el('levelCarousel');
 const base='assets/ui/level-select/';
-const levels=[{name:'Rice Rice Baby',color:'#87DCB0'},{name:'How to Catch a Fish',color:'#357CFF'},{name:'Sashimi, Baby!',color:'#FF786E'},{name:'Grill Me Maybe',color:'#FDE880'}];
+const levels=[{name:'Rice Rice Baby',color:'#87DCB0'},{name:'How to Catch a Fish',color:'#357CFF'},{name:'Sashimi Shimmy',color:'#FF786E'},{name:'Grill Me Maybe',color:'#FDE880'}];
 const cards=Array.from(menu.querySelectorAll('.level-card')),dots=Array.from(menu.querySelectorAll('[data-level-dot]'));
 let selected=0,drag=null,suppressClickUntil=0;
-function render(delta=0){
- const step=carousel.clientWidth*.265;
- cards.forEach((card,i)=>{const d=i-selected,active=d===0;card.style.transform=`translate(calc(-50% + ${d*step+delta}px),-50%) scale(${active?1:288/358.1880188}) rotate(${active?-1.068:-1.945}deg)`;card.style.opacity=Math.abs(d)>1?'0':'1';card.style.pointerEvents=Math.abs(d)>1?'none':'auto';card.style.zIndex=String(4-Math.abs(d));card.tabIndex=Math.abs(d)>1?-1:0;card.setAttribute('aria-pressed',String(active));});
- dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===selected));});
- const title=el('selectedLevelTitle');title.src=base+`title-${selected+1}.svg`+(selected===1?'?v=fish-level-1':'');title.alt=levels[selected].name;title.parentElement.style.setProperty('--title-width',selected===1?'64%':'48%');
+let switching=false,pending=null;
+function render(){
+ cards.forEach((card,i)=>{const active=i===selected;card.hidden=!active;card.style.opacity=active?'1':'0';card.style.transform='';card.tabIndex=active?0:-1;card.setAttribute('aria-pressed',String(active));});
+ dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===selected)));
+ const title=el('selectedLevelTitle');title.src=base+`title-${selected+1}.svg`;title.alt=levels[selected].name;
+ el('orderClip').src=base+`order-sheets/clip-${selected+1}.svg`;
  menu.dataset.level=String(selected+1);menu.setAttribute('aria-label','Select a level: '+levels[selected].name);el('previousLevel').disabled=selected===0;el('nextLevel').disabled=selected===3;el('playLevel').setAttribute('aria-label','Start '+levels[selected].name);
 }
-function select(index){selected=Math.max(0,Math.min(3,index));render();}
+async function select(index){
+ index=Math.max(0,Math.min(3,index));if(switching){pending=index;return;}if(index===selected)return;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){selected=index;render();return;}
+ switching=true;el('playLevel').disabled=true;
+ const direction=index>selected?1:-1,old=cards[selected],next=cards[index];
+ next.hidden=false;next.style.opacity='1';next.style.visibility='hidden';next.style.zIndex='2';old.style.zIndex='3';
+ const out=old.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${-direction*4.6}%,6.1%) rotate(${-direction*2}deg)`,opacity:1,offset:.22},{transform:`translate(${-direction*77}%,31%) rotate(${-direction*12}deg)`,opacity:0}],{duration:470,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});
+ await new Promise(resolve=>setTimeout(resolve,240));next.style.visibility='';
+ await next.animate([{transform:`translate(${direction*77}%,25.5%) rotate(${direction*7}deg)`},{transform:`translate(${-direction*.62}%,-1.33%) rotate(${-direction*.3}deg)`,offset:.78},{transform:`translate(${direction*.2}%,.44%) rotate(${direction*.12}deg)`,offset:.9},{transform:'translate(0,0) rotate(0deg)'}],{duration:650,easing:'cubic-bezier(.15,.8,.25,1)',fill:'forwards'}).finished;
+ await out.finished;[old,next].forEach(c=>c.getAnimations().forEach(a=>a.cancel()));selected=index;render();switching=false;el('playLevel').disabled=false;
+ if(pending!==null){const n=pending;pending=null;select(n);}
+}
 function showLevels(){
  if(!['ready','level-select','empty-level'].includes(state))return;
  goHome();state='level-select';el('overlay').hidden=true;empty.hidden=true;menu.hidden=false;canvas.inert=true;
@@ -20,7 +32,7 @@ function showLevels(){
 }
 function home(){menu.hidden=true;empty.hidden=true;goHome();}
 function play(){
- if(state!=='level-select'||!el('settings').hidden)return;
+ if(state!=='level-select'||!el('settings').hidden||switching)return;
  if(selected===1){window.location.assign(new URL('assets/fish-beat-kitchen/index.html?v=direct-1',document.baseURI).href);return;}
  if(selected===2){window.location.assign(new URL('assets/sushi-making/index.html?v=direct-1',document.baseURI).href);return;}
  menu.hidden=true;
@@ -43,9 +55,9 @@ document.addEventListener('keydown',e=>{
  }else if(state==='empty-level'&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();showLevels();}
 },true);
 carousel.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('.level-arrow'))return;drag={x:e.clientX,id:e.pointerId,moved:false};});
-carousel.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>8){if(!drag.moved){drag.moved=true;carousel.setPointerCapture(e.pointerId);}cards.forEach(c=>c.style.transition='none');render(dx*.7);}});
-function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,moved=drag.moved;drag=null;cards.forEach(c=>c.style.transition='');if(moved){suppressClickUntil=performance.now()+300;select(selected+(Math.abs(dx)>carousel.clientWidth*.045?(dx<0?1:-1):0));}else render();}
-window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;cards.forEach(c=>c.style.transition='');render();});
+carousel.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.abs(e.clientX-drag.x)>8){drag.moved=true;carousel.setPointerCapture(e.pointerId);}});
+function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,moved=drag.moved;drag=null;if(moved){suppressClickUntil=performance.now()+300;select(selected+(Math.abs(dx)>carousel.clientWidth*.045?(dx<0?1:-1):0));}}
+window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;});
 if(/^#level-[23]$/.test(window.location.hash)){
  const startButton=el('start');
  const showFishLevel=()=>{select(Number(window.location.hash.slice(-1))-1);showLevels();};
@@ -58,5 +70,5 @@ if(/^#level-[23]$/.test(window.location.hash)){
   observer.observe(startButton,{attributes:true,attributeFilter:['disabled']});
  }else showFishLevel();
 }
-new ResizeObserver(()=>{if(!menu.hidden)render();}).observe(carousel);
+render();
 })();

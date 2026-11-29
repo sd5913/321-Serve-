@@ -145,7 +145,7 @@ function updateHUD(bump){
   const ce=$('#combo');
   ce.textContent=combo>1?`Combo x${combo}`:'';
   const caught=fishList.filter(f=>f.state==='hit').length;
-  $('#levelTxt').textContent=`Sushi Making · ${caught}/${TOTAL_FISH}`;
+  $('#levelTxt').textContent=`Sashimi Shimmy · ${caught}/${TOTAL_FISH}`;
   /* reflect caught fish in recipe mini icons */
   document.querySelectorAll('#recipes .rplate').forEach((pd,pi)=>{
     const lo=pi*PLATE_SIZE,hi=Math.min(lo+PLATE_SIZE,TOTAL_FISH);
@@ -455,7 +455,7 @@ function checkPlate(){
       running=false;if(raf){cancelAnimationFrame(raf);raf=null;}
       stopBgm();
       const caught=fishList.filter(f=>f.state==='hit').length;
-      $('#clearTitle').textContent='Sushi Making Complete!';
+      $('#clearTitle').textContent='Sashimi Shimmy Complete!';
       $('#clearDesc').textContent=`Score ${score} · Max Combo ${maxCombo}. ${caught} of ${TOTAL_FISH} whooshes caught!`;
       $('#btnNext').textContent='Play Again';
       $('#clearScreen').classList.remove('hidden');

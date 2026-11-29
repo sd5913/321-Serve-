@@ -1,6 +1,6 @@
 # Level 3 artwork refresh
 
-The shared Sashimi, Baby! entry loads lossless WebP copies of the uploaded high-resolution artwork through `assets/ui/shared-level/sushi-adapter.js`. The archived native HTML and source HTML are preserved. The active engine is extracted into `native-game.js`; only asset/audio references change. Audio bytes, whoosh chart, hit windows, scoring, sprite boxes and animation durations are unchanged.
+The shared Sashimi Shimmy entry loads lossless WebP copies of the uploaded high-resolution artwork through `assets/ui/shared-level/sushi-adapter.js`. The archived native HTML and source HTML are preserved. The active engine is extracted into `native-game.js`; only asset/audio references change. Audio bytes, whoosh chart, hit windows, scoring, sprite boxes and animation durations are unchanged.
 
 | Runtime role | Asset under `assets/level3/` |
 | --- | --- |

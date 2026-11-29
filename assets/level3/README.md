@@ -1,4 +1,4 @@
-# Level 3 — Sushi Making / 第三关：寿司制作
+# Level 3 — Sashimi Shimmy / 第三关：寿司制作
 
 ## Playable build / 可玩版本
 
