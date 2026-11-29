@@ -6,11 +6,22 @@
 
 ## 开始试玩
 
-下载或克隆仓库，用浏览器打开 [index.html](index.html)。选择 **Rice Rice Baby**，点 **START → GOT IT**，完成四项教学后进入正式关卡。
+打开[在线试玩](https://sd5913.github.io/321-Serve-/)，或下载／克隆仓库后用浏览器打开 [index.html](index.html)。在首页进入选关，选择关卡并点击 **START**。
 
-**A / 左侧触屏** 捏饭 · **D / 右侧触屏** 扫走 · **Esc** 暂停
+### 教程说明与操作对照（第一、二关）
 
-选关页展示四个关卡，当前可玩的是 **Rice Rice Baby**。
+**当前教程按手机横屏操作编写，文字和图示只介绍触屏手势；电脑网页版仍支持原有键盘操作。** 手机手势和电脑按键对应相同的游戏动作，教程练习和正式关卡均适用。
+
+| 关卡 | 动作 | 手机触屏操作 | 电脑网页版按键 |
+| --- | --- | --- | --- |
+| Level 1 · Rice Rice Baby | 捏饭／塑形 | 点按游戏区域任意位置 | **A** |
+| Level 1 · Rice Rice Baby | 向下扫走饭团／海绵 | 在游戏区域向下滑动 | **D** |
+| Level 2 · Catch Me If You Can | 向左跳 | 点按屏幕左半边游戏区域 | **A** |
+| Level 2 · Catch Me If You Can | 向右跳 | 点按屏幕右半边游戏区域 | **D** |
+| Level 2 · Catch Me If You Can | 向上跳 | 在游戏区域向上滑动 | **W** |
+| 第一、二关 | 暂停 | 点按暂停按钮 | **Esc**，或点击暂停按钮 |
+
+第一关有四段教学，第二关分为左右跳、上跳两段；先阅读说明、观看示范，再练习，未通过会重新示范。可用 **SKIP TUTORIAL** 跳过教程。第二关正式游玩时，观察电视中的鱼，并按提示的方向和节奏操作。详细流程见[手机教程说明](docs/guides/mobile-tutorials.md)。
 
 ## 从这里开始
 
@@ -43,11 +54,22 @@ A rhythm game built around kitchen actions. Listen to the rice machine, pinch an
 
 ### Start playing
 
-Download or clone this repository and open [index.html](index.html) in your browser. Select **Rice Rice Baby**, click **START → GOT IT**, and complete the four tutorials to enter the main level.
+Open the [online game](https://sd5913.github.io/321-Serve-/), or download/clone this repository and open [index.html](index.html) in your browser. Enter level selection from the home screen, choose a level, and select **START**.
 
-**A / left side of the touchscreen**: pinch · **D / right side of the touchscreen**: sweep · **Esc**: pause
+### Tutorial instructions and control mapping (Levels 1 and 2)
 
-The level selector displays four levels. **Rice Rice Baby** is currently playable.
+**The current tutorials are written for phones in landscape orientation and explain touch gestures only. The desktop web version still supports the original keyboard controls.** Touch gestures and keyboard inputs trigger the same actions in both tutorial practice and formal play.
+
+| Level | Action | Phone touch gesture | Desktop web keyboard |
+| --- | --- | --- | --- |
+| Level 1 · Rice Rice Baby | Pinch / shape rice | Tap anywhere in the play area | **A** |
+| Level 1 · Rice Rice Baby | Sweep rice / sponge away | Swipe down in the play area | **D** |
+| Level 2 · Catch Me If You Can | Jump left | Tap the left half of the play area | **A** |
+| Level 2 · Catch Me If You Can | Jump right | Tap the right half of the play area | **D** |
+| Level 2 · Catch Me If You Can | Jump up | Swipe up in the play area | **W** |
+| Levels 1 and 2 | Pause | Tap the pause button | **Esc**, or click the pause button |
+
+Level 1 teaches four patterns. Level 2 has two lessons: left/right jumps and upward jumps. Read the explanation, watch the demonstration, then practice; an unsuccessful attempt replays the demonstration. **SKIP TUTORIAL** goes straight to the count-in. During Level 2 formal play, watch the fish on the TV and follow their direction and rhythm. See the [mobile tutorial notes](docs/guides/mobile-tutorials.md) for details.
 
 ### Where to start
 
