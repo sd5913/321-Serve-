@@ -8,10 +8,10 @@ let selected=0,drag=null,suppressClickUntil=0;
 let switching=false,pending=null;
 function render(){
  cards.forEach((card,i)=>{const active=i===selected;card.hidden=!active;card.style.opacity=active?'1':'0';card.style.transform='';card.tabIndex=active?0:-1;card.setAttribute('aria-pressed',String(active));});
- dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===selected)));
+ dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===selected));dot.setAttribute('fill',i===selected?'#00133a':'#fcebd1');dot.setAttribute('r',i===selected?'10':'7');});
  const title=el('selectedLevelTitle');title.src=base+`title-${selected+1}.svg`;title.alt=levels[selected].name;
- el('orderClip').src=base+`order-sheets/clip-${selected+1}.svg`;
- menu.dataset.level=String(selected+1);menu.setAttribute('aria-label','Select a level: '+levels[selected].name);el('previousLevel').disabled=selected===0;el('nextLevel').disabled=selected===3;el('playLevel').setAttribute('aria-label','Start '+levels[selected].name);
+ el('clipFace').setAttribute('fill',levels[selected].color);
+ menu.dataset.level=String(selected+1);menu.setAttribute('aria-label','Select a level: '+levels[selected].name);el('previousLevel').disabled=selected===0;el('nextLevel').disabled=selected===3;el('previousLevel').style.opacity=selected===0?'.35':'1';el('nextLevel').style.opacity=selected===3?'.35':'1';el('playLevel').setAttribute('aria-label','Start '+levels[selected].name);
 }
 async function select(index){
  index=Math.max(0,Math.min(3,index));if(switching){pending=index;return;}if(index===selected)return;
@@ -19,10 +19,10 @@ async function select(index){
  switching=true;el('playLevel').disabled=true;
  const direction=index>selected?1:-1,old=cards[selected],next=cards[index];
  next.hidden=false;next.style.opacity='1';next.style.visibility='hidden';next.style.zIndex='2';old.style.zIndex='3';
- const out=old.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${-direction*4.6}%,6.1%) rotate(${-direction*2}deg)`,opacity:1,offset:.22},{transform:`translate(${-direction*77}%,31%) rotate(${-direction*12}deg)`,opacity:0}],{duration:470,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});
+ const out=old.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${-direction*90}px,35px) rotate(${-direction*2}deg)`,opacity:1,offset:.22},{transform:`translate(${-direction*1500}px,280px) rotate(${-direction*12}deg)`,opacity:0}],{duration:470,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});
  await new Promise(resolve=>setTimeout(resolve,240));next.style.visibility='';
- await next.animate([{transform:`translate(${direction*77}%,25.5%) rotate(${direction*7}deg)`},{transform:`translate(${-direction*.62}%,-1.33%) rotate(${-direction*.3}deg)`,offset:.78},{transform:`translate(${direction*.2}%,.44%) rotate(${direction*.12}deg)`,offset:.9},{transform:'translate(0,0) rotate(0deg)'}],{duration:650,easing:'cubic-bezier(.15,.8,.25,1)',fill:'forwards'}).finished;
- await out.finished;[old,next].forEach(c=>c.getAnimations().forEach(a=>a.cancel()));selected=index;render();switching=false;el('playLevel').disabled=false;
+ await next.animate([{transform:`translate(${direction*1500}px,230px) rotate(${direction*7}deg)`},{transform:`translate(${-direction*12}px,-12px) rotate(${-direction*.3}deg)`,offset:.78},{transform:`translate(${direction*4}px,4px) rotate(${direction*.12}deg)`,offset:.9},{transform:'translate(0,0) rotate(0deg)'}],{duration:650,easing:'cubic-bezier(.15,.8,.25,1)',fill:'forwards'}).finished;
+ await out.finished;[old,next].forEach(c=>c.getAnimations().forEach(a=>a.cancel()));selected=index;render();el('orderClip').animate([{transform:'translateY(0)'},{transform:'translateY(2px)'},{transform:'translateY(0)'}],{duration:150});switching=false;el('playLevel').disabled=false;
  if(pending!==null){const n=pending;pending=null;select(n);}
 }
 function showLevels(){
@@ -46,15 +46,16 @@ el('previousLevel').onclick=()=>select(selected-1);el('nextLevel').onclick=()=>s
 cards.forEach((card,i)=>card.onclick=()=>{if(performance.now()>=suppressClickUntil)select(i);});
 dots.forEach((dot,i)=>dot.onclick=()=>select(i));
 document.addEventListener('keydown',e=>{
+ if((e.code==='Enter'||e.code==='Space')&&state==='level-select'&&e.target.closest('[role=button]')){e.preventDefault();e.target.closest('[role=button]').dispatchEvent(new MouseEvent('click'));return;}
  if(e.target.matches('input')||!el('settings').hidden)return;
- if(state==='ready'&&['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat&&!(e.code==='Space'&&e.target.closest('button'))){e.preventDefault();e.stopImmediatePropagation();showLevels();return;}
+ if(state==='ready'&&['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat&&!(e.code==='Space'&&e.target.closest('button,[role=button]'))){e.preventDefault();e.stopImmediatePropagation();showLevels();return;}
  if(state==='level-select'){
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();e.stopImmediatePropagation();select(selected+(e.code==='ArrowRight'?1:-1));}
   else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();home();}
-  else if(['Enter','Space'].includes(e.code)&&!e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation();play();}
+  else if(['Enter','Space'].includes(e.code)&&!e.target.closest('button,[role=button]')){e.preventDefault();e.stopImmediatePropagation();play();}
  }else if(state==='empty-level'&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();showLevels();}
 },true);
-carousel.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('.level-arrow'))return;drag={x:e.clientX,id:e.pointerId,moved:false};});
+carousel.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('#previousLevel,#nextLevel,#playLevel,#levelBack,#levelSettings'))return;drag={x:e.clientX,id:e.pointerId,moved:false};});
 carousel.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.abs(e.clientX-drag.x)>8){drag.moved=true;carousel.setPointerCapture(e.pointerId);}});
 function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,moved=drag.moved;drag=null;if(moved){suppressClickUntil=performance.now()+300;select(selected+(Math.abs(dx)>carousel.clientWidth*.045?(dx<0?1:-1):0));}}
 window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;});

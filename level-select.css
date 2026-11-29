@@ -45,3 +45,13 @@
 .level-play{top:81.111%;left:39.08%;width:22.05%;z-index:5}
 .level-back{left:3.7949%;bottom:5.333%;width:12.564%;z-index:5}
 .level-select-settings{z-index:6}
+
+/* Reuse the approved preview's single SVG coordinate system verbatim. */
+.order-carousel{position:absolute;inset:0;touch-action:pan-y;user-select:none}
+.order-scene{display:block;width:100%;height:100%;fill:#00133a}
+.order-scene .level-card{all:unset;transform-origin:0 0;pointer-events:none}
+.order-scene .level-card[hidden]{display:none}
+.order-scene .paper{transform-origin:975px 202px}
+.order-scene .hit,#levelSettings{cursor:pointer;outline:none}
+.order-scene .hit:focus-visible,#levelSettings:focus-visible{filter:drop-shadow(0 0 5px white)}
+.order-scene text{font-family:system-ui,sans-serif}
