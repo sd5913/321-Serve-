@@ -15,7 +15,7 @@ const files = {
   tvTitle: 'tv-title',
   wall: 'environment-wall-layer',
   floor: 'environment-floor-layer',
-  decor: 'environment-decorations-overlay',
+  decor: 'environment-decorations-overlay-clean',
   board: 'environment-foreground-counter',
   tv: 'tv-frame',
   broadcast: 'tv-screen-background-abstract',
