@@ -16,7 +16,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.locator('.game').screenshot({path:path.resolve(__dirname,'../test-output/tutorial-intro.png')});
   await p.click('#tutorialContinue');await p.waitForFunction(()=>tutorialFlow.stage==='explain');
   for(let stage=0;stage<4;stage++){
-   assert.equal(await p.evaluate(()=>lessonIndex),stage);assert(await p.locator('#tutorialCard').getAttribute('src').then(s=>s.endsWith('lesson-'+(stage+1)+'-card.svg')));
+   assert.equal(await p.evaluate(()=>lessonIndex),stage);assert(await p.locator('#tutorialMobile').isVisible());assert(!/\b(key|keyboard)\b/i.test(await p.locator('#tutorialMobile').innerText()));
    await p.click('#tutorialContinue');await p.waitForFunction(()=>state==='playing'&&lessonMode==='demo');
    assert.equal(await p.locator('#beatHud').getAttribute('data-count'),String([2,4,2,1][stage]));
    assert(await p.locator('#tutorialCount').isHidden());
@@ -36,7 +36,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    for(let i=0;i<actions.length;i++){
     await p.evaluate(i=>{clockOrigin=audio.currentTime-notes[i].t+.06;},i);
     await p.waitForFunction(i=>time()>=notes[i].t-.015,i,{polling:5});
-    if(stage===3){const box=await p.locator('#canvas').boundingBox();await p.touchscreen.tap(box.x+box.width*.75,box.y+box.height*.6);}
+    if(stage===3){const box=await p.locator('#canvas').boundingBox();const session=await p.context().newCDPSession(p);const x=box.x+box.width*.5,y=box.y+box.height*.4;await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+60}]});await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await session.detach();}
     else await p.keyboard.press(actions[i]==='a'?'KeyA':'KeyD');
     assert(await p.evaluate(i=>['perfect','good'].includes(notes[i].result),i),'real input at stage '+stage+' note '+i);
    }
@@ -66,6 +66,6 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.locator('.game').screenshot({path:path.resolve(__dirname,'../test-output/tutorial-mobile.png')});
   await p.click('#skipTutorial');await p.waitForFunction(()=>state==='playing'&&lessonMode==='level');assert.equal(await p.evaluate(()=>notes.every(n=>n.result===null)),true);
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-  console.log('PASS: intro and four English lessons; watch/turn/practice; demonstration replay on failure in every lesson; real keyboard and touch inputs; slim 2/4/2/1 bars; 800 ms count-in only after tutorial; cancel/retry/skip; mobile layout; original table fills the complete canvas; unchanged chart/windows; no missing assets.');
+  console.log('PASS: intro and four English lessons; watch/turn/practice; demonstration replay on failure in every lesson; real keyboard and down-swipe touch inputs; slim 2/4/2/1 bars; 800 ms count-in only after tutorial; cancel/retry/skip; mobile layout; original table fills the complete canvas; unchanged chart/windows; no missing assets.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -72,7 +72,7 @@ function connectNative(){
  if(!engineReady)return;
  doc.__sharedUIAttached=true;
  clearInterval(nativePoll);
- const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.mute(muted);begin();return;}setTimeout(waitReady,100);};
+ const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.mute(muted);if(level===2&&frame.contentWindow.FishTutorial){$('uiIntro').hidden=true;frame.contentWindow.FishTutorial.present(begin);}else begin();return;}setTimeout(waitReady,100);};
  if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
  const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=direct-1':'sushi-adapter.js?v=direct-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
 }

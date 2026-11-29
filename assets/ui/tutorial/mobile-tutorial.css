@@ -1,0 +1,33 @@
+/* Shared landscape-phone instruction panels. Titles use approved path artwork. */
+.mobile-lesson-panel{position:absolute;left:16%;top:12%;width:68%;height:70%;padding:2.2cqh 3cqw;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:1.3cqh;border:3px solid #00133a;border-radius:4cqh;background:#fcebd1;color:#00133a;box-shadow:5px 7px 0 #ff786e;font-family:'IBM Plex Mono',monospace;text-align:center;box-sizing:border-box}
+.mobile-lesson-title{display:block!important;width:86%!important;height:12cqh!important;object-fit:contain;flex-shrink:0}
+.mobile-lesson-copy{font-size:clamp(11px,2.6cqh,23px);line-height:1.5;margin:0;white-space:normal}
+.mobile-lesson-eyebrow{font-size:clamp(9px,2cqh,17px);letter-spacing:.09em;margin:0}
+.mobile-gesture-row{display:flex;align-items:center;justify-content:center;gap:3cqw;width:100%}
+.mobile-gesture{display:flex;flex-direction:column;align-items:center;gap:.7cqh;font-size:clamp(10px,2.5cqh,21px);font-weight:400;line-height:1.25;min-width:0}
+.mobile-gesture img{width:13cqw;height:15cqh;object-fit:contain}
+.mobile-gesture-note{font-size:clamp(9px,2.1cqh,18px);margin:0}
+.mobile-lesson-sequence{font-size:clamp(11px,2.6cqh,23px);margin:0;line-height:1.5}
+@media(max-height:440px){.mobile-lesson-panel{left:12%;width:76%;top:9%;height:73%;padding:1.5cqh 2cqw}.mobile-lesson-title{height:11cqh!important}.mobile-lesson-copy{font-size:clamp(11px,2.9cqh,16px)}.mobile-gesture img{height:14cqh}.mobile-gesture{font-size:clamp(10px,2.7cqh,15px)}}
+/* Prevent browser scrolling from cancelling the gameplay swipe gesture. */
+#canvas{touch-action:none}
+
+/* Identical tutorial widgets across Levels 1 and 2. */
+.tutorial-skip{position:absolute;z-index:6;left:4%;bottom:5%;padding:.65em 1.15em;border:2px solid #00133a;border-radius:999px;background:#fcebd1;color:#00133a;font:400 clamp(10px,1cqw,15px) 'IBM Plex Mono',monospace}
+.tutorial-demo-label{position:absolute;z-index:4;left:50%;top:3%;width:clamp(170px,30cqw,450px);height:auto;transform:translateX(-50%);pointer-events:none}
+.tutorial-beat-hud{--unit:clamp(.32px,.055cqw,.75px);position:absolute;left:50%;bottom:9%;transform:translateX(-50%);width:calc((12 + 96 * var(--tutorial-dot-count)) * var(--unit));height:calc(92 * var(--unit));border-radius:999px;background:#00133a;display:flex;align-items:center;justify-content:center;gap:calc(36 * var(--unit));pointer-events:none}
+.tutorial-beat-dot{position:relative;display:block;flex:none;width:calc(60 * var(--unit));height:calc(60 * var(--unit));border-radius:50%;background:#fcebd1}
+.tutorial-beat-dot[data-result="hit"]{background:#ff5537}
+.tutorial-beat-dot[data-result="miss"]:before,.tutorial-beat-dot[data-result="miss"]:after{content:'';position:absolute;width:64%;height:12%;left:18%;top:44%;border-radius:999px;background:#00133a;transform:rotate(45deg)}
+.tutorial-beat-dot[data-result="miss"]:after{transform:rotate(-45deg)}
+@media(max-width:600px){.tutorial-beat-hud{bottom:8%}}
+
+.tutorial-skip{min-height:0;line-height:normal;box-shadow:none}
+.tutorial-skip:hover:not(:disabled){background:#fcebd1}
+.tutorial-pause-panel{position:relative;width:28.666667%;aspect-ratio:670/660;background:url('../elements/modals/panel-base.svg') center/100% 100% no-repeat}
+.tutorial-pause-title{position:absolute;left:14%;top:8%;width:70%;height:16%;object-fit:contain}
+.tutorial-pause-panel button{position:absolute;left:13%;width:74%;height:16%;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+.tutorial-pause-panel button:hover:not(:disabled){background:transparent}
+.tutorial-pause-panel button img{width:100%;height:100%;object-fit:contain}
+.tutorial-pause-resume{top:30%}.tutorial-pause-restart{top:50%}.tutorial-pause-home{top:70%}
+@media(max-width:600px){.tutorial-pause-panel{width:36.666667%}}

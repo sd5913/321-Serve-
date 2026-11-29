@@ -2,12 +2,7 @@
 'use strict';
 const el=id=>document.getElementById(id),base='assets/ui/elements/tutorial/rice-rice-baby/';
 const screen=el('tutorial'),card=el('tutorialCard'),turn=el('tutorialTurn'),retry=el('tutorialRetry'),button=el('tutorialContinue'),count=el('tutorialCount');
-const descriptions=[
- 'Regular rice. Listen to the machine. Wait for the rice to land. Shape it on the first cue, then send it away. Shape key, then send key.',
- 'Triple rice. Red light and smoke: three portions are coming. Shape them from right to left, then send them away. Three shape keys, then send key.',
- 'Bouncing rice. Listen to the bounces. Wait for the rice to settle. Then shape it and send it away on the sound cues.',
- 'Watch the sponge. Listen for the squeeze and splat. Send the sponge away on the cue. Do not shape it.'
-];
+const mobile=el('tutorialMobile'),mobileBase='assets/ui/tutorial/mobile/';
 let token=0,frame=0,stage='intro',cleanTimer=()=>{};
 function cancel(){token++;cancelAnimationFrame(frame);cleanTimer();}
 function panel(next){
@@ -16,21 +11,32 @@ function panel(next){
  state=next==='count-in'?'count-in':'tutorial';stage=next;
  screen.dataset.stage=next;screen.hidden=false;canvas.inert=true;
  for(const id of ['demoLabel','overlay','levelSelect','emptyLevel','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])el(id).hidden=true;
- card.hidden=true;turn.hidden=true;retry.hidden=true;button.hidden=true;count.hidden=true;
+ mobile.hidden=true;card.hidden=true;turn.hidden=true;retry.hidden=true;button.hidden=true;count.hidden=true;
  el('skipTutorial').hidden=next==='count-in'||next==='complete';
 }
 function action(name,label,handler){
  button.querySelector('img').src=base+name+'.svg';button.querySelector('img').alt=label;
  button.setAttribute('aria-label',label);button.onclick=handler;button.disabled=false;button.hidden=false;button.focus();
 }
+function mobilePanel(title,label,copy,gestures,sequence=''){
+ mobile.innerHTML=`<img class="mobile-lesson-title" src="${mobileBase}title-${title}.svg" alt="${label}"><p class="mobile-lesson-eyebrow">${title==='rice'?'HOW TO PLAY':'LESSON 0'+(lessonIndex+1)+' / 04'}</p><p class="mobile-lesson-copy">${copy}</p><div class="mobile-gesture-row">${gestures.map(([icon,text])=>'<div class="mobile-gesture"><img src="'+mobileBase+icon+'.svg" alt=""><span>'+text+'</span></div>').join('')}</div>${sequence?'<p class="mobile-lesson-sequence">'+sequence+'</p>':''}`;
+ mobile.hidden=false;
+}
 function intro(){
- panel('intro');card.src=base+'intro-card.svg';card.alt='Rice Rice Baby. Shape the rice. Send it away. Follow the rhythm. Watch each pattern, then try it yourself. Shape with the A key or the left side of the screen. Send away with the D key or the right side.';card.hidden=false;
+ panel('intro');
+ mobilePanel('rice','Rice Rice Baby','Shape the rice. Send it away on the cue.<br>Watch each pattern, then try it yourself.',[['tap','TAP TO SHAPE'],['swipe-down','SWIPE DOWN TO SEND']]);
  el('status').textContent='Learn four patterns. Watch first, then try.';
  action('continue-button','Continue to the first lesson',()=>start());
 }
 function explain(index){
  panel('explain');lessonIndex=index;
- card.src=base+'lesson-'+(index+1)+'-card.svg';card.alt=descriptions[index];card.hidden=false;
+ const content=[
+  ['regular','Regular rice','Wait for the rice to land.<br>Tap to shape, then swipe down on the next cue.','TAP → SWIPE DOWN'],
+  ['triple','Triple rice','Red light and smoke: three portions!<br>Tap three times, then swipe down on the cue.','TAP → TAP → TAP → SWIPE DOWN'],
+  ['bouncing','Bouncing rice','Listen to the bounces. Wait for the rice to settle.<br>Then tap and swipe down on the sound cues.','TAP → SWIPE DOWN'],
+  ['sponge','Watch the sponge','Listen for the squeeze and splat.<br>Swipe down on the cue. Do not tap the sponge.','SWIPE DOWN ONLY']
+ ][index];
+ mobilePanel(content[0],content[1],content[2],index===3?[['swipe-down','SEND THE SPONGE']]:[['tap','SHAPE'],['swipe-down','SEND AWAY']],content[3]);
  el('status').textContent='LESSON '+(index+1)+'/4 · '+lessons[index].title;
  action('watch-demo-button','Watch demonstration',async()=>{
   const current=token;button.disabled=true;

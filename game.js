@@ -26,7 +26,7 @@ const assetPaths = {
   tooEarly: ui + 'feedback/too-early.svg',
   tooLate: ui + 'feedback/too-late.svg',
   offBeat: ui + 'feedback/off-beat.svg',
-  keyA: ui+'tutorial/rice-rice-baby/key-a.svg', keyD: ui+'tutorial/rice-rice-baby/key-d.svg',
+  mobileTap: 'assets/ui/tutorial/mobile/tap.svg', mobileSwipeDown: 'assets/ui/tutorial/mobile/swipe-down.svg',
   3: ui + 'countdown/3.svg', 2: ui + 'countdown/2.svg', 1: ui + 'countdown/1.svg'
 };
 let state='loading',audio,master,pausedAt=0,muted=false,notes=[],combo=0,best=0,score=0,perfect=0,good=0,misses=0,strays=0,fx=null,particles=[],lastFrame=0,offset=0;
@@ -517,7 +517,7 @@ function draw(t) {
         txt(next.action.toUpperCase(),1040,158,24,onBeat?RED:INK,'center');
         txt(onBeat?'PRESS NOW!':'PRESS AS THE RING CLOSES',1040,210,16,onBeat?RED:INK,'center');
       } else {
-        image(next.action==='a'?'keyA':'keyD',1007,115,66,57.2);
+        image(next.action==='a'?'mobileTap':'mobileSwipeDown',996,115,88,55);
         txt(onBeat?'ON THE CUE!':'LISTEN FOR THE CUE',1040,199,14,onBeat?RED:INK,'center');
       }
     }
@@ -643,8 +643,11 @@ $('musicVolume').oninput=e=>{if(soundtrack)soundtrack.uiMusicGain.gain.value=Num
 $('sfxVolume').oninput=e=>{if(soundtrack)soundtrack.uiSfxGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector('.game').requestFullscreen().catch(()=>{});};
 $('offset').oninput=e=>{offset=Number(e.target.value);$('offsetLabel').textContent=offset+' ms';};$('motion').onchange=e=>{reduce=e.target.checked;};
-canvas.tabIndex=0;canvas.onpointerdown=e=>{if(e.button!==0)return;const bounds=canvas.getBoundingClientRect();hit(e.clientX-bounds.left>bounds.width/2?'d':'a');};
+canvas.tabIndex=0;canvas.onpointerdown=e=>{if(e.button!==0||e.pointerType==='touch')return;const bounds=canvas.getBoundingClientRect();hit(e.clientX-bounds.left>bounds.width/2?'d':'a');};
 document.addEventListener('keydown',e=>{if(e.target.matches('input')||e.target.closest('#audioStudio'))return;if(['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat){if(e.code==='Space'&&e.target.matches('button'))return;e.preventDefault();if(state==='ready')showTutorial();else hit(e.code==='KeyD'?'d':'a');}if(e.code==='Escape'&&state==='playing'){e.preventDefault();pause();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 studio=new AudioStudio({groups:levelServings,chart:levelChart,getAudio:()=>audio,getSoundtrack:()=>soundtrack,pauseGame:pause});
 Promise.all(Object.entries(assetPaths).map(([n,path])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{assets[n]=img;resolve();};img.onerror=()=>reject(new Error(n));img.src=path;}))).then(()=>{state='ready';$('start').disabled=false;}).catch(e=>{$('status').textContent='Could not load artwork: '+e.message;});requestAnimationFrame(loop);
+
+// Mobile gestures dispatch the same actions as the retained keyboard controls.
+MobileGestures.bind(canvas,{active:()=>state==='playing'&&lessonMode!=='demo',onTap:()=>hit('a'),onSwipeDown:()=>hit('d')});

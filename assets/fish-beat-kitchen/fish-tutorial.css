@@ -1,0 +1,12 @@
+.fish-tutorial{position:absolute;inset:0;z-index:7;pointer-events:none;container-type:size;color:#00133a;font-family:'IBM Plex Mono',monospace}
+.fish-tutorial[data-phase="intro"],.fish-tutorial[data-phase="explain"],.fish-tutorial[data-phase="turn"],.fish-tutorial[data-phase="complete"]{background:#357cff;pointer-events:auto}
+.fish-tutorial button{pointer-events:auto;touch-action:manipulation;min-height:0}
+.fish-tutorial .mobile-lesson-panel{pointer-events:auto}
+.fish-tutorial-next{position:absolute;left:40%;bottom:3%;width:20%;height:11%;border:0;padding:0;background:transparent!important}
+.fish-tutorial-next img{width:100%;height:100%;object-fit:contain}
+.fish-tutorial-pause{position:absolute;left:auto;right:calc(2.3% + env(safe-area-inset-right,0px));top:calc(4.4% + env(safe-area-inset-top,0px));width:clamp(32px,5cqw,64px);aspect-ratio:1;padding:0;background:transparent;border:0}
+.fish-tutorial-pause img{width:100%;height:100%;object-fit:contain}
+.fish-tutorial-turn{position:absolute;left:10%;top:31%;width:80%;height:34%;object-fit:contain}
+.fish-tutorial-feedback{position:absolute;left:38%;top:20%;width:24%;height:16%;object-fit:contain}
+.fish-tutorial-paused{position:absolute;inset:0;z-index:2;background:#00133aaa;display:grid;place-items:center;pointer-events:auto}
+#levelScreen[data-level="2"]{touch-action:none}
