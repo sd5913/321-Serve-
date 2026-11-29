@@ -1,0 +1,1631 @@
+import { RoastSuperSonicAudio } from './audio-supersonic.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+// ===========================================================================
+// Exact Figma Stage Geometry (1950 x 900, #fde880, 64px corner radius)
+// Strictly faithful to all 22 Figma frames — ZERO extra UI buttons or text.
+// ===========================================================================
+const STAGE_W = 1950;
+const STAGE_H = 900;
+const STAGE_RADIUS = 64;
+const BG_COLOR = '#fde880';
+
+const GRILL_LEFT  = { x: 44,  y: 590, w: 931, h: 310 };
+const GRILL_RIGHT = { x: 975, y: 589, w: 933, h: 311 };
+
+const TORCH_SRC = { sx: 0, sy: 0, sw: 1024, sh: 1536 / 3.092 };
+const TORCH_SPEC = {
+  w: 1114.012,
+  h: 540.429,
+  rot: 17.46 * Math.PI / 180,
+  leftCenter:  { x: -317 + 1224.845 / 2, y: -278 + 849.821 / 2 },
+  rightCenter: { x:  569 + 1224.845 / 2, y: -278 + 849.821 / 2 },
+  recoilAngle: (17.46 + 21.75) * Math.PI / 180,
+};
+
+const YOU_SPEC = {
+  cx: 1136 + 328.402 / 2,
+  cy: 199 + 307.557 / 2,
+  rot: 39.21 * Math.PI / 180,
+  boxW: 299,
+  boxH: 153,
+  fontSize: 64,
+};
+
+const FLAME_BIG = {
+  src: { sx: (329.56 / 429.56) * 2172, sy: 0, sw: (100 / 429.56) * 2172, sh: 724 },
+  w: 217.092,
+  h: 310.848,
+  rot: 39.96 * Math.PI / 180,
+  leftCenter:  { x:  331.7 + 366.049 / 2, y: 242.66 + 377.689 / 2 },
+  rightCenter: { x: 1217.7 + 366.049 / 2, y: 242.66 + 377.689 / 2 },
+};
+const FLAME_SMALL = {
+  src: { sx: (702.68 / 802.68) * 2172, sy: 0, sw: (100 / 802.68) * 2172, sh: 724 },
+  w: 116.178,
+  h: 310.848,
+  rot: 39.96 * Math.PI / 180,
+  leftCenter:  { x:  331.7 + 288.703 / 2, y: 242.66 + 312.872 / 2 },
+  rightCenter: { x: 1217.7 + 288.703 / 2, y: 242.66 + 312.872 / 2 },
+};
+
+// Pixel-exact sprite cells measured from downloaded Figma PNGs (zero neighbor bleed)
+const SPRITES = {
+  salmon: {
+    raw: [
+      { sx:   35, sy:  55, sw: 367, sh: 396 }, // 0: Front
+      { sx:  454, sy:  55, sw: 282, sh: 396 }, // 1: Side 1
+      { sx:  791, sy:  55, sw: 323, sh: 396 }, // 2: Back (butt)
+      { sx: 1167, sy:  56, sw: 295, sh: 395 }, // 3: Side 2
+    ],
+    charred: [
+      { sx:   34, sy: 561, sw: 371, sh: 404 },
+      { sx:  454, sy: 560, sw: 283, sh: 405 },
+      { sx:  791, sy: 560, sw: 326, sh: 405 },
+      { sx: 1167, sy: 560, sw: 297, sh: 405 },
+    ],
+    seared: [
+      { sx:   54, sy:  64, sw: 522, sh: 599 },
+      { sx:  619, sy:  60, sw: 423, sh: 603 },
+      { sx: 1083, sy:  66, sw: 483, sh: 597 },
+      { sx: 1615, sy:  63, sw: 456, sh: 600 },
+    ],
+    scale: { raw: 1.0536, charred: 1.0238, seared: 0.723 },
+    anchor: { leftX: 488.4, rightX: 1411.9, footY: 793.5 },
+    enterAnchor: { leftX: 488.0, rightX: 1411.5, footY: 682.8, scaleMul: 0.888 },
+    exitAnchor:  { leftX: 465.0, rightX: 1388.5, footY: 945.5, scaleMul: 1.204 },
+    faces: {
+      neutral: { dx: 33.8, dy: -229.6, scale: 0.5647, rot: 0 },
+      happy:   { dx: 32.3, dy: -229.6, scale: 0.5742, rot: 0 },
+      shocked: { dx: 31.2, dy: -214.9, scale: 0.3682, rot: 0 },
+    },
+  },
+  squid: {
+    raw: [
+      { sx:  191, sy:  28, sw: 312, sh: 399 }, // 0: Front
+      { sx:  635, sy:  27, sw: 143, sh: 400 }, // 1: Thin Side 1
+      { sx:  921, sy:  30, sw: 315, sh: 397 }, // 2: Back (butt)
+      { sx: 1392, sy:  26, sw: 142, sh: 401 }, // 3: Thin Side 2
+    ],
+    charred: [
+      { sx:  191, sy: 457, sw: 318, sh: 406 },
+      { sx:  635, sy: 460, sw: 143, sh: 403 },
+      { sx:  916, sy: 459, sw: 320, sh: 405 },
+      { sx: 1391, sy: 458, sw: 143, sh: 406 },
+    ],
+    seared: [
+      { sx:  144, sy:  44, sw: 477, sh: 624 },
+      { sx:  740, sy:  46, sw: 224, sh: 622 },
+      { sx: 1101, sy:  46, sw: 491, sh: 622 },
+      { sx: 1738, sy:  44, sw: 223, sh: 624 },
+    ],
+    scale: { raw: 1.0771, charred: 1.0771, seared: 0.7102 },
+    anchor: { leftX: 468.5, rightX: 1392.0, footY: 790.0 },
+    enterAnchor: { leftX: 468.5, rightX: 1392.0, footY: 682.0, scaleMul: 0.888 },
+    exitAnchor:  { leftX: 468.5, rightX: 1392.0, footY: 945.0, scaleMul: 1.204 },
+    faces: {
+      neutral: { dx: 14.4, dy: -211.6, scale: 0.5679, rot: 15.13 * Math.PI / 180 },
+      happy:   { dx: 18.0, dy: -201.0, scale: 0.5742, rot: 12.29 * Math.PI / 180 },
+      shocked: { dx:  0.0, dy: -214.0, scale: 0.3682, rot: 0 },
+    },
+  },
+};
+
+const FACE_CROPS = {
+  neutral: { asset: 'faceSheet',   sx:  150, sy: 125, sw: 215, sh: 146 },
+  happy:   { asset: 'faceSheet',   sx:  640, sy: 749, sw: 228, sh: 171 },
+  shocked: { asset: 'faceShocked', sx: 1417, sy: 174, sw: 392, sh: 362 },
+};
+
+const ASSET_MANIFEST = {
+  grillLeft:     'assets/grill-left.png',
+  grillRight:    'assets/grill-right.png',
+  torchSheet:    'assets/torch-sheet.png',
+  flameSheet:    'assets/flame-sheet.png',
+  salmonRaw:     'assets/salmon-raw-sheet.png',
+  salmonSeared:  'assets/salmon-seared-sheet.png',
+  squidRaw:      'assets/squid-raw-sheet.png',
+  squidSeared:   'assets/squid-seared-sheet.png',
+  faceSheet:     'assets/face-sheet.png',
+  faceShocked:   'assets/face-shocked-sheet.png',
+};
+
+const BGM_URL = './assets/Kitchen%20Party-90bpm.mp3';
+const images = {};
+let assetsReady = false;
+
+// ===========================================================================
+// Unified Continuous Clock — Exact FULL-BEAT Match to Kitchen Party-90bpm.mp3 (92.79 BPM)
+//
+//   Part 1 (NO main BGM — SuperSonic live 92.79 BPM kitchen groove):
+//     Bars 0..12 (beats 0..51) : Steady kitchen groove (count-in + Salmon x2 + Squid x2)
+//     Beats 52..53             : Beat 52 gentle resolved chord + 1 beat clean breath (~1.3s)
+//                                (ZERO drum collision or speedup before Kitchen Party-90bpm.mp3!)
+//
+//   Part 2 & Part 3 (Kitchen Party-90bpm.mp3, exact FULL-BEAT 48-bar PLL map, Bar 0 = 0.046s):
+//     Bars  0.. 1 (  0.05s ->   5.22s): Clean 2-bar opening musical intro (grills empty!)
+//     Bars  2.. 7 (  5.22s ->  20.74s): Part 2 Group 1 (3+3): S(6)+Q(4)+2 rest (Salmon restored!)
+//     Bars  8..15 ( 20.74s ->  41.43s): Part 2 Group 2 (4+4): S(6)+Q(4)+S(6) [Brass Chorus 1]
+//     Bars 16..23 ( 41.43s ->  62.13s): Part 2 Group 3 (4+4): S(6)+S(6)+Q(4) [Ends on "HEY!"]
+//     Bars 24..31 ( 62.13s ->  82.83s): Part 3 Group 4 (4+4): Q(4)+S(6)+Q(4)+2 rest [Half 2]
+//     Bars 32..39 ( 82.83s -> 103.52s): Part 3 Group 5 (4+4): S(6)+Q(4)+S(6) [Breakdown Build]
+//     Bars 40..48 (103.52s -> 124.89s): Part 3 Grand Finale Side-by-Side Unison Sprint!
+//       Final Salmon's 4th roast lands DEAD-CENTER on Bar 48 Beat 1 (124.240s)!
+// ===========================================================================
+const NOMINAL_BEAT = 0.64662; // 92.790 BPM (exact FULL-BEAT match to Kitchen Party-90bpm.mp3!)
+const PART1_GROOVE_BARS = 13; // Bars 0..12 (beats 0..51) play the practice drum groove
+const PART1_BEATS = 54;       // Beat 52 = ending chord, Beat 53 = clean breath, Beat 54 = BGM Bar 0!
+const PART1_DUR = PART1_BEATS * NOMINAL_BEAT; // 34.91748s
+
+// Exact FULL-BEAT PLL downbeats (Beat 1/3 Kick + Beat 2/4 Snare locked; Bar 0 = 0.046s!)
+const BGM_BAR_TIMES = [
+  0.046,   2.630,   5.218,   7.806,
+  10.399,  12.988,  15.576,  18.159,
+  20.740,  23.334,  25.918,  28.500,
+  31.079,  33.673,  36.253,  38.844,
+  41.426,  44.017,  46.601,  49.185,
+  51.777,  54.364,  56.952,  59.536,
+  62.128,  64.715,  67.305,  69.899,
+  72.490,  75.072,  77.655,  80.241,
+  82.834,  85.409,  87.990,  90.581,
+  93.163,  95.757,  98.346,  100.934,
+  103.521, 106.104, 108.681, 111.275,
+  113.872, 116.462, 119.053, 121.641,
+  124.240,
+];
+const BGM_BAR0_OFFSET = BGM_BAR_TIMES[0]; // 0.046s
+const BGM_START_SESSION_SEC = PART1_DUR - BGM_BAR0_OFFSET; // clean launch into Bar 0 (0.046s)!
+const BGM_END_BEAT = PART1_BEATS + 195.0; // ~126.1s (after final exit on beat 193 = 124.89s)
+
+function bgmBeatToBgmSec(bgmBeat) {
+  const barF = bgmBeat / 4;
+  if (barF <= 0) return BGM_BAR_TIMES[0] + bgmBeat * NOMINAL_BEAT;
+  const maxBar = BGM_BAR_TIMES.length - 1;
+  if (barF >= maxBar) return BGM_BAR_TIMES[maxBar] + (bgmBeat - maxBar * 4) * NOMINAL_BEAT;
+  const i = Math.floor(barF);
+  const frac = barF - i;
+  return BGM_BAR_TIMES[i] + (BGM_BAR_TIMES[i + 1] - BGM_BAR_TIMES[i]) * frac;
+}
+
+function bgmSecToBgmBeat(bgmSec) {
+  if (bgmSec <= BGM_BAR_TIMES[0]) return (bgmSec - BGM_BAR_TIMES[0]) / NOMINAL_BEAT;
+  const maxBar = BGM_BAR_TIMES.length - 1;
+  if (bgmSec >= BGM_BAR_TIMES[maxBar]) return maxBar * 4 + (bgmSec - BGM_BAR_TIMES[maxBar]) / NOMINAL_BEAT;
+  let lo = 0, hi = maxBar;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (BGM_BAR_TIMES[mid] <= bgmSec) lo = mid; else hi = mid;
+  }
+  const frac = (bgmSec - BGM_BAR_TIMES[lo]) / (BGM_BAR_TIMES[lo + 1] - BGM_BAR_TIMES[lo]);
+  return (lo + frac) * 4;
+}
+
+/** Convert continuous sessionBeat -> continuous sessionSec (C0 & C1 seamless at beat 56). */
+function beatToTime(sessionBeat) {
+  if (sessionBeat <= PART1_BEATS) {
+    return sessionBeat * NOMINAL_BEAT;
+  }
+  const bgmSec = bgmBeatToBgmSec(sessionBeat - PART1_BEATS);
+  return PART1_DUR + (bgmSec - BGM_BAR0_OFFSET);
+}
+
+/** Convert continuous sessionSec -> continuous sessionBeat. */
+function timeToBeat(sessionSec) {
+  if (sessionSec <= PART1_DUR) {
+    return sessionSec / NOMINAL_BEAT;
+  }
+  const bgmSec = BGM_BAR0_OFFSET + (sessionSec - PART1_DUR);
+  return PART1_BEATS + bgmSecToBgmBeat(bgmSec);
+}
+
+// Gameplay timing constants (92.79 BPM -> 1 beat = 647ms; generous forgiving judgment!)
+const HIT_WINDOW = 0.215;          // +/-215ms forgiving hit window (430ms total green zone!)
+const CONSUME_MISS_WINDOW = 0.285; // only truly off-beat presses between beats char
+const BIG_FLAME_DUR = 0.130;       // Big flame burst phase
+const SMALL_FLAME_DUR = 0.160;     // Small flame tail + seared reveal
+const CHAR_RECOVER_DUR = 0.360;    // Charred -> recover back to raw
+
+// ===========================================================================
+// STRICTLY ON-BEAT FISH GRAMMAR (ALL 3 ACTIONS START DEAD-ON INTEGER BEATS!):
+//
+//   SQUID  (4 beats):
+//     Beat H + 0 : 跳上来 (HOP ON!)  — visual + audio start ON H.00 (220ms snappy hop), hands off!
+//     Beat H + 1 : 喷火 1 (烤正面)   — HIT! (onset ON H+1.00, 285ms flame)
+//     Beat H + 2 : 喷火 2 (烤背面)   — HIT! (onset ON H+2.00, 285ms flame)
+//     Beat H + 3 : 跳下去 (HOP OFF!) — visual + audio start ON H+3.00 (220ms snappy hop), hands off!
+//
+//   SALMON (6 beats):
+//     Beat H + 0 : 跳上来 (HOP ON!)  — visual + audio start ON H.00 (220ms snappy hop), hands off!
+//     Beat H + 1 : 喷火 1 (烤正面)   — HIT!
+//     Beat H + 2 : 喷火 2 (烤侧 1)   — HIT!
+//     Beat H + 3 : 喷火 3 (烤背面)   — HIT!
+//     Beat H + 4 : 喷火 4 (烤侧 2)   — HIT!
+//     Beat H + 5 : 跳下去 (HOP OFF!) — visual + audio start ON H+5.00 (220ms snappy hop), hands off!
+//
+//   Every single action (跳上, 喷火, 跳下) has IDENTICAL 1.000-beat onset-to-onset timing
+//   and IDENTICAL ~220-285ms snappy impulse length — zero early-fade timing distortion!
+// ===========================================================================
+const ENTER_DUR = 0.34; // snappy ~220ms hop-on starting DEAD-ON hopBeat (H.00 -> H+0.34)
+const EXIT_DUR  = 0.34; // snappy ~220ms hop-off starting DEAD-ON exitBeat (E.00 -> E+0.34)
+
+function pickDirections(species, allowTwist, dirState) {
+  let dir = Math.random() < 0.5 ? 1 : -1;
+  if (dir === dirState.lastDir) {
+    dirState.streak++;
+    if (dirState.streak >= 2) {
+      dir = -dirState.lastDir;
+      dirState.streak = 0;
+    }
+  } else {
+    dirState.streak = 0;
+  }
+  dirState.lastDir = dir;
+
+  if (species === 'salmon') {
+    if (allowTwist && Math.random() < 0.45) {
+      return {
+        dir,
+        faces: dir === 1 ? [0, 1, 3, 2] : [0, 3, 1, 2],
+        turnDirs: dir === 1 ? [0, 1, 1, -1] : [0, -1, -1, 1],
+      };
+    }
+    return {
+      dir,
+      faces: dir === 1 ? [0, 1, 2, 3] : [0, 3, 2, 1],
+      turnDirs: [0, dir, dir, dir],
+    };
+  }
+  return {
+    dir,
+    faces: [0, 2],
+    turnDirs: [0, dir],
+  };
+}
+
+function fishBeatLength(species) {
+  return species === 'salmon' ? 6 : 4;
+}
+
+function createOnBeatSlot({
+  id, side, role, part, groupId, groupLabel,
+  fishIndexInGroup, groupSize, species, dir, faces, turnDirs, hopBeat,
+}) {
+  const isPlayer = side === 'right';
+  const roastOffsets = species === 'salmon' ? [1, 2, 3, 4] : [1, 2];
+  const exitBeat = hopBeat + (species === 'salmon' ? 5 : 3);
+
+  const notes = roastOffsets.map((off, idx) => {
+    const absBeat = hopBeat + off;
+    return {
+      beat: absBeat,
+      timeSec: beatToTime(absBeat),
+      face: faces[idx],
+      dir: turnDirs[idx],
+      idx,
+      fired: false,
+      sfxScheduled: false,
+      turnScheduled: false,
+      result: isPlayer ? null : undefined,
+    };
+  });
+
+  return {
+    id,
+    side,
+    role,
+    part,
+    groupId,
+    groupLabel,
+    fishIndexInGroup,
+    groupSize,
+    species,
+    dir,
+    hopBeat,                           // EXACT integer beat of 跳上来 (onset!)
+    hopTimeSec: beatToTime(hopBeat),
+    enterStartBeat: hopBeat,           // Visuals start DEAD-ON hopBeat (zero early fade!)
+    hopEndBeat: hopBeat + ENTER_DUR,   // Snappy 220ms hop lands cleanly by H + 0.34
+    exitBeat,                          // EXACT integer beat of 跳下去 (onset!)
+    exitTimeSec: beatToTime(exitBeat),
+    exitEndBeat: exitBeat + EXIT_DUR,  // Snappy 220ms exit completes by E + 0.34
+    notes,                             // EXACT integer beats of 喷火烤鱼!
+    // runtime flags
+    phase: 'pending', // 'pending' | 'entering' | 'active' | 'exiting' | 'done'
+    turnIdx: -1,
+    hopSfxScheduled: false,
+    hopSfxPlayed: false,
+    exitSfxScheduled: false,
+    exitSfxPlayed: false,
+    celebrated: false,
+  };
+}
+
+function buildThreePartSchedule() {
+  const leftSlots = [];
+  const rightSlots = [];
+  const groups = [];
+  const dirState = { lastDir: Math.random() < 0.5 ? 1 : -1, streak: 0 };
+  let nextSlotId = 1;
+  let nextGroupId = 1;
+
+  // Part 1 single-fish practice: Left hops on -> roasts -> hops off, THEN Right hops on -> roasts -> hops off!
+  // Teaches the EXACT same on-beat "跳上(不打) -> 烤 -> 跳下(不打)" muscle memory from Fish #1!
+  function addSinglePractice(barStart, species) {
+    const gId = nextGroupId++;
+    const d = pickDirections(species, false, dirState);
+    const halfBars = species === 'salmon' ? 2 : 1; // Salmon = 2 bars (8 beats), Squid = 1 bar (4 beats)
+    const demoHopBeat = barStart * 4;
+    const playerHopBeat = (barStart + halfBars) * 4;
+
+    leftSlots.push(createOnBeatSlot({
+      id: nextSlotId++,
+      side: 'left',
+      role: 'demo',
+      part: 1,
+      groupId: gId,
+      groupLabel: `Part 1 Practice (${species})`,
+      fishIndexInGroup: 0,
+      groupSize: 1,
+      species,
+      dir: d.dir,
+      faces: d.faces,
+      turnDirs: d.turnDirs,
+      hopBeat: demoHopBeat,
+    }));
+
+    rightSlots.push(createOnBeatSlot({
+      id: nextSlotId++,
+      side: 'right',
+      role: 'player',
+      part: 1,
+      groupId: gId,
+      groupLabel: `Part 1 Practice (${species})`,
+      fishIndexInGroup: 0,
+      groupSize: 1,
+      species,
+      dir: d.dir,
+      faces: d.faces,
+      turnDirs: d.turnDirs,
+      hopBeat: playerHopBeat,
+    }));
+
+    groups.push({
+      id: gId,
+      part: 1,
+      kind: 'practice',
+      label: `Part 1 Practice (${species})`,
+      startBeat: demoHopBeat,
+      playerStartBeat: playerHopBeat,
+      endBeat: (barStart + halfBars * 2) * 4,
+      species: [species],
+    });
+  }
+
+  // Part 2 & Part 3 Group-Level Call-and-Response (halfBars = 2 or 4 bars Demo -> halfBars Player)
+  function addComboGroup(part, bgmBarStart, halfBars, label, items) {
+    const gId = nextGroupId++;
+    const demoOriginBeat = PART1_BEATS + bgmBarStart * 4;
+    const playerOriginBeat = PART1_BEATS + (bgmBarStart + halfBars) * 4;
+
+    let offsetCursor = 0;
+    const prepared = items.map((it, idx) => {
+      const d = pickDirections(it.species, !!it.allowTwist, dirState);
+      const localHop = offsetCursor;
+      offsetCursor += fishBeatLength(it.species);
+      return { ...it, idx, localHop, ...d };
+    });
+
+    prepared.forEach((it, idx) => {
+      leftSlots.push(createOnBeatSlot({
+        id: nextSlotId++,
+        side: 'left',
+        role: 'demo',
+        part,
+        groupId: gId,
+        groupLabel: label,
+        fishIndexInGroup: idx,
+        groupSize: prepared.length,
+        species: it.species,
+        dir: it.dir,
+        faces: it.faces,
+        turnDirs: it.turnDirs,
+        hopBeat: demoOriginBeat + it.localHop,
+      }));
+
+      rightSlots.push(createOnBeatSlot({
+        id: nextSlotId++,
+        side: 'right',
+        role: 'player',
+        part,
+        groupId: gId,
+        groupLabel: label,
+        fishIndexInGroup: idx,
+        groupSize: prepared.length,
+        species: it.species,
+        dir: it.dir,
+        faces: it.faces,
+        turnDirs: it.turnDirs,
+        hopBeat: playerOriginBeat + it.localHop,
+      }));
+    });
+
+    groups.push({
+      id: gId,
+      part,
+      kind: 'group_call_response',
+      label,
+      halfBars,
+      startBeat: demoOriginBeat,
+      playerStartBeat: playerOriginBeat,
+      endBeat: PART1_BEATS + (bgmBarStart + halfBars * 2) * 4,
+      species: prepared.map((x) => x.species),
+    });
+  }
+
+  // Part 3 Grand Finale Side-by-Side Unison Sprint (NO repeated demos! Left & Right roast in unison!)
+  function addUnisonSprint(bgmBarStart, items) {
+    const gId = nextGroupId++;
+    const originBeat = PART1_BEATS + bgmBarStart * 4;
+
+    let offsetCursor = 0;
+    items.forEach((it, idx) => {
+      const d = pickDirections(it.species, !!it.allowTwist, dirState);
+      const hopBeat = originBeat + offsetCursor;
+      offsetCursor += fishBeatLength(it.species);
+
+      leftSlots.push(createOnBeatSlot({
+        id: nextSlotId++,
+        side: 'left',
+        role: 'unison_demo',
+        part: 3,
+        groupId: gId,
+        groupLabel: 'Part 3 Finale Unison Sprint',
+        fishIndexInGroup: idx,
+        groupSize: items.length,
+        species: it.species,
+        dir: d.dir,
+        faces: d.faces,
+        turnDirs: d.turnDirs,
+        hopBeat,
+      }));
+
+      rightSlots.push(createOnBeatSlot({
+        id: nextSlotId++,
+        side: 'right',
+        role: 'unison_player',
+        part: 3,
+        groupId: gId,
+        groupLabel: 'Part 3 Finale Unison Sprint',
+        fishIndexInGroup: idx,
+        groupSize: items.length,
+        species: it.species,
+        dir: d.dir,
+        faces: d.faces,
+        turnDirs: d.turnDirs,
+        hopBeat,
+      }));
+    });
+
+    groups.push({
+      id: gId,
+      part: 3,
+      kind: 'unison_sprint',
+      label: 'Part 3 Finale Unison Sprint',
+      startBeat: originBeat,
+      endBeat: BGM_END_BEAT,
+      species: items.map((x) => x.species),
+    });
+  }
+
+  // =========================================================================
+  // PART 1: SuperSonic Practice Stage (NO Main BGM, steady 92.80 BPM!)
+  //   Bar  0     : 4-beat steady count-in
+  //   Bars 1..4  : Salmon #1 (2 bars Demo -> 2 bars Player)
+  //   Bars 5..8  : Salmon #2 (2 bars Demo -> 2 bars Player)
+  //   Bars 9..10 : Squid  #1 (1 bar Demo  -> 1 bar Player)
+  //   Bars 11..12: Squid  #2 (1 bar Demo  -> 1 bar Player)
+  //   Bar 13     : 4-beat calm steady bridge -> seamlessly enters Kitchen Party-90bpm.mp3!
+  // =========================================================================
+  addSinglePractice(1,  'salmon');
+  addSinglePractice(5,  'salmon');
+  addSinglePractice(9,  'squid');
+  addSinglePractice(11, 'squid');
+
+  // =========================================================================
+  // PART 2: Short Repeating Chord Phrases (Kitchen Party-90bpm.mp3 Bars 0..23)
+  //   Bars  0.. 1 (0.05s ->  5.22s): Clean 2-bar opening musical intro (grills empty!)
+  //   Bars  2.. 7 (3+3): Group 1 — S(6)+Q(4) [+2 rest]      (Salmon restored right after 2-bar intro!)
+  //   Bars  8..15 (4+4): Group 2 — S(6)+Q(4)+S(6)           (Brass Chorus 1, 95% repeat!)
+  //   Bars 16..23 (4+4): Group 3 — S(6)+S(6)+Q(4)           (Groove Chorus, ends on "HEY!" @ 61.95s!)
+  // =========================================================================
+  addComboGroup(2, 2, 3, 'Part 2 Group 1 (Post-Intro Salmon + Squid)', [
+    { species: 'salmon' },
+    { species: 'squid' },
+  ]);
+
+  addComboGroup(2, 8, 4, 'Part 2 Group 2 (Brass Chorus 1)', [
+    { species: 'salmon' },
+    { species: 'squid' },
+    { species: 'salmon' },
+  ]);
+
+  addComboGroup(2, 16, 4, 'Part 2 Group 3 (Groove + HEY!)', [
+    { species: 'salmon' },
+    { species: 'salmon', allowTwist: true },
+    { species: 'squid' },
+  ]);
+
+  // =========================================================================
+  // PART 3: Combined Full Section + Grand Finale Side-by-Side Sprint (Bars 24..48)
+  //   Bars 24..31 (4+4): Group 4 — Q(4)+S(6)+Q(4) [+2 rest] (Half 2 Groove)
+  //   Bars 32..39 (4+4): Group 5 — S(6)+Q(4)+S(6)           (Minimal Recall Build, 92% repeat!)
+  //   Bars 40..48 (34 beats continuous side-by-side unison sprint!):
+  //     S(6)+Q(4)+S(6) | Q(4)+Q(4)+Q(4)+S(6)
+  //     Final Salmon: Hop ON @ b=188 (quiet breath 121.94s) -> Roast @ 189,190,191,192 (FINAL BIG HIT 124.526s!) -> Hop OFF @ 193!
+  // =========================================================================
+  addComboGroup(3, 24, 4, 'Part 3 Group 4 (Half 2 Medley)', [
+    { species: 'squid' },
+    { species: 'salmon', allowTwist: true },
+    { species: 'squid' },
+  ]);
+
+  addComboGroup(3, 32, 4, 'Part 3 Group 5 (Breakdown Build)', [
+    { species: 'salmon', allowTwist: true },
+    { species: 'squid' },
+    { species: 'salmon', allowTwist: true },
+  ]);
+
+  addUnisonSprint(40, [
+    { species: 'salmon' },                   // BGM beats 160..165
+    { species: 'squid' },                    // BGM beats 166..169
+    { species: 'salmon', allowTwist: true }, // BGM beats 170..175
+    { species: 'squid' },                    // BGM beats 176..179
+    { species: 'squid' },                    // BGM beats 180..183
+    { species: 'squid' },                    // BGM beats 184..187
+    { species: 'salmon' },                   // BGM beats 188..193 (Final Roast #4 @ beat 192 = 124.526s!)
+  ]);
+
+  return { leftSlots, rightSlots, groups };
+}
+
+// ===========================================================================
+// Fish Visual State
+// ===========================================================================
+function createFishState(side) {
+  return {
+    side,
+    species: 'salmon',
+    pose: 'empty', // 'empty' | 'entering' | 'on_grill' | 'exiting'
+    poseProgress: 0,
+    face: 0,
+    faceState: ['raw', 'raw', 'raw', 'raw'],
+    expression: 'neutral', // 'neutral' | 'happy' | 'shocked'
+    turn: null,
+    fx: null,
+    flame: 'none', // 'none' | 'big' | 'small'
+    torchRecoil: 0,
+    scaleBounce: 0,
+    activeSlotId: null,
+  };
+}
+
+function resetFishForSlot(fish, species, pose, slotId) {
+  fish.species = species;
+  fish.pose = pose;
+  fish.poseProgress = pose === 'on_grill' ? 1 : 0;
+  fish.face = 0;
+  fish.faceState = ['raw', 'raw', 'raw', 'raw'];
+  fish.expression = 'neutral';
+  fish.turn = null;
+  fish.fx = null;
+  fish.flame = 'none';
+  fish.torchRecoil = 0;
+  fish.scaleBounce = 0;
+  fish.activeSlotId = slotId;
+}
+
+// ===========================================================================
+// SuperSonic Audio Engine + Session Clock State
+// ===========================================================================
+const audio = new RoastSuperSonicAudio(BGM_URL);
+
+let mode = 'loading'; // 'loading' | 'ready' | 'booting' | 'playing'
+let readyTime = 0;
+let schedule = null;
+let sessionStartNtp = 0;
+let nextPracticeBarToSchedule = 0;
+let practiceEndingScheduled = false;
+let bgmScheduled = false;
+let manualSeekLock = false;
+let manualSessionSec = 0;
+let pausedAtSessionSec = null;
+
+const stats = {
+  hits: 0,
+  misses: 0,
+  strays: 0,
+  fishCompleted: 0,
+  runsCompleted: 0,
+};
+
+const leftFish = createFishState('left');
+const rightFish = createFishState('right');
+let debugOverride = null;
+
+function getSessionSec() {
+  if (mode !== 'playing') return 0;
+  if (manualSeekLock) return manualSessionSec;
+  if (pausedAtSessionSec !== null) return pausedAtSessionSec;
+  return Math.max(0, audio.nowNtp() - sessionStartNtp);
+}
+
+/**
+ * Compensate for Web Audio / AudioWorklet output buffer latency (~40-55ms on Windows)
+ * so player judgment aligns with the exact instant the sound reaches the player's ears!
+ */
+function getAudioOutputLatencySec() {
+  if (manualSeekLock) return 0;
+  const ac = audio.sonic && audio.sonic.audioContext;
+  if (!ac) return 0;
+  const raw = (ac.baseLatency || 0) + (ac.outputLatency || 0);
+  const est = raw > 0.005 ? raw : 0.042;
+  return Math.max(0, Math.min(0.090, est));
+}
+
+function getHeardSessionSec() {
+  return Math.max(0, getSessionSec() - getAudioOutputLatencySec());
+}
+
+function getCurrentPart(beat) {
+  if (beat < PART1_BEATS) return 1;
+  if (beat < PART1_BEATS + 24 * 4) return 2;
+  return 3;
+}
+
+async function startGame() {
+  if (!assetsReady || mode === 'booting') return;
+  mode = 'booting';
+
+  try {
+    await audio.ensureBooted();
+    await audio.stopAll();
+  } catch (err) {
+    console.error('Failed to boot SuperSonic:', err);
+    mode = 'ready';
+    return;
+  }
+
+  schedule = buildThreePartSchedule();
+  manualSeekLock = false;
+  manualSessionSec = 0;
+  pausedAtSessionSec = null;
+  nextPracticeBarToSchedule = 0;
+  practiceEndingScheduled = false;
+  bgmScheduled = false;
+
+  resetFishForSlot(leftFish, 'salmon', 'empty', null);
+  resetFishForSlot(rightFish, 'salmon', 'empty', null);
+
+  // Anchor unified session timeline 70ms ahead on SuperSonic's audio-thread NTP clock
+  sessionStartNtp = audio.nowNtp() + 0.07;
+  pumpAudioLookahead(0);
+
+  mode = 'playing';
+}
+
+async function finishLevelAndResetToReady() {
+  stats.runsCompleted++;
+  mode = 'ready';
+  readyTime = 0;
+  manualSeekLock = false;
+  pausedAtSessionSec = null;
+  await audio.stopAll();
+  resetFishForSlot(leftFish, 'salmon', 'entering', null);
+  resetFishForSlot(rightFish, 'salmon', 'entering', null);
+}
+
+/**
+ * Sample-accurate lookahead scheduler into SuperSonic's WASM AudioWorklet queue:
+ *   1) Part 1 steady 92.80 BPM kitchen drum groove bars (Bars 0..13)
+ *   2) Exact Kitchen Party-90bpm.mp3 start on the pickup into Bar 0
+ *   3) Exact ON-BEAT Hop-On & Hop-Off cues for both grills (deduplicated during Unison Sprint!)
+ *   4) Exact ON-BEAT Demo roast & subtle turn cues
+ */
+function pumpAudioLookahead(nowSec) {
+  if (manualSeekLock || !audio.ready || !schedule) return;
+  const BAR_LOOKAHEAD = 2.8;
+  const SFX_LOOKAHEAD = 0.22;
+
+  // 1) Part 1 steady kitchen groove bars (Bars 0..12), then single resolved ending chord on Beat 52!
+  while (nextPracticeBarToSchedule < PART1_GROOVE_BARS) {
+    const barSessionSec = nextPracticeBarToSchedule * 4 * NOMINAL_BEAT;
+    if (barSessionSec > nowSec + BAR_LOOKAHEAD) break;
+    const barNtp = sessionStartNtp + barSessionSec;
+    audio.schedulePracticeBar(barNtp, NOMINAL_BEAT, nextPracticeBarToSchedule);
+    nextPracticeBarToSchedule++;
+  }
+  const endingChordSec = PART1_GROOVE_BARS * 4 * NOMINAL_BEAT; // Beat 52
+  if (!practiceEndingScheduled && endingChordSec <= nowSec + BAR_LOOKAHEAD) {
+    practiceEndingScheduled = true;
+    audio.schedulePracticeEndingHit(sessionStartNtp + endingChordSec);
+  }
+
+  // 2) Seamless BGM launch right on the pickup before BGM Bar 0
+  if (!bgmScheduled && BGM_START_SESSION_SEC <= nowSec + BAR_LOOKAHEAD) {
+    bgmScheduled = true;
+    audio.scheduleBgmStart(sessionStartNtp + BGM_START_SESSION_SEC, 0);
+  }
+
+  // 3) Sample-accurate ON-BEAT Hop-On, Hop-Off, and Demo Roast cues
+  const scheduleSlotCues = (slots, isRight) => {
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      if (slot.phase === 'done') continue;
+      if (slot.hopTimeSec > nowSec + 1.5) break;
+
+      // Deduplicate simultaneous Unison Sprint hop-in/hop-out cues (let Left emit centered pan=0)
+      const isUnisonRight = isRight && slot.role === 'unison_player';
+      const pan = slot.role === 'unison_demo' ? 0 : (isRight ? 0.28 : -0.28);
+
+      if (!slot.hopSfxScheduled && !isUnisonRight) {
+        if (slot.hopTimeSec <= nowSec + SFX_LOOKAHEAD && slot.hopTimeSec >= nowSec - 0.05) {
+          slot.hopSfxScheduled = true;
+          slot.hopSfxPlayed = true;
+          audio.sfxEnterHop(pan, sessionStartNtp + slot.hopTimeSec);
+        }
+      }
+
+      if (!slot.exitSfxScheduled && !isUnisonRight) {
+        if (slot.exitTimeSec <= nowSec + SFX_LOOKAHEAD && slot.exitTimeSec >= nowSec - 0.05) {
+          slot.exitSfxScheduled = true;
+          slot.exitSfxPlayed = true;
+          audio.sfxExitHop(pan, sessionStartNtp + slot.exitTimeSec);
+        }
+      }
+
+      if (!isRight) {
+        for (let j = 0; j < slot.notes.length; j++) {
+          const note = slot.notes[j];
+          if (!note.turnScheduled && j > 0) {
+            const turnSec = note.timeSec - 0.22;
+            if (turnSec <= nowSec + SFX_LOOKAHEAD && turnSec >= nowSec - 0.05) {
+              note.turnScheduled = true;
+              audio.sfxTurn(note.dir, false, sessionStartNtp + turnSec);
+            }
+          }
+          if (!note.sfxScheduled) {
+            if (note.timeSec <= nowSec + SFX_LOOKAHEAD && note.timeSec >= nowSec - 0.05) {
+              note.sfxScheduled = true;
+              audio.sfxTorchSear(note.idx, slot.species, false, sessionStartNtp + note.timeSec);
+            }
+          }
+        }
+      }
+    }
+  };
+
+  scheduleSlotCues(schedule.leftSlots, false);
+  scheduleSlotCues(schedule.rightSlots, true);
+}
+
+// ===========================================================================
+// Fish Visual FX Helpers
+// ===========================================================================
+function triggerFishTurn(fish, toFace, dir, nowSec, durSec) {
+  if (fish.face === toFace) return;
+  let midFace = null;
+  if (fish.species === 'squid') {
+    midFace = dir >= 0 ? 1 : 3;
+  }
+  fish.turn = {
+    fromFace: fish.face,
+    toFace,
+    dir: dir || 1,
+    startTime: nowSec,
+    dur: durSec,
+    midFace,
+  };
+  fish.face = toFace;
+  if (fish.fx && fish.fx.kind === 'charred') {
+    fish.faceState[fish.fx.face] = 'raw';
+  }
+  fish.expression = 'neutral';
+}
+
+function triggerFishSear(fish, face, nowSec) {
+  fish.face = face;
+  fish.fx = {
+    kind: 'seared',
+    face,
+    startTime: nowSec,
+    recoverAt: null,
+  };
+  fish.flame = 'big';
+  fish.torchRecoil = 1;
+  fish.scaleBounce = 1;
+  if (face === 0) {
+    fish.expression = fish.species === 'salmon' ? 'happy' : 'neutral';
+  }
+}
+
+function triggerFishChar(fish, face, nowSec, maxRecoverSec) {
+  fish.face = face;
+  fish.turn = null;
+  fish.faceState[face] = 'charred';
+  const recoverDur = Math.min(CHAR_RECOVER_DUR, Math.max(0.18, maxRecoverSec || CHAR_RECOVER_DUR));
+  fish.fx = {
+    kind: 'charred',
+    face,
+    startTime: nowSec,
+    recoverAt: nowSec + recoverDur,
+  };
+  fish.flame = 'big';
+  fish.torchRecoil = 1;
+  fish.scaleBounce = 1;
+  if (face === 0) {
+    fish.expression = 'shocked';
+  }
+}
+
+function updateFishFX(fish, nowSec, dt) {
+  fish.torchRecoil = Math.max(0, fish.torchRecoil - dt * 5.8);
+  fish.scaleBounce = Math.max(0, fish.scaleBounce - dt * 5.2);
+
+  if (fish.turn && nowSec - fish.turn.startTime >= fish.turn.dur) {
+    fish.turn = null;
+  }
+
+  if (!fish.fx) {
+    fish.flame = 'none';
+    return;
+  }
+
+  const elapsed = nowSec - fish.fx.startTime;
+  if (fish.fx.kind === 'seared') {
+    if (elapsed < BIG_FLAME_DUR) {
+      fish.flame = 'big';
+    } else if (elapsed < BIG_FLAME_DUR + SMALL_FLAME_DUR) {
+      fish.flame = 'small';
+      fish.faceState[fish.fx.face] = 'seared';
+      if (fish.fx.face === 0) fish.expression = 'happy';
+    } else {
+      fish.flame = 'none';
+      fish.faceState[fish.fx.face] = 'seared';
+      if (fish.fx.face === 0) fish.expression = 'happy';
+      fish.fx = null;
+    }
+  } else if (fish.fx.kind === 'charred') {
+    const totalFlame = BIG_FLAME_DUR + SMALL_FLAME_DUR;
+    if (elapsed < BIG_FLAME_DUR) {
+      fish.flame = 'big';
+    } else if (elapsed < totalFlame) {
+      fish.flame = 'small';
+    } else {
+      fish.flame = 'none';
+    }
+    if (nowSec >= fish.fx.recoverAt) {
+      fish.faceState[fish.fx.face] = 'raw';
+      if (fish.fx.face === 0) fish.expression = 'neutral';
+      fish.flame = 'none';
+      fish.scaleBounce = 0.65;
+      fish.fx = null;
+    }
+  }
+}
+
+// ===========================================================================
+// Player Input (Space / Click / Tap / Enter / Z / J / K)
+// Strictly active ONLY during the fish's roast beats (H+1 .. E-1)!
+// Hands stay completely undisturbed during Hop-On (Beat H) and Hop-Off (Beat E).
+// ===========================================================================
+function findJudgeableRightSlot(nowSec) {
+  if (!schedule) return null;
+  for (let i = 0; i < schedule.rightSlots.length; i++) {
+    const slot = schedule.rightSlots[i];
+    if (slot.phase === 'done') continue;
+    const firstSec = slot.notes[0].timeSec;
+    const lastSec = slot.notes[slot.notes.length - 1].timeSec;
+    if (nowSec >= firstSec - HIT_WINDOW && nowSec <= lastSec + CONSUME_MISS_WINDOW) {
+      return slot;
+    }
+  }
+  return null;
+}
+
+function handlePlayerPress() {
+  if (!assetsReady) return;
+  if (mode === 'ready') {
+    startGame();
+    return;
+  }
+  if (mode !== 'playing' || !schedule) return;
+
+  const judgeSec = getHeardSessionSec();
+  const slot = findJudgeableRightSlot(judgeSec);
+  if (!slot) return; // Hop-On (Beat H) & Hop-Off (Beat E) are hands-off rest beats!
+
+  let closest = null;
+  let minAbsDiff = Infinity;
+  for (let i = 0; i < slot.notes.length; i++) {
+    const n = slot.notes[i];
+    if (n.result !== null) continue;
+    const diff = Math.abs(judgeSec - n.timeSec);
+    if (diff < minAbsDiff) {
+      minAbsDiff = diff;
+      closest = n;
+    }
+  }
+
+  if (closest && minAbsDiff <= HIT_WINDOW) {
+    // ON-BEAT HIT!
+    closest.result = 'seared';
+    stats.hits++;
+
+    if (rightFish.pose !== 'on_grill' || rightFish.activeSlotId !== slot.id) {
+      resetFishForSlot(rightFish, slot.species, 'on_grill', slot.id);
+    }
+    if (rightFish.face !== closest.face) {
+      rightFish.face = closest.face;
+      rightFish.turn = null;
+    }
+    triggerFishSear(rightFish, closest.face, judgeSec);
+    audio.sfxTorchSear(closest.idx, slot.species, true);
+
+    if (
+      closest.idx === slot.notes.length - 1 &&
+      slot.notes.every((n) => n.result === 'seared')
+    ) {
+      slot.celebrated = true;
+      const isLastOfCombo = slot.fishIndexInGroup === slot.groupSize - 1 && slot.groupSize > 1;
+      audio.sfxRoundComplete(isLastOfCombo);
+    }
+  } else {
+    // OFF-BEAT HIT during roast window -> CHARRED + BGM LPF duck, then recover to raw!
+    stats.strays++;
+    let nextTimeSec = slot.exitTimeSec - 0.12;
+    if (closest && minAbsDiff <= CONSUME_MISS_WINDOW) {
+      closest.result = 'charred';
+      if (rightFish.face !== closest.face) {
+        rightFish.face = closest.face;
+        rightFish.turn = null;
+      }
+      const nextNote = slot.notes[closest.idx + 1];
+      if (nextNote) nextTimeSec = nextNote.timeSec - 0.12;
+    } else if (closest && closest.timeSec > judgeSec) {
+      nextTimeSec = closest.timeSec - 0.10;
+    }
+
+    const maxRecover = Math.max(0.20, nextTimeSec - judgeSec);
+    triggerFishChar(rightFish, rightFish.face, judgeSec, maxRecover);
+    audio.sfxCharred();
+  }
+}
+
+// ===========================================================================
+// Per-Grill Slot Track Updater (100% On-Beat Hop-On / Roast / Hop-Off!)
+// ===========================================================================
+function updateGrillTrack(slots, fish, isPlayerSide, nowSec, beat) {
+  let activeSlot = null;
+
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i];
+    if (slot.phase === 'done') continue;
+
+    if (beat >= slot.exitEndBeat) {
+      if (isPlayerSide) {
+        for (let k = 0; k < slot.notes.length; k++) {
+          if (slot.notes[k].result === null) {
+            slot.notes[k].result = 'charred';
+            stats.misses++;
+          }
+        }
+        stats.fishCompleted++;
+      }
+      slot.phase = 'done';
+      if (fish.activeSlotId === slot.id) {
+        fish.pose = 'empty';
+        fish.flame = 'none';
+        fish.fx = null;
+        fish.turn = null;
+      }
+      continue;
+    }
+
+    if (beat >= slot.enterStartBeat) {
+      activeSlot = slot;
+      break;
+    } else {
+      break;
+    }
+  }
+
+  if (!activeSlot) {
+    if (fish.pose !== 'empty') {
+      fish.pose = 'empty';
+      fish.flame = 'none';
+      fish.fx = null;
+      fish.turn = null;
+    }
+    return null;
+  }
+
+  const slot = activeSlot;
+
+  // Phase 1: ENTERING — starts DEAD-ON EXACT INTEGER BEAT `slot.hopBeat`! (H.00 -> H+0.34, ~220ms snappy hop!)
+  // Audio + visual onset align 100% on Beat H, giving IDENTICAL 1-beat feel to every roast beat!
+  if (beat < slot.hopEndBeat) {
+    if (slot.phase !== 'entering' || fish.activeSlotId !== slot.id) {
+      slot.phase = 'entering';
+      resetFishForSlot(fish, slot.species, 'entering', slot.id);
+      if (!slot.hopSfxPlayed && !(isPlayerSide && slot.role === 'unison_player')) {
+        slot.hopSfxPlayed = true;
+        const pan = slot.role === 'unison_demo' ? 0 : (isPlayerSide ? 0.28 : -0.28);
+        audio.sfxEnterHop(pan);
+      }
+    }
+    const u = Math.max(0, Math.min(1, (beat - slot.hopBeat) / ENTER_DUR));
+    // First 28% (~60ms): quick Frame-2 rise behind grill; remaining 72% (~160ms): snappy bouncy hop arc!
+    if (u < 0.28) {
+      fish.pose = 'entering';
+      fish.poseProgress = (u / 0.28) * 0.5;
+    } else {
+      fish.pose = 'entering';
+      fish.poseProgress = 0.5 + ((u - 0.28) / 0.72) * 0.5;
+    }
+    return slot;
+  }
+
+  // Phase 2: ON GRILL (Snappy landing bounce at H+0.34, then Beats H+1..E-1 = Roast!)
+  if (beat < slot.exitBeat) {
+    if (slot.phase !== 'active' || fish.activeSlotId !== slot.id) {
+      slot.phase = 'active';
+      if (fish.activeSlotId !== slot.id) {
+        resetFishForSlot(fish, slot.species, 'on_grill', slot.id);
+      } else {
+        fish.pose = 'on_grill';
+        fish.poseProgress = 1;
+      }
+      fish.scaleBounce = 0.75;
+    }
+
+    if (!isPlayerSide) {
+      // LEFT GRILL (Demo or Unison Partner): auto-turn on half-beat & auto-sear ON exact beat!
+      for (let j = 0; j < slot.notes.length; j++) {
+        const note = slot.notes[j];
+        if (j > 0 && slot.turnIdx < j && nowSec >= note.timeSec - 0.22) {
+          slot.turnIdx = j;
+          triggerFishTurn(fish, note.face, note.dir, nowSec, 0.16);
+          if (!note.turnScheduled) {
+            note.turnScheduled = true;
+            audio.sfxTurn(note.dir, false);
+          }
+        }
+        if (!note.fired && nowSec >= note.timeSec) {
+          note.fired = true;
+          triggerFishSear(fish, note.face, nowSec);
+          if (!note.sfxScheduled) {
+            note.sfxScheduled = true;
+            audio.sfxTorchSear(note.idx, slot.species, false);
+          }
+        }
+      }
+
+      // After last roast finishes searing, turn happily back to Front right before Exit Beat E
+      const lastNote = slot.notes[slot.notes.length - 1];
+      if (lastNote.fired && nowSec > lastNote.timeSec + BIG_FLAME_DUR + SMALL_FLAME_DUR + 0.06 && !fish.fx) {
+        if (fish.face !== 0) {
+          triggerFishTurn(fish, 0, -slot.dir, nowSec, 0.15);
+        }
+        fish.faceState[0] = 'seared';
+        fish.expression = 'happy';
+      }
+    } else {
+      // RIGHT GRILL (Player): auto-turns cleanly before each roast beat; misses beyond HIT_WINDOW char & recover!
+      for (let j = 0; j < slot.notes.length; j++) {
+        const note = slot.notes[j];
+        if (j > 0 && slot.turnIdx < j && nowSec >= note.timeSec - 0.22) {
+          slot.turnIdx = j;
+          triggerFishTurn(fish, note.face, note.dir, nowSec, 0.16);
+          audio.sfxTurn(note.dir, true);
+        }
+        if (note.result === null && nowSec > note.timeSec + HIT_WINDOW) {
+          note.result = 'charred';
+          stats.misses++;
+          const nextNote = slot.notes[j + 1];
+          const nextTimeSec = nextNote ? nextNote.timeSec - 0.12 : slot.exitTimeSec - 0.08;
+          const maxRecover = Math.max(0.18, nextTimeSec - nowSec);
+          triggerFishChar(fish, note.face, nowSec, maxRecover);
+          audio.sfxCharred();
+        }
+      }
+
+      // After player finishes last roast cleanly, turn happily to Front before Exit Beat E
+      const lastNote = slot.notes[slot.notes.length - 1];
+      if (lastNote.result === 'seared' && nowSec > lastNote.timeSec + BIG_FLAME_DUR + SMALL_FLAME_DUR + 0.06 && !fish.fx) {
+        if (fish.face !== 0) {
+          triggerFishTurn(fish, 0, -slot.dir, nowSec, 0.15);
+        }
+        fish.faceState[0] = 'seared';
+        fish.expression = 'happy';
+      }
+    }
+    return slot;
+  }
+
+  // Phase 3: EXITING FOREGROUND — starts DEAD-ON EXACT INTEGER BEAT `slot.exitBeat`!
+  if (slot.phase !== 'exiting') {
+    slot.phase = 'exiting';
+    if (isPlayerSide) {
+      for (let k = 0; k < slot.notes.length; k++) {
+        if (slot.notes[k].result === null) {
+          slot.notes[k].result = 'charred';
+          stats.misses++;
+        }
+      }
+    }
+    const allSeared = !isPlayerSide || slot.notes.every((n) => n.result === 'seared');
+    fish.pose = 'exiting';
+    fish.face = 0;
+    fish.flame = 'none';
+    fish.fx = null;
+    fish.turn = null;
+    fish.expression = allSeared ? 'happy' : 'neutral';
+    if (!slot.exitSfxPlayed && !(isPlayerSide && slot.role === 'unison_player')) {
+      slot.exitSfxPlayed = true;
+      const pan = slot.role === 'unison_demo' ? 0 : (isPlayerSide ? 0.28 : -0.28);
+      audio.sfxExitHop(pan);
+    }
+  }
+  const span = Math.max(0.05, slot.exitEndBeat - slot.exitBeat);
+  fish.poseProgress = Math.max(0, Math.min(1, (beat - slot.exitBeat) / span));
+  return slot;
+}
+
+function updateGame(audioNowSec, dt) {
+  if (!schedule) return;
+  pumpAudioLookahead(audioNowSec);
+
+  // Align visuals & judgment to the exact speaker output instant (compensating AudioWorklet buffer latency)
+  const visualSec = getHeardSessionSec();
+  const beat = timeToBeat(visualSec);
+  if (beat >= BGM_END_BEAT) {
+    finishLevelAndResetToReady();
+    return;
+  }
+
+  updateGrillTrack(schedule.leftSlots, leftFish, false, visualSec, beat);
+  updateGrillTrack(schedule.rightSlots, rightFish, true, visualSec, beat);
+  updateFishFX(leftFish, visualSec, dt);
+  updateFishFX(rightFish, visualSec, dt);
+}
+
+// ===========================================================================
+// Pixel-Accurate Figma Renderer (Zero Extra UI Buttons or Text!)
+// ===========================================================================
+function roundRectPath(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function getFishSheet(species, state) {
+  if (species === 'salmon') {
+    return state === 'seared' ? images.salmonSeared : images.salmonRaw;
+  }
+  return state === 'seared' ? images.squidSeared : images.squidRaw;
+}
+
+function drawFish(fish, nowSec, beatPhase) {
+  if (fish.pose === 'empty') return;
+
+  const spec = SPRITES[fish.species];
+  const isLeft = fish.side === 'left';
+
+  let drawFace = fish.face;
+  let drawState = fish.faceState[drawFace] || 'raw';
+  let scaleX = 1;
+  let scaleY = 1;
+  let tilt = 0;
+  let hopY = 0;
+  let shakeX = 0;
+  let alpha = 1;
+  let faceAlpha = 1;
+  let anchorX = isLeft ? spec.anchor.leftX : spec.anchor.rightX;
+  let footY = spec.anchor.footY;
+  let sizeMul = 1;
+  let enterFaceRot = 0;
+
+  if (fish.pose === 'entering') {
+    const p = fish.poseProgress;
+    if (p <= 0.5) {
+      const t = p / 0.5;
+      const ease = 1 - Math.pow(1 - t, 3);
+      anchorX = isLeft ? spec.enterAnchor.leftX : spec.enterAnchor.rightX;
+      footY = spec.enterAnchor.footY - (1 - ease) * 42;
+      sizeMul = spec.enterAnchor.scaleMul * (0.90 + 0.10 * ease);
+      alpha = 0.60 * ease;
+      faceAlpha = 0.83;
+      enterFaceRot = 3.66 * Math.PI / 180;
+    } else {
+      const t = (p - 0.5) / 0.5;
+      const smooth = t * t * (3 - 2 * t);
+      const startX = isLeft ? spec.enterAnchor.leftX : spec.enterAnchor.rightX;
+      const endX = isLeft ? spec.anchor.leftX : spec.anchor.rightX;
+      anchorX = startX + (endX - startX) * smooth;
+      footY = spec.enterAnchor.footY + (spec.anchor.footY - spec.enterAnchor.footY) * smooth;
+      hopY = -Math.sin(t * Math.PI) * 115;
+      sizeMul = spec.enterAnchor.scaleMul + (1 - spec.enterAnchor.scaleMul) * smooth;
+      alpha = 0.60 + 0.40 * Math.min(1, t * 1.6);
+      faceAlpha = 0.83 + 0.17 * Math.min(1, t * 1.6);
+      enterFaceRot = (1 - smooth) * 3.66 * Math.PI / 180;
+      const air = Math.sin(t * Math.PI);
+      scaleX = 1 - air * 0.06;
+      scaleY = 1 + air * 0.08;
+    }
+  } else if (fish.pose === 'exiting') {
+    const t = fish.poseProgress;
+    const startX = isLeft ? spec.anchor.leftX : spec.anchor.rightX;
+    const endX = isLeft ? spec.exitAnchor.leftX : spec.exitAnchor.rightX;
+    const ease = 1 - Math.pow(1 - t, 2);
+    anchorX = startX + (endX - startX) * ease;
+    footY = spec.anchor.footY + (spec.exitAnchor.footY - spec.anchor.footY) * ease;
+    hopY = -Math.sin(Math.min(1, t * 1.2) * Math.PI) * 64;
+    sizeMul = 1 + (spec.exitAnchor.scaleMul - 1) * ease;
+    alpha = t < 0.45 ? 1 - (t / 0.45) * 0.40 : Math.max(0, 0.60 * (1 - (t - 0.45) / 0.55));
+    faceAlpha = 0.85;
+  } else {
+    const pulse = Math.pow(Math.max(0, 1 - beatPhase * 2.4), 2);
+    scaleX *= 1 + pulse * 0.018;
+    scaleY *= 1 - pulse * 0.022;
+
+    if (fish.scaleBounce > 0) {
+      const b = Math.sin(fish.scaleBounce * Math.PI);
+      scaleX *= 1 + b * 0.065;
+      scaleY *= 1 - b * 0.055;
+    }
+
+    if (fish.turn) {
+      const tp = Math.min(1, Math.max(0, (nowSec - fish.turn.startTime) / fish.turn.dur));
+      hopY -= Math.sin(tp * Math.PI) * 72;
+      tilt = fish.turn.dir * Math.sin(tp * Math.PI) * (7.5 * Math.PI / 180);
+
+      if (fish.species === 'squid' && fish.turn.midFace !== null) {
+        if (tp < 0.34) {
+          drawFace = fish.turn.fromFace;
+          drawState = fish.faceState[drawFace] || 'raw';
+          scaleX *= 1 - (tp / 0.34) * 0.52;
+        } else if (tp < 0.66) {
+          drawFace = fish.turn.midFace;
+          drawState = fish.faceState[fish.turn.fromFace] === 'seared' ? 'seared' : 'raw';
+          scaleX *= 0.85 + 0.15 * Math.sin(((tp - 0.34) / 0.32) * Math.PI);
+        } else {
+          drawFace = fish.turn.toFace;
+          drawState = fish.faceState[drawFace] || 'raw';
+          scaleX *= 0.48 + ((tp - 0.66) / 0.34) * 0.52;
+        }
+      } else {
+        if (tp < 0.48) {
+          drawFace = fish.turn.fromFace;
+          drawState = fish.faceState[drawFace] || 'raw';
+          scaleX *= 1 - (tp / 0.48) * 0.55;
+        } else {
+          drawFace = fish.turn.toFace;
+          drawState = fish.faceState[drawFace] || 'raw';
+          scaleX *= 0.45 + ((tp - 0.48) / 0.52) * 0.55;
+        }
+      }
+    }
+
+    if (fish.fx && fish.fx.kind === 'charred') {
+      const elapsed = nowSec - fish.fx.startTime;
+      if (elapsed < 0.28) {
+        shakeX = Math.sin(elapsed * 85) * (1 - elapsed / 0.28) * 11;
+      }
+    }
+  }
+
+  const sheet = getFishSheet(fish.species, drawState);
+  const cell = spec[drawState][drawFace];
+  if (!sheet || !cell) return;
+
+  const baseScale = spec.scale[drawState] * sizeMul;
+  const dw = cell.sw * baseScale;
+  const dh = cell.sh * baseScale;
+
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.translate(anchorX + shakeX, footY + hopY);
+  ctx.rotate(tilt);
+  ctx.scale(scaleX, scaleY);
+
+  ctx.drawImage(sheet, cell.sx, cell.sy, cell.sw, cell.sh, -dw / 2, -dh, dw, dh);
+
+  if (drawFace === 0) {
+    const exprKey = drawState === 'charred' ? 'shocked' : fish.expression;
+    const faceSpec = spec.faces[exprKey] || spec.faces.neutral;
+    const crop = FACE_CROPS[exprKey] || FACE_CROPS.neutral;
+    const faceImg = images[crop.asset];
+    if (faceImg) {
+      const fw = crop.sw * faceSpec.scale * sizeMul;
+      const fh = crop.sh * faceSpec.scale * sizeMul;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha * faceAlpha));
+      ctx.translate(faceSpec.dx * sizeMul, faceSpec.dy * sizeMul);
+      ctx.rotate(faceSpec.rot + enterFaceRot);
+      ctx.drawImage(faceImg, crop.sx, crop.sy, crop.sw, crop.sh, -fw / 2, -fh / 2, fw, fh);
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawTorch(side, recoil) {
+  const img = images.torchSheet;
+  if (!img) return;
+  const base = side === 'left' ? TORCH_SPEC.leftCenter : TORCH_SPEC.rightCenter;
+  const kick = recoil * 8;
+  const ox = -Math.cos(TORCH_SPEC.recoilAngle) * kick;
+  const oy = -Math.sin(TORCH_SPEC.recoilAngle) * kick;
+
+  ctx.save();
+  ctx.translate(base.x + ox, base.y + oy);
+  ctx.rotate(TORCH_SPEC.rot);
+  ctx.drawImage(
+    img,
+    TORCH_SRC.sx, TORCH_SRC.sy, TORCH_SRC.sw, TORCH_SRC.sh,
+    -TORCH_SPEC.w / 2, -TORCH_SPEC.h / 2, TORCH_SPEC.w, TORCH_SPEC.h
+  );
+  ctx.restore();
+
+  if (side === 'right') {
+    ctx.save();
+    ctx.translate(YOU_SPEC.cx + ox, YOU_SPEC.cy + oy);
+    ctx.rotate(YOU_SPEC.rot);
+    ctx.font = `700 ${YOU_SPEC.fontSize}px "Idiqlat", Georgia, "Times New Roman", serif`;
+    ctx.fillStyle = '#000000';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('You', -YOU_SPEC.boxW / 2 - 14, -YOU_SPEC.boxH / 2 + 28);
+    ctx.restore();
+  }
+}
+
+function drawFlame(side, flameType, recoil, nowSec) {
+  if (flameType === 'none') return;
+  const img = images.flameSheet;
+  if (!img) return;
+
+  const spec = flameType === 'big' ? FLAME_BIG : FLAME_SMALL;
+  const base = side === 'left' ? spec.leftCenter : spec.rightCenter;
+  const kick = recoil * 8;
+  const ox = -Math.cos(TORCH_SPEC.recoilAngle) * kick;
+  const oy = -Math.sin(TORCH_SPEC.recoilAngle) * kick;
+  const flicker = 1 + Math.sin(nowSec * 72 + (side === 'left' ? 0 : 1.7)) * 0.03;
+
+  ctx.save();
+  ctx.translate(base.x + ox, base.y + oy);
+  ctx.rotate(spec.rot);
+  ctx.scale(flicker, 1 + (flicker - 1) * 0.5);
+  ctx.drawImage(
+    img,
+    spec.src.sx, spec.src.sy, spec.src.sw, spec.src.sh,
+    -spec.w / 2, -spec.h / 2, spec.w, spec.h
+  );
+  ctx.restore();
+}
+
+function render(nowSec, beatPhase) {
+  ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+
+  ctx.save();
+  roundRectPath(0, 0, STAGE_W, STAGE_H, STAGE_RADIUS);
+  ctx.fillStyle = BG_COLOR;
+  ctx.fill();
+  ctx.clip();
+
+  if (images.grillLeft) {
+    ctx.drawImage(images.grillLeft, GRILL_LEFT.x, GRILL_LEFT.y, GRILL_LEFT.w, GRILL_LEFT.h);
+  }
+  if (images.grillRight) {
+    ctx.drawImage(images.grillRight, GRILL_RIGHT.x, GRILL_RIGHT.y, GRILL_RIGHT.w, GRILL_RIGHT.h);
+  }
+
+  drawFish(leftFish, nowSec, beatPhase);
+  drawFish(rightFish, nowSec, beatPhase);
+
+  drawTorch('left', leftFish.torchRecoil);
+  drawTorch('right', rightFish.torchRecoil);
+
+  drawFlame('left', leftFish.flame, leftFish.torchRecoil, nowSec);
+  drawFlame('right', rightFish.flame, rightFish.torchRecoil, nowSec);
+
+  ctx.restore();
+}
+
+// ===========================================================================
+// Main Loop & Input Listeners (Space / Click / Tap / Enter / Z / J / K)
+// ===========================================================================
+let lastMs = 0;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const dt = lastMs ? Math.min(0.05, (ms - lastMs) / 1000) : 0.016;
+  lastMs = ms;
+
+  if (!assetsReady) {
+    render(0, 0);
+    return;
+  }
+
+  if (debugOverride) {
+    render(debugOverride.nowSec || 0, 0);
+    return;
+  }
+
+  if (mode === 'ready' || mode === 'booting') {
+    readyTime += dt;
+    if (readyTime < 0.45) {
+      leftFish.pose = 'entering';
+      rightFish.pose = 'entering';
+      leftFish.poseProgress = (readyTime / 0.45) * 0.5;
+      rightFish.poseProgress = (readyTime / 0.45) * 0.5;
+    } else if (readyTime < 0.85) {
+      leftFish.pose = 'entering';
+      rightFish.pose = 'entering';
+      const p = (readyTime - 0.45) / 0.40;
+      leftFish.poseProgress = 0.5 + p * 0.5;
+      rightFish.poseProgress = 0.5 + p * 0.5;
+    } else {
+      if (leftFish.pose !== 'on_grill') {
+        leftFish.pose = 'on_grill';
+        rightFish.pose = 'on_grill';
+        leftFish.scaleBounce = 0.8;
+        rightFish.scaleBounce = 0.8;
+      }
+      updateFishFX(leftFish, readyTime, dt);
+      updateFishFX(rightFish, readyTime, dt);
+    }
+    const idlePhase = (readyTime / NOMINAL_BEAT) % 1;
+    render(readyTime, idlePhase);
+  } else if (mode === 'playing') {
+    const audioNowSec = getSessionSec();
+    updateGame(audioNowSec, dt);
+    const visualSec = getHeardSessionSec();
+    const beat = timeToBeat(visualSec);
+    const beatPhase = ((beat % 1) + 1) % 1;
+    render(visualSec, beatPhase);
+  }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  canvas.focus({ preventScroll: true });
+  handlePlayerPress();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (
+    e.code === 'Space' ||
+    e.code === 'Enter' ||
+    e.code === 'KeyZ' ||
+    e.code === 'KeyJ' ||
+    e.code === 'KeyK'
+  ) {
+    e.preventDefault();
+    handlePlayerPress();
+  }
+});
+
+// Cleanly pause & resume SuperSonic timeline when tab loses/regains visibility
+document.addEventListener('visibilitychange', async () => {
+  if (mode !== 'playing' || manualSeekLock) return;
+  if (document.hidden) {
+    pausedAtSessionSec = getSessionSec();
+    await audio.stopAll();
+    await audio.suspend();
+  } else if (pausedAtSessionSec !== null) {
+    const resumeSec = pausedAtSessionSec;
+    await audio.resume();
+    sessionStartNtp = audio.nowNtp() - resumeSec + 0.06;
+    pausedAtSessionSec = null;
+
+    nextPracticeBarToSchedule = Math.min(PART1_GROOVE_BARS, Math.ceil(resumeSec / (4 * NOMINAL_BEAT)));
+    practiceEndingScheduled = resumeSec >= PART1_GROOVE_BARS * 4 * NOMINAL_BEAT;
+    if (resumeSec >= BGM_START_SESSION_SEC) {
+      bgmScheduled = true;
+      const bgmOffset = Math.max(0, resumeSec - BGM_START_SESSION_SEC);
+      audio.scheduleBgmStart(audio.nowNtp() + 0.06, bgmOffset);
+    } else {
+      bgmScheduled = false;
+    }
+  }
+});
+
+// Preload all 10 local Figma PNG assets
+Promise.all(
+  Object.entries(ASSET_MANIFEST).map(
+    ([key, src]) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          images[key] = img;
+          resolve();
+        };
+        img.onerror = () => reject(new Error('Failed to load ' + src));
+        img.src = src;
+      })
+  )
+).then(() => {
+  assetsReady = true;
+  mode = 'ready';
+  readyTime = 0;
+  resetFishForSlot(leftFish, 'salmon', 'entering', null);
+  resetFishForSlot(rightFish, 'salmon', 'entering', null);
+});
+
+// Internal verification hook (zero visual footprint)
+window.__roastGame = {
+  audio,
+  get state() {
+    const sec = mode === 'playing' ? getSessionSec() : 0;
+    const beat = mode === 'playing' ? timeToBeat(sec) : 0;
+    return {
+      assetsReady,
+      mode,
+      part: mode === 'playing' ? getCurrentPart(beat) : 0,
+      timeSec: sec,
+      bgmSec: Math.max(0, sec - BGM_START_SESSION_SEC),
+      beat,
+      bgmBeat: beat - PART1_BEATS,
+      stats: { ...stats },
+      audio: audio.getDebugInfo(),
+      schedule,
+      leftFish,
+      rightFish,
+    };
+  },
+  start: startGame,
+  press: handlePlayerPress,
+  beatToTime,
+  timeToBeat,
+  seekToBeat(b) {
+    if (mode !== 'playing') return;
+    const t = Math.max(0, beatToTime(b));
+    manualSeekLock = true;
+    manualSessionSec = t;
+    updateGame(t, 0.016);
+  },
+  setDebugPose(cfg) {
+    if (!cfg) {
+      debugOverride = null;
+      return;
+    }
+    debugOverride = { nowSec: 0 };
+    const apply = (fish, s) => {
+      if (!s) return;
+      fish.species = s.species || 'salmon';
+      fish.pose = s.pose || 'on_grill';
+      fish.poseProgress = s.poseProgress ?? 1;
+      fish.face = s.face ?? 0;
+      fish.faceState = s.faceState || ['raw', 'raw', 'raw', 'raw'];
+      fish.expression = s.expression || 'neutral';
+      fish.flame = s.flame || 'none';
+      fish.torchRecoil = s.torchRecoil || 0;
+      fish.scaleBounce = 0;
+      fish.turn = null;
+      fish.fx = null;
+    };
+    apply(leftFish, cfg.left);
+    apply(rightFish, cfg.right);
+    render(0, 0);
+  },
+};
+
+requestAnimationFrame(frame);
