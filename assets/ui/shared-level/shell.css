@@ -22,3 +22,6 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:16px;pa
 .ui-count-art{position:absolute;left:35%;top:23%;width:30%;height:54%;object-fit:contain;pointer-events:none}.ui-count-art.is-number{transform:scale(1.12)}.ui-entry-message{position:absolute;left:15%;right:15%;bottom:11%;text-align:center;font-size:clamp(10px,1.2cqw,18px);line-height:1.5}.ui-count-in:focus{outline:none}
 body[data-standalone="true"]{display:block;min-height:100vh;height:auto;overflow:auto;background:var(--cream);font-family:'IBM Plex Mono',monospace}body[data-standalone="true"]>main{position:relative}.native-world{position:absolute;inset:0;overflow:hidden}.native-world header,.native-world footer{display:none!important}.native-world>main{padding:0;margin:0;width:100%;height:100%}.native-world .stage{position:absolute;inset:0}.native-world #startScreen{visibility:hidden}
 body[data-standalone="true"]{color-scheme:light}.ui-layer button,.shared-footer button{min-height:0}.ui-layer .image-button{box-shadow:none;border-radius:0}.ui-layer .image-button:hover{background:transparent}.ui-directions button:hover{background:var(--cream)}
+
+/* Level 2: hide direction artwork while preserving the existing touch targets. */
+.level-screen[data-level="2"] .ui-directions{opacity:0}

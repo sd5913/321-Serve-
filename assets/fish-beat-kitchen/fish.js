@@ -270,12 +270,34 @@ function draw(now, intro) {
   ctx.drawImage(art.wall, 0, 0, width, 460, 0, 0, width, 553);
   ctx.drawImage(art.floor, 0, 460, width, 392, 0, 547, width, 305);
   ctx.drawImage(art.decor, 0, 0);
-  sprite('board', width / 2, 719, 1698, 249);
+  // Four individual legs; rear pair recedes in perspective.
+  ctx.save();
+  ctx.strokeStyle = '#001b3c';
+  ctx.lineWidth = 7;
+  ctx.lineJoin = 'round';
+  for (const [x, top, bottom, rear] of [[320, 490, 762, true], [1480, 490, 762, true], [109, 640, 875, false], [1691, 640, 875, false]]) {
+    ctx.fillStyle = rear ? '#607894' : '#8497b0';
+    ctx.beginPath();
+    ctx.roundRect(x, top, 38, bottom - top, 7);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = rear ? '#405b7a' : '#607894';
+    ctx.fillRect(x + 25, top + 5, 9, bottom - top - 10);
+  }
+  ctx.restore();
+  sprite('board', width / 2, 544, 1698, 249);
+  ctx.save();
+  ctx.translate(923, 106.5);
+  ctx.scale(0.92, 0.92);
+  ctx.translate(-923, -106.5);
   television(now, intro);
+  ctx.restore();
   const motion = sampleMotion(run?.player ?? [], now);
+  ctx.save();
+  ctx.translate(0, -175);
   if (!intro) attack(now, motion);
   const middle = sampleMotion(run?.player ?? [], now, true);
   fishGroup(motion, false, middle, now - attemptAt);
+  ctx.restore();
 }
 
 function scheduleStatic() {
