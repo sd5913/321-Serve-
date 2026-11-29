@@ -7,7 +7,7 @@ const cards=Array.from(menu.querySelectorAll('.level-card')),dots=Array.from(men
 let selected=0,drag=null,suppressClickUntil=0;
 let switching=false,pending=null;
 function render(){
- cards.forEach((card,i)=>{const active=i===selected;card.hidden=!active;card.style.opacity=active?'1':'0';card.style.transform='';card.tabIndex=active?0:-1;card.setAttribute('aria-pressed',String(active));});
+ cards.forEach((card,i)=>{const active=i===selected;card.toggleAttribute('hidden',!active);card.style.opacity=active?'1':'0';card.style.transform='';card.tabIndex=active?0:-1;card.setAttribute('aria-pressed',String(active));});
  dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===selected));dot.setAttribute('fill',i===selected?'#00133a':'#fcebd1');dot.setAttribute('r',i===selected?'10':'7');});
  const title=el('selectedLevelTitle');title.src=base+`title-${selected+1}.svg`;title.alt=levels[selected].name;
  el('clipFace').setAttribute('fill',levels[selected].color);
@@ -18,7 +18,7 @@ async function select(index){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){selected=index;render();return;}
  switching=true;el('playLevel').disabled=true;
  const direction=index>selected?1:-1,old=cards[selected],next=cards[index];
- next.hidden=false;next.style.opacity='1';next.style.visibility='hidden';next.style.zIndex='2';old.style.zIndex='3';
+ next.removeAttribute('hidden');next.style.opacity='1';next.style.visibility='hidden';next.style.zIndex='2';old.style.zIndex='3';
  const out=old.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${-direction*90}px,35px) rotate(${-direction*2}deg)`,opacity:1,offset:.22},{transform:`translate(${-direction*1500}px,280px) rotate(${-direction*12}deg)`,opacity:0}],{duration:470,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});
  await new Promise(resolve=>setTimeout(resolve,240));next.style.visibility='';
  await next.animate([{transform:`translate(${direction*1500}px,230px) rotate(${direction*7}deg)`},{transform:`translate(${-direction*12}px,-12px) rotate(${-direction*.3}deg)`,offset:.78},{transform:`translate(${direction*4}px,4px) rotate(${direction*.12}deg)`,offset:.9},{transform:'translate(0,0) rotate(0deg)'}],{duration:650,easing:'cubic-bezier(.15,.8,.25,1)',fill:'forwards'}).finished;
