@@ -1,0 +1,13 @@
+{
+  "source": "Original score-glyphs.png, numbers 1\u20134",
+  "position": {
+    "x": 383,
+    "y": 278,
+    "width": 230,
+    "height": 260
+  },
+  "shadow": "Original diagonal extrusion reduced approximately 20%",
+  "outline": "Refined to visually match paper border; approved local preview",
+  "titleOutlineMultiplier": 1.5,
+  "format": "Transparent PNG; source resolution retained; embedded identical bytes in live SVG"
+}
