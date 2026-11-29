@@ -72,6 +72,7 @@ export class RoastSuperSonicAudio {
     this.bgmArrayBufferPromise = null;
     this.duckResetTimer = null;
     this.lastError = null;
+    this.directBuffers = null;
 
     // Pre-fetch MP3 bytes immediately in background
     this.bgmArrayBufferPromise = fetch(this.bgmUrl)
@@ -140,6 +141,7 @@ export class RoastSuperSonicAudio {
 
       await sonic.init();
       this.mode = sonic.mode;
+      this._buildDirectFeedbackBuffers();
 
       const mp3Bytes = await this.bgmArrayBufferPromise;
       const sampleLoads = SAMPLE_FILES.map(([slot, file]) =>
@@ -230,7 +232,7 @@ export class RoastSuperSonicAudio {
       '/s_new', 'sonic-pi-stereo_player', id, 0, GRP_BGM_SRC,
       'buf', BUF.BGM,
       'amp', 0.84,
-      'attack', 0.02,
+      'attack', 0.005,
       'rate', 1,
       'start', startFrac,
       'finish', 1,
@@ -395,40 +397,162 @@ export class RoastSuperSonicAudio {
   }
 
   /**
+   * Pre-synthesize crisp zero-attack (<2ms peak) stereo AudioBuffers on the live
+   * AudioContext so player keypresses trigger immediate auditory feedback directly
+   * on ac.destination without OSC queue, AudioWorklet hop, or slow sample ramps.
+   */
+  _buildDirectFeedbackBuffers() {
+    const ac = this.sonic && this.sonic.audioContext;
+    if (!ac) return;
+    const sr = ac.sampleRate || 48000;
+    const pan = 0.28;
+    const gainL = Math.cos(((pan + 1) * Math.PI) / 4);
+    const gainR = Math.sin(((pan + 1) * Math.PI) / 4);
+
+    // Deterministic fast PRNG for smooth crisp torch sizzle texture
+    let seed = 0x51a7f319;
+    const nextNoise = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return (seed / 0x80000000) - 1;
+    };
+
+    const makeSearBuf = (midiNote) => {
+      const dur = 0.24;
+      const len = Math.round(sr * dur);
+      const buf = ac.createBuffer(2, len, sr);
+      const L = buf.getChannelData(0);
+      const R = buf.getChannelData(1);
+      const f0 = 440 * Math.pow(2, (midiNote - 69) / 12);
+      const fOct = f0 * 2;
+      let lpNoise = 0;
+      let hpPrev = 0;
+      let hpOut = 0;
+      const aLp = 1 - Math.exp((-2 * Math.PI * 3600) / sr);
+      const aHp = Math.exp((-2 * Math.PI * 1400) / sr);
+
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        // 1.5ms ultra-fast clickless rise
+        const rise = t < 0.0015 ? t / 0.0015 : 1;
+
+        // Layer A: Crisp torch ignition transient + grill sizzle (peaks at ~1.5ms!)
+        const rawN = nextNoise();
+        lpNoise += aLp * (rawN - lpNoise);
+        hpOut = aHp * (hpOut + lpNoise - hpPrev);
+        hpPrev = lpNoise;
+        const popEnv = rise * Math.exp(-t / 0.018);
+        const sizzleEnv = rise * Math.exp(-t / 0.075);
+        const fire = hpOut * (0.34 * popEnv + 0.16 * sizzleEnv) + lpNoise * 0.14 * popEnv;
+
+        // Layer B: Punchy pentatonic kalimba pluck + bright octave chime
+        const toneEnv = rise * Math.exp(-t / 0.095);
+        const clickEnv = rise * Math.exp(-t / 0.014);
+        const bellEnv = rise * Math.exp(-t / 0.14);
+        const body =
+          Math.sin(2 * Math.PI * f0 * t) * 0.42 * toneEnv +
+          Math.sin(2 * Math.PI * f0 * 2 * t) * 0.14 * Math.exp(-t / 0.045) * rise +
+          Math.sin(2 * Math.PI * f0 * 3 * t) * 0.06 * clickEnv +
+          Math.sin(2 * Math.PI * fOct * t) * 0.12 * bellEnv;
+
+        const sample = Math.tanh((fire + body) * 1.12) * 0.68;
+        L[i] = sample * gainL;
+        R[i] = sample * gainR;
+      }
+      return buf;
+    };
+
+    const makeCharBuf = () => {
+      const dur = 0.24;
+      const len = Math.round(sr * dur);
+      const buf = ac.createBuffer(2, len, sr);
+      const L = buf.getChannelData(0);
+      const R = buf.getChannelData(1);
+      let phase = 0;
+      let lp = 0;
+      const aLp = 1 - Math.exp((-2 * Math.PI * 1600) / sr);
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const rise = t < 0.002 ? t / 0.002 : 1;
+        const freq = 108 * Math.pow(0.54, Math.min(1, t / 0.16));
+        phase = (phase + freq / sr) % 1;
+        const saw = (phase * 2 - 1) * 0.32 * rise * Math.exp(-t / 0.11);
+        lp += aLp * (nextNoise() - lp);
+        const hiss = lp * 0.24 * rise * Math.exp(-t / 0.085);
+        const sample = Math.tanh((saw + hiss) * 1.2) * 0.62;
+        L[i] = sample * gainL;
+        R[i] = sample * gainR;
+      }
+      return buf;
+    };
+
+    const searByMidi = new Map();
+    for (const n of [72, 74, 76, 79]) {
+      searByMidi.set(n, makeSearBuf(n));
+    }
+    this.directBuffers = {
+      searByMidi,
+      char: makeCharBuf(),
+    };
+  }
+
+  _playDirectBuffer(buf) {
+    const ac = this.sonic && this.sonic.audioContext;
+    if (!ac || !buf) return false;
+    try {
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      src.connect(ac.destination);
+      src.start(0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Rich SuperSonic ON-BEAT torch blast + grill sizzle + musical pentatonic chime.
+   * For live player hits (isPlayer && atNtp == null), fires direct zero-attack Web Audio
+   * immediately on ac.destination to eliminate OSC/Worklet/sample-ramp feedback lag.
    */
   sfxTorchSear(noteIdx, species, isPlayer, atNtp = null) {
     if (!this.ready || !this.sonic) return;
-    const pan = isPlayer ? 0.30 : -0.30;
-    const swooshDef = this._playerDef(BUF.SWOOSH);
-
     const scale = species === 'salmon'
       ? [72, 74, 76, 79] // C5, D5, E5, G5
       : [72, 79];        // C5, G5
     const midiNote = scale[noteIdx % scale.length];
 
+    if (isPlayer && atNtp == null && this.directBuffers) {
+      const buf = this.directBuffers.searByMidi.get(midiNote);
+      if (this._playDirectBuffer(buf)) {
+        return;
+      }
+    }
+
+    const pan = isPlayer ? 0.30 : -0.30;
+    const swooshDef = this._playerDef(BUF.SWOOSH);
+
     const msgs = [
       [
         '/s_new', swooshDef, -1, 0, GRP_SFX_SRC,
         'buf', BUF.SWOOSH,
-        'amp', isPlayer ? 0.38 : 0.26,
-        'rate', isPlayer ? 2.15 : 1.85,
+        'amp', isPlayer ? 0.26 : 0.16,
+        'rate', isPlayer ? 2.35 : 2.15,
         'pan', pan,
         'out_bus', BUS_SFX,
       ],
       [
         '/s_new', 'sonic-pi-cnoise', -1, 0, GRP_SFX_SRC,
-        'amp', isPlayer ? 0.16 : 0.11,
-        'attack', 0.005, 'sustain', 0.02, 'release', 0.13,
-        'cutoff', isPlayer ? 116 : 108, 'res', 0.32,
+        'amp', isPlayer ? 0.18 : 0.13,
+        'attack', 0.001, 'sustain', 0.015, 'release', 0.11,
+        'cutoff', isPlayer ? 118 : 110, 'res', 0.32,
         'pan', pan, 'out_bus', BUS_SFX,
       ],
       [
         '/s_new', 'sonic-pi-kalimba', -1, 0, GRP_SFX_SRC,
         'note', midiNote,
-        'amp', isPlayer ? 0.56 : 0.42,
-        'attack', 0.002, 'sustain', 0.04, 'release', 0.24,
-        'clickiness', isPlayer ? 0.22 : 0.14,
+        'amp', isPlayer ? 0.56 : 0.44,
+        'attack', 0.001, 'sustain', 0.03, 'release', 0.22,
+        'clickiness', isPlayer ? 0.24 : 0.18,
         'pan', pan, 'out_bus', BUS_SFX,
       ],
     ];
@@ -438,7 +562,7 @@ export class RoastSuperSonicAudio {
         '/s_new', 'sonic-pi-pretty_bell', -1, 0, GRP_SFX_SRC,
         'note', midiNote + 12,
         'amp', 0.16,
-        'attack', 0.002, 'sustain', 0.01, 'release', 0.22,
+        'attack', 0.001, 'sustain', 0.01, 'release', 0.20,
         'pan', pan, 'out_bus', BUS_SFX,
       ]);
     }
@@ -475,22 +599,25 @@ export class RoastSuperSonicAudio {
   /** Comical scorched buzz + real-time SuperCollider BGM lowpass filter duck. */
   sfxCharred() {
     if (!this.ready || !this.sonic) return;
-    const buzzId = this.sonic.nextNodeId();
-    this.sonic.send(
-      '/s_new', 'sonic-pi-saw', buzzId, 0, GRP_SFX_SRC,
-      'note', 44, 'note_slide', 0.16,
-      'amp', 0.24, 'attack', 0.004, 'sustain', 0.05, 'release', 0.18,
-      'cutoff', 66, 'pan', 0.30, 'out_bus', BUS_SFX
-    );
-    this.sonic.send('/n_set', buzzId, 'note', 33);
+    const playedDirect = this.directBuffers && this._playDirectBuffer(this.directBuffers.char);
+    if (!playedDirect) {
+      const buzzId = this.sonic.nextNodeId();
+      this.sonic.send(
+        '/s_new', 'sonic-pi-saw', buzzId, 0, GRP_SFX_SRC,
+        'note', 44, 'note_slide', 0.16,
+        'amp', 0.24, 'attack', 0.002, 'sustain', 0.05, 'release', 0.18,
+        'cutoff', 66, 'pan', 0.30, 'out_bus', BUS_SFX
+      );
+      this.sonic.send('/n_set', buzzId, 'note', 33);
 
-    this.sonic.send(
-      '/s_new', 'sonic-pi-pnoise', -1, 0, GRP_SFX_SRC,
-      'amp', 0.28, 'attack', 0.005, 'sustain', 0.04, 'release', 0.16,
-      'cutoff', 74, 'res', 0.55, 'pan', 0.30, 'out_bus', BUS_SFX
-    );
+      this.sonic.send(
+        '/s_new', 'sonic-pi-pnoise', -1, 0, GRP_SFX_SRC,
+        'amp', 0.28, 'attack', 0.002, 'sustain', 0.04, 'release', 0.16,
+        'cutoff', 74, 'res', 0.55, 'pan', 0.30, 'out_bus', BUS_SFX
+      );
+    }
 
-    this.sonic.send('/n_set', NODE_BGM_LPF, 'cutoff_slide', 0.025, 'cutoff', 68);
+    this.sonic.send('/n_set', NODE_BGM_LPF, 'cutoff_slide', 0.02, 'cutoff', 68);
     if (this.duckResetTimer) clearTimeout(this.duckResetTimer);
     this.duckResetTimer = setTimeout(() => {
       if (this.ready && this.sonic) {

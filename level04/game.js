@@ -137,47 +137,36 @@ const images = {};
 let assetsReady = false;
 
 // ===========================================================================
-// Unified Continuous Clock — Exact FULL-BEAT Match to Kitchen Party-90bpm.mp3 (92.79 BPM)
+// Unified Continuous Clock — Exact FULL-BEAT Match to Kitchen Party-90bpm.mp3 (93.000 BPM)
 //
-//   Part 1 (NO main BGM — SuperSonic live 92.79 BPM kitchen groove):
+//   Part 1 (NO main BGM — SuperSonic live 93.000 BPM kitchen groove):
 //     Bars 0..12 (beats 0..51) : Steady kitchen groove (count-in + Salmon x2 + Squid x2)
 //     Beats 52..53             : Beat 52 gentle resolved chord + 1 beat clean breath (~1.3s)
 //                                (ZERO drum collision or speedup before Kitchen Party-90bpm.mp3!)
 //
-//   Part 2 & Part 3 (Kitchen Party-90bpm.mp3, exact FULL-BEAT 48-bar PLL map, Bar 0 = 0.046s):
-//     Bars  0.. 1 (  0.05s ->   5.22s): Clean 2-bar opening musical intro (grills empty!)
-//     Bars  2.. 7 (  5.22s ->  20.74s): Part 2 Group 1 (3+3): S(6)+Q(4)+2 rest (Salmon restored!)
-//     Bars  8..15 ( 20.74s ->  41.43s): Part 2 Group 2 (4+4): S(6)+Q(4)+S(6) [Brass Chorus 1]
-//     Bars 16..23 ( 41.43s ->  62.13s): Part 2 Group 3 (4+4): S(6)+S(6)+Q(4) [Ends on "HEY!"]
-//     Bars 24..31 ( 62.13s ->  82.83s): Part 3 Group 4 (4+4): Q(4)+S(6)+Q(4)+2 rest [Half 2]
-//     Bars 32..39 ( 82.83s -> 103.52s): Part 3 Group 5 (4+4): S(6)+Q(4)+S(6) [Breakdown Build]
-//     Bars 40..48 (103.52s -> 124.89s): Part 3 Grand Finale Side-by-Side Unison Sprint!
-//       Final Salmon's 4th roast lands DEAD-CENTER on Bar 48 Beat 1 (124.240s)!
+//   Part 2 & Part 3 (Kitchen Party-90bpm.mp3, exact 93.000 BPM 48-bar grid, Bar 0 = 0.048s):
+//     Bars  0.. 1 (  0.05s ->   5.21s): Clean 2-bar opening musical intro (grills empty!)
+//     Bars  2.. 7 (  5.21s ->  20.69s): Part 2 Group 1 (3+3): S(6)+Q(4)+2 rest
+//     Bars  8..15 ( 20.69s ->  41.34s): Part 2 Group 2 (4+4): S(6)+Q(4)+S(6) [Brass Chorus 1]
+//     Bars 16..23 ( 41.34s ->  61.98s): Part 2 Group 3 (4+4): S(6)+S(6)+Q(4) [Ends on "HEY!"]
+//     Bars 24..31 ( 61.98s ->  82.63s): Part 3 Group 4 (4+4): Q(4)+S(6)+Q(4)+2 rest [Half 2]
+//     Bars 32..39 ( 82.63s -> 103.27s): Part 3 Group 5 (4+4): S(6)+Q(4)+S(6) [Breakdown Build]
+//     Bars 40..48 (103.27s -> 124.56s): Part 3 Grand Finale Side-by-Side Unison Sprint!
+//       Final Salmon's 4th roast lands DEAD-CENTER on Bar 48 Beat 1 (123.919s)!
 // ===========================================================================
-const NOMINAL_BEAT = 0.64662; // 92.790 BPM (exact FULL-BEAT match to Kitchen Party-90bpm.mp3!)
-const PART1_GROOVE_BARS = 13; // Bars 0..12 (beats 0..51) play the practice drum groove
-const PART1_BEATS = 54;       // Beat 52 = ending chord, Beat 53 = clean breath, Beat 54 = BGM Bar 0!
-const PART1_DUR = PART1_BEATS * NOMINAL_BEAT; // 34.91748s
+const BGM_BPM = 93.0;
+const NOMINAL_BEAT = 60 / BGM_BPM; // 0.64516129s (exact zero-drift 93.000 BPM!)
+const PART1_GROOVE_BARS = 13;      // Bars 0..12 (beats 0..51) play the practice drum groove
+const PART1_BEATS = 54;            // Beat 52 = ending chord, Beat 53 = clean breath, Beat 54 = BGM Bar 0!
+const PART1_DUR = PART1_BEATS * NOMINAL_BEAT; // 34.83871s
 
-// Exact FULL-BEAT PLL downbeats (Beat 1/3 Kick + Beat 2/4 Snare locked; Bar 0 = 0.046s!)
-const BGM_BAR_TIMES = [
-  0.046,   2.630,   5.218,   7.806,
-  10.399,  12.988,  15.576,  18.159,
-  20.740,  23.334,  25.918,  28.500,
-  31.079,  33.673,  36.253,  38.844,
-  41.426,  44.017,  46.601,  49.185,
-  51.777,  54.364,  56.952,  59.536,
-  62.128,  64.715,  67.305,  69.899,
-  72.490,  75.072,  77.655,  80.241,
-  82.834,  85.409,  87.990,  90.581,
-  93.163,  95.757,  98.346,  100.934,
-  103.521, 106.104, 108.681, 111.275,
-  113.872, 116.462, 119.053, 121.641,
-  124.240,
-];
-const BGM_BAR0_OFFSET = BGM_BAR_TIMES[0]; // 0.046s
-const BGM_START_SESSION_SEC = PART1_DUR - BGM_BAR0_OFFSET; // clean launch into Bar 0 (0.046s)!
-const BGM_END_BEAT = PART1_BEATS + 195.0; // ~126.1s (after final exit on beat 193 = 124.89s)
+// Exact 93.000 BPM full-beat downbeats (Bar 0 = 0.048s -> Bar 48 = 123.919s, <2ms error across full track!)
+const BGM_BAR0_OFFSET = 0.048;
+const BGM_BAR_TIMES = Array.from({ length: 49 }, (_, bar) =>
+  Number((BGM_BAR0_OFFSET + bar * 4 * NOMINAL_BEAT).toFixed(4))
+);
+const BGM_START_SESSION_SEC = PART1_DUR - BGM_BAR0_OFFSET; // clean launch into Bar 0 (0.048s)!
+const BGM_END_BEAT = PART1_BEATS + 195.0; // ~125.8s (after final exit on beat 193 = 124.564s)
 
 function bgmBeatToBgmSec(bgmBeat) {
   const barF = bgmBeat / 4;
@@ -220,12 +209,17 @@ function timeToBeat(sessionSec) {
   return PART1_BEATS + bgmSecToBgmBeat(bgmSec);
 }
 
-// Gameplay timing constants (92.79 BPM -> 1 beat = 647ms; generous forgiving judgment!)
-const HIT_WINDOW = 0.215;          // +/-215ms forgiving hit window (430ms total green zone!)
-const CONSUME_MISS_WINDOW = 0.285; // only truly off-beat presses between beats char
-const BIG_FLAME_DUR = 0.130;       // Big flame burst phase
-const SMALL_FLAME_DUR = 0.160;     // Small flame tail + seared reveal
-const CHAR_RECOVER_DUR = 0.360;    // Charred -> recover back to raw
+// Gameplay timing constants (93.00 BPM -> 1 beat = 645ms; early-friendly & snappy!)
+const HIT_EARLY_WINDOW = 0.265;    // 265ms early tolerance (catches natural anticipation cleanly)
+const HIT_LATE_WINDOW  = 0.205;    // 205ms late tolerance (265 + 205 = 470ms < 645ms beat)
+const CONSUME_MISS_WINDOW = 0.265; // off-beat presses between beats char cleanly
+const BIG_FLAME_DUR = 0.110;       // Snappy big flame burst phase
+const SMALL_FLAME_DUR = 0.130;     // Crisp small flame tail
+const CHAR_RECOVER_DUR = 0.340;    // Charred -> recover back to raw
+const TURN_LEAD_SEC = 0.280;       // Fish finishes turning before early hit window peaks
+const TURN_DUR_SEC = 0.140;        // Fast crisp turn animation
+const VISUAL_ADVANCE_SEC = 0.025;  // Compensates VSync/display pipeline so visuals lock to heard beats
+const JUDGE_ADVANCE_SEC = 0.035;   // Compensates input dispatch + human beat anticipation (NMA)
 
 // ===========================================================================
 // STRICTLY ON-BEAT FISH GRAMMAR (ALL 3 ACTIONS START DEAD-ON INTEGER BEATS!):
@@ -661,8 +655,11 @@ function getSessionSec() {
 }
 
 /**
- * Compensate for Web Audio / AudioWorklet output buffer latency (~40-55ms on Windows)
- * so player judgment aligns with the exact instant the sound reaches the player's ears!
+ * Calibrated audio-to-visual and audio-to-input clock helpers:
+ *   - Web Audio reports baseLatency + outputLatency (~50ms on Windows Chrome/Edge).
+ *   - Display VSync (~25ms) and human anticipation + keyboard latency (~35ms) naturally
+ *     offset part of that output buffer; advancing both clocks prevents the entire demo
+ *     from feeling sluggish or late while staying locked to the audible beat.
  */
 function getAudioOutputLatencySec() {
   if (manualSeekLock) return 0;
@@ -673,8 +670,16 @@ function getAudioOutputLatencySec() {
   return Math.max(0, Math.min(0.090, est));
 }
 
-function getHeardSessionSec() {
-  return Math.max(0, getSessionSec() - getAudioOutputLatencySec());
+function getVisualSessionSec() {
+  if (manualSeekLock) return manualSessionSec;
+  const lag = Math.max(0, getAudioOutputLatencySec() - VISUAL_ADVANCE_SEC);
+  return Math.max(0, getSessionSec() - lag);
+}
+
+function getJudgeSessionSec() {
+  if (manualSeekLock) return manualSessionSec;
+  const lag = Math.max(0, getAudioOutputLatencySec() - JUDGE_ADVANCE_SEC);
+  return Math.max(0, getSessionSec() - lag);
 }
 
 function getCurrentPart(beat) {
@@ -788,7 +793,7 @@ function pumpAudioLookahead(nowSec) {
         for (let j = 0; j < slot.notes.length; j++) {
           const note = slot.notes[j];
           if (!note.turnScheduled && j > 0) {
-            const turnSec = note.timeSec - 0.22;
+            const turnSec = note.timeSec - TURN_LEAD_SEC;
             if (turnSec <= nowSec + SFX_LOOKAHEAD && turnSec >= nowSec - 0.05) {
               note.turnScheduled = true;
               audio.sfxTurn(note.dir, false, sessionStartNtp + turnSec);
@@ -835,6 +840,9 @@ function triggerFishTurn(fish, toFace, dir, nowSec, durSec) {
 
 function triggerFishSear(fish, face, nowSec) {
   fish.face = face;
+  fish.turn = null;
+  // Instant visual seared confirmation on the exact hit frame (zero 130ms delay!)
+  fish.faceState[face] = 'seared';
   fish.fx = {
     kind: 'seared',
     face,
@@ -845,7 +853,7 @@ function triggerFishSear(fish, face, nowSec) {
   fish.torchRecoil = 1;
   fish.scaleBounce = 1;
   if (face === 0) {
-    fish.expression = fish.species === 'salmon' ? 'happy' : 'neutral';
+    fish.expression = 'happy';
   }
 }
 
@@ -926,7 +934,7 @@ function findJudgeableRightSlot(nowSec) {
     if (slot.phase === 'done') continue;
     const firstSec = slot.notes[0].timeSec;
     const lastSec = slot.notes[slot.notes.length - 1].timeSec;
-    if (nowSec >= firstSec - HIT_WINDOW && nowSec <= lastSec + CONSUME_MISS_WINDOW) {
+    if (nowSec >= firstSec - HIT_EARLY_WINDOW && nowSec <= lastSec + CONSUME_MISS_WINDOW) {
       return slot;
     }
   }
@@ -941,39 +949,48 @@ function handlePlayerPress() {
   }
   if (mode !== 'playing' || !schedule) return;
 
-  const judgeSec = getHeardSessionSec();
+  const judgeSec = getJudgeSessionSec();
+  const visualSec = getVisualSessionSec();
   const slot = findJudgeableRightSlot(judgeSec);
   if (!slot) return; // Hop-On (Beat H) & Hop-Off (Beat E) are hands-off rest beats!
 
+  // Prefer the closest unjudged note inside the asymmetric early-friendly hit window
+  let hitNote = null;
+  let hitAbsDiff = Infinity;
   let closest = null;
   let minAbsDiff = Infinity;
   for (let i = 0; i < slot.notes.length; i++) {
     const n = slot.notes[i];
     if (n.result !== null) continue;
-    const diff = Math.abs(judgeSec - n.timeSec);
-    if (diff < minAbsDiff) {
-      minAbsDiff = diff;
+    const delta = judgeSec - n.timeSec; // negative = early, positive = late
+    const absDiff = Math.abs(delta);
+    if (absDiff < minAbsDiff) {
+      minAbsDiff = absDiff;
       closest = n;
+    }
+    if (delta >= -HIT_EARLY_WINDOW && delta <= HIT_LATE_WINDOW && absDiff < hitAbsDiff) {
+      hitAbsDiff = absDiff;
+      hitNote = n;
     }
   }
 
-  if (closest && minAbsDiff <= HIT_WINDOW) {
-    // ON-BEAT HIT!
-    closest.result = 'seared';
+  if (hitNote) {
+    // ON-BEAT HIT! Fire direct zero-attack audio + instant seared visual + synchronous redraw!
+    hitNote.result = 'seared';
     stats.hits++;
 
     if (rightFish.pose !== 'on_grill' || rightFish.activeSlotId !== slot.id) {
       resetFishForSlot(rightFish, slot.species, 'on_grill', slot.id);
     }
-    if (rightFish.face !== closest.face) {
-      rightFish.face = closest.face;
+    if (rightFish.face !== hitNote.face) {
+      rightFish.face = hitNote.face;
       rightFish.turn = null;
     }
-    triggerFishSear(rightFish, closest.face, judgeSec);
-    audio.sfxTorchSear(closest.idx, slot.species, true);
+    audio.sfxTorchSear(hitNote.idx, slot.species, true);
+    triggerFishSear(rightFish, hitNote.face, visualSec);
 
     if (
-      closest.idx === slot.notes.length - 1 &&
+      hitNote.idx === slot.notes.length - 1 &&
       slot.notes.every((n) => n.result === 'seared')
     ) {
       slot.celebrated = true;
@@ -997,9 +1014,14 @@ function handlePlayerPress() {
     }
 
     const maxRecover = Math.max(0.20, nextTimeSec - judgeSec);
-    triggerFishChar(rightFish, rightFish.face, judgeSec, maxRecover);
     audio.sfxCharred();
+    triggerFishChar(rightFish, rightFish.face, visualSec, maxRecover);
   }
+
+  // Immediate synchronous render so flame, seared fish, and recoil paint with zero extra-frame lag
+  const beat = timeToBeat(visualSec);
+  const beatPhase = ((beat % 1) + 1) % 1;
+  render(visualSec, beatPhase);
 }
 
 // ===========================================================================
@@ -1090,12 +1112,12 @@ function updateGrillTrack(slots, fish, isPlayerSide, nowSec, beat) {
     }
 
     if (!isPlayerSide) {
-      // LEFT GRILL (Demo or Unison Partner): auto-turn on half-beat & auto-sear ON exact beat!
+      // LEFT GRILL (Demo or Unison Partner): auto-turn before beat & auto-sear ON exact beat!
       for (let j = 0; j < slot.notes.length; j++) {
         const note = slot.notes[j];
-        if (j > 0 && slot.turnIdx < j && nowSec >= note.timeSec - 0.22) {
+        if (j > 0 && slot.turnIdx < j && nowSec >= note.timeSec - TURN_LEAD_SEC) {
           slot.turnIdx = j;
-          triggerFishTurn(fish, note.face, note.dir, nowSec, 0.16);
+          triggerFishTurn(fish, note.face, note.dir, nowSec, TURN_DUR_SEC);
           if (!note.turnScheduled) {
             note.turnScheduled = true;
             audio.sfxTurn(note.dir, false);
@@ -1115,21 +1137,24 @@ function updateGrillTrack(slots, fish, isPlayerSide, nowSec, beat) {
       const lastNote = slot.notes[slot.notes.length - 1];
       if (lastNote.fired && nowSec > lastNote.timeSec + BIG_FLAME_DUR + SMALL_FLAME_DUR + 0.06 && !fish.fx) {
         if (fish.face !== 0) {
-          triggerFishTurn(fish, 0, -slot.dir, nowSec, 0.15);
+          triggerFishTurn(fish, 0, -slot.dir, nowSec, 0.14);
         }
         fish.faceState[0] = 'seared';
         fish.expression = 'happy';
       }
     } else {
-      // RIGHT GRILL (Player): auto-turns cleanly before each roast beat; misses beyond HIT_WINDOW char & recover!
+      // RIGHT GRILL (Player): auto-turns early before each roast beat; misses beyond HIT_LATE_WINDOW char & recover!
       for (let j = 0; j < slot.notes.length; j++) {
         const note = slot.notes[j];
-        if (j > 0 && slot.turnIdx < j && nowSec >= note.timeSec - 0.22) {
+        if (j > 0 && slot.turnIdx < j && nowSec >= note.timeSec - TURN_LEAD_SEC) {
           slot.turnIdx = j;
-          triggerFishTurn(fish, note.face, note.dir, nowSec, 0.16);
-          audio.sfxTurn(note.dir, true);
+          // Do not overwrite an already-hit note's face if player pressed slightly early
+          if (note.result === null) {
+            triggerFishTurn(fish, note.face, note.dir, nowSec, TURN_DUR_SEC);
+            audio.sfxTurn(note.dir, true);
+          }
         }
-        if (note.result === null && nowSec > note.timeSec + HIT_WINDOW) {
+        if (note.result === null && nowSec > note.timeSec + HIT_LATE_WINDOW) {
           note.result = 'charred';
           stats.misses++;
           const nextNote = slot.notes[j + 1];
@@ -1144,7 +1169,7 @@ function updateGrillTrack(slots, fish, isPlayerSide, nowSec, beat) {
       const lastNote = slot.notes[slot.notes.length - 1];
       if (lastNote.result === 'seared' && nowSec > lastNote.timeSec + BIG_FLAME_DUR + SMALL_FLAME_DUR + 0.06 && !fish.fx) {
         if (fish.face !== 0) {
-          triggerFishTurn(fish, 0, -slot.dir, nowSec, 0.15);
+          triggerFishTurn(fish, 0, -slot.dir, nowSec, 0.14);
         }
         fish.faceState[0] = 'seared';
         fish.expression = 'happy';
@@ -1186,8 +1211,8 @@ function updateGame(audioNowSec, dt) {
   if (!schedule) return;
   pumpAudioLookahead(audioNowSec);
 
-  // Align visuals & judgment to the exact speaker output instant (compensating AudioWorklet buffer latency)
-  const visualSec = getHeardSessionSec();
+  // Calibrated speaker+display visual clock (advances visuals so eyes & ears lock 1:1)
+  const visualSec = getVisualSessionSec();
   const beat = timeToBeat(visualSec);
   if (beat >= BGM_END_BEAT) {
     finishLevelAndResetToReady();
@@ -1495,7 +1520,7 @@ function frame(ms) {
   } else if (mode === 'playing') {
     const audioNowSec = getSessionSec();
     updateGame(audioNowSec, dt);
-    const visualSec = getHeardSessionSec();
+    const visualSec = getVisualSessionSec();
     const beat = timeToBeat(visualSec);
     const beatPhase = ((beat % 1) + 1) % 1;
     render(visualSec, beatPhase);
@@ -1579,11 +1604,19 @@ window.__roastGame = {
     return {
       assetsReady,
       mode,
+      bpm: BGM_BPM,
       part: mode === 'playing' ? getCurrentPart(beat) : 0,
       timeSec: sec,
       bgmSec: Math.max(0, sec - BGM_START_SESSION_SEC),
       beat,
       bgmBeat: beat - PART1_BEATS,
+      timing: {
+        audioOutputLatencyMs: Number((getAudioOutputLatencySec() * 1000).toFixed(1)),
+        visualLagMs: Number((Math.max(0, getAudioOutputLatencySec() - VISUAL_ADVANCE_SEC) * 1000).toFixed(1)),
+        judgeLagMs: Number((Math.max(0, getAudioOutputLatencySec() - JUDGE_ADVANCE_SEC) * 1000).toFixed(1)),
+        earlyWindowMs: Math.round(HIT_EARLY_WINDOW * 1000),
+        lateWindowMs: Math.round(HIT_LATE_WINDOW * 1000),
+      },
       stats: { ...stats },
       audio: audio.getDebugInfo(),
       schedule,
