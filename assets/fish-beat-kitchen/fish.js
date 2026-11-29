@@ -12,6 +12,7 @@ const pips = [0, 1, 2].map(() => byId('pips').appendChild(document.createElement
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const art = {};
 const files = {
+  tvTitle: 'tv-title',
   wall: 'environment-wall-layer',
   floor: 'environment-floor-layer',
   decor: 'environment-decorations-overlay',
@@ -28,7 +29,7 @@ const files = {
 };
 const ready = Promise.all(Object.entries(files).map(async ([key, file]) => {
   const image = new Image();
-  image.src = '../level2/' + file + '.png';
+  image.src = '../level2/' + file + (key === 'tvTitle' ? '.svg' : '.png');
   await image.decode();
   art[key] = image;
 }));
@@ -51,7 +52,6 @@ let attackBeats = [];
 const width = scene.width;
 const height = scene.height;
 const screen = { x: 676, y: 128, w: 493, h: 235 };
-const title = ['HOW TO', 'CATCH A FISH'];
 const staticDuration = 0.72;
 const staticPeaks = [0.11, 0.45];
 const titleHold = 0.8;
@@ -220,12 +220,10 @@ function broadcast(now) {
   if (now < run.musicAt) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (run.musicAt - now) / titleFade);
-    ctx.translate(x + w / 2, y + 101);
-    ctx.transform(1, 0, -0.18, 1, 0, 0);
-    ctx.fillStyle = '#0a2852';
-    ctx.textAlign = 'center';
-    ctx.font = '900 62px "Arial Black", system-ui';
-    title.forEach((line, i) => ctx.fillText(line, 0, i * 72, w - 29));
+    // Original custom title artwork, reflowed into two centered lines.
+    const titleWidth = w - 29;
+    const titleHeight = titleWidth * art.tvTitle.naturalHeight / art.tvTitle.naturalWidth;
+    ctx.drawImage(art.tvTitle, x + (w - titleWidth) / 2, y + 52, titleWidth, titleHeight);
     ctx.restore();
   } else {
     fishGroup(sampleMotion(run.tv, now), true);
