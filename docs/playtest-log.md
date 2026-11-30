@@ -1,8 +1,8 @@
 # Playtest record & next actions · 试玩记录与后续计划
 
-> **1 December 2026 update:** See the [weekly development record](weekly-progress.md) for later confirmed changes. The older tables below retain their dated review context: the latest shared HUD removes the numeric score and retains the lighter COMBO display. Alternative result layouts remain unapproved local previews. No new physical-device player session is added here.
+> **1 December 2026 update:** See the [weekly development record](weekly-progress.md) for later confirmed changes. The older tables below retain their dated review context: the latest shared HUD removes the numeric score and retains the lighter COMBO display. The approved animated receipt result layout is now integrated across all four levels; see the weekly record for the 1 December update. No new physical-device player session is added here.
 >
-> **2026年12月1日补记：** 后续已确认进展见[每周开发记录](weekly-progress.md)。下方保留原日期的评审背景；最新共用 HUD 已去掉数字分数，保留较轻的 COMBO。结算排版仍为未确定的本地方案，本次没有新增真机玩家试玩记录。
+> **2026年12月1日补记：** 后续已确认进展见[每周开发记录](weekly-progress.md)。下方保留原日期的评审背景；最新共用 HUD 已去掉数字分数，保留较轻的 COMBO。动态小票结算已确认并接入四关，详见每周记录的12月1日更新，本次没有新增真机玩家试玩记录。
 
 Use this shared record for the 19 November 2026 playtest and subsequent weekly updates. Record the tested commit so observations remain tied to the version actually played.
 
