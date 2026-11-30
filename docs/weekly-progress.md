@@ -4,11 +4,13 @@
 
 Updated: **1 December 2026**. Weeks run Monday–Sunday; dates use Hong Kong time (UTC+8).
 
-This retrospective records confirmed UI/art direction, asset preparation, design feedback and integration work led by the project’s UI contributor, including AI-assisted implementation. It is not a complete account of every team member’s work. Native level/music updates by teammates are integration context, not claimed as this contributor’s authorship.
+This record documents my individual work on the project’s overall visual design, artwork and asset preparation, visual feedback, and integration. The focus is on adapting visuals to each level’s gameplay and creating a consistent visual system across tutorials, formal gameplay, level selection, pause/settings and results, including AI-assisted implementation.
 
-本记录补记已确认的 UI／美术设计、素材整理、反馈迭代及接入工作，包含 AI 辅助实现；不将组员的关卡玩法和音乐开发归为本人的成果。
+本记录仅记录个人工作，涵盖项目整体视觉设计、美术与素材制作整理、视觉反馈及接入。工作重点是根据各关卡玩法持续完善视觉表现，并统一教程、正式关卡、选关、暂停设置和结算等页面的视觉风格与构成，包含 AI 辅助实现。
 
-**Evidence:** dated design decisions already recorded in the repository, linked code/assets, and the contributor’s screenshot reviews. Early goals and next steps are reconstructed from that sequence, not presented as contemporaneous meeting minutes. Feedback below is design/developer review unless explicitly labelled otherwise. Browser checks are not physical-phone player tests. No meeting attendance, Scrum roles or raw activity counts are used as evidence of execution.
+**Evidence:** repository design records, linked code/assets and screenshot reviews. Earlier goals and next steps are summarised retrospectively from these records. Design reviews and browser checks are distinguished from recorded player/device tests.
+
+**依据：** 仓库已有设计记录、相关代码与素材，以及截图评审。早期目标与下一步根据这些记录回顾整理；设计评审、浏览器检查与玩家／设备实测分别记录。
 
 ## 2–8 November · Establish the visual direction
 
