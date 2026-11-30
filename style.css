@@ -362,3 +362,25 @@ svg.studio-waveform {
 
 /* The framed demo status replaces the duplicate phase line while it is visible. */
 .demo-label:not([hidden])~.topline #phase{visibility:hidden}
+
+/* Shared settings controls: match Pause and anchor to the same lower-right inset. */
+#startSettings,.unified-settings-icon{position:absolute;left:auto;right:calc(2.3% + env(safe-area-inset-right,0px));top:auto;bottom:4.4%;width:clamp(32px,5cqw,64px);height:clamp(32px,5cqw,64px);z-index:7;padding:0;aspect-ratio:1}
+#startSettings img,.unified-settings-icon img{height:100%;width:100%;object-fit:contain}
+.settings-panel{display:block;padding:0}
+.settings-panel .panel-title{position:absolute;left:14%;top:7%;width:70%;height:15%;max-height:none;margin:0;object-fit:contain}
+.settings-panel .volume-row{position:absolute;left:11%;width:78%;height:10%;display:flex;gap:5%}
+.settings-panel .volume-row:nth-of-type(1){top:29%}.settings-panel .volume-row:nth-of-type(2){top:47%}
+.settings-panel .volume-row>img{width:31%;height:2.5cqw;max-height:none;object-fit:contain;object-position:left center}
+.settings-panel .volume-row input{flex:1;width:64%}
+.settings-panel .offset-row{position:absolute;left:11%;top:63%;width:78%;grid-template-columns:1fr auto;gap:.65cqw;align-items:center}
+.setting-label{width:auto;height:2.5cqw;object-fit:contain;object-position:left center;max-width:none}
+.offset-row .setting-label{max-width:70%}.settings-type-art{display:block;width:auto;height:2.5cqw;max-width:100%;overflow:visible}
+.settings-panel .motion-row{position:absolute;left:11%;top:76%;width:78%;gap:1cqw}
+.settings-panel .motion-row input{width:1.5cqw;height:1.5cqw}
+.settings-panel #settingsBack{position:absolute;left:13%;width:74%;top:86%;height:10%}.settings-panel #settingsBack img{height:100%;object-fit:contain}
+.pause-panel #resume{top:29%}.pause-panel #retry{top:47%}.pause-panel #pauseHome{top:65%}
+.pause-panel #settingsToggle{top:84%;left:25%;width:50%;height:8%;padding:0;text-decoration:none}
+.pause-panel #settingsToggle img{width:100%;height:100%;object-fit:contain}
+
+.setting-label-slot{display:block;flex:0 0 31%;height:2.5cqw}.setting-label-slot img{display:block;width:auto;height:100%;max-width:none;object-fit:contain}
+.setting-label-slot{min-width:0}.offset-row .setting-label{max-width:none}.settings-panel #settingsBack{top:84%}

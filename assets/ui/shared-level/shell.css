@@ -25,3 +25,7 @@ body[data-standalone="true"]{color-scheme:light}.ui-layer button,.shared-footer 
 
 /* Level 2 uses screen gestures instead of the old direction buttons. */
 .level-screen[data-level="2"] .ui-directions{display:none}
+
+.ui-panel:not(.ui-quit) .ui-resume{top:29%}.ui-panel:not(.ui-quit) .ui-restart{top:47%}.ui-panel:not(.ui-quit) .ui-home{top:65%}
+.ui-settings-link{left:25%;top:84%;width:50%;height:8%;padding:0;text-decoration:none}.ui-settings-link img{width:100%;height:100%;object-fit:contain}
+.ui-setting-body .settings-type-art{height:2.5cqw;width:auto;max-width:100%;display:block}.ui-setting-body button{display:inline-flex;align-items:center;justify-content:center}
