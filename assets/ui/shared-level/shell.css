@@ -38,3 +38,10 @@ body[data-standalone="true"]{color-scheme:light}.ui-layer button,.shared-footer 
 #uiSettingsPanel .ui-panel{aspect-ratio:670/760}
 
 #uiPaused .ui-panel,#uiSettingsPanel .ui-panel{background-image:url('../elements/modals/panel-tall.svg')}
+
+#uiPaused .ui-panel,#uiSettingsPanel .ui-panel{aspect-ratio:670/760}
+#uiPaused .ui-panel-title,#uiSettingsPanel .ui-panel-title{top:8%;height:14%}
+#uiPaused .ui-resume{top:26%}#uiPaused .ui-restart{top:43%}#uiPaused .ui-home{top:60%}#uiPaused .ui-settings-link{top:77%}
+#uiPaused .ui-resume{top:25%}#uiPaused .ui-restart{top:41%}#uiPaused .ui-home{top:57%}#uiPaused .ui-settings-link{top:73%}
+#uiPaused .ui-resume,#uiPaused .ui-restart,#uiPaused .ui-home,#uiPaused .ui-settings-link{height:15%}
+#uiPaused .ui-resume{top:25%}#uiPaused .ui-restart{top:41.75%}#uiPaused .ui-home{top:58.5%}#uiPaused .ui-settings-link{top:75.25%}

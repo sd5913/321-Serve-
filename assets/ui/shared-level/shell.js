@@ -2,7 +2,7 @@
 'use strict';
 const level=Number(document.body.dataset.level),direct=document.body.dataset.standalone==='true',frame=document.getElementById(direct?'nativeLayer':'nativeGame'),stage=document.getElementById('levelScreen');
 if(direct){Object.defineProperties(frame,{contentWindow:{value:window},contentDocument:{value:document}});window.LevelUIHost=window;}
-const ui=new URL('../elements/',document.currentScript.src),asset=p=>new URL(p,ui).href;
+const ui=new URL('../elements/',document.currentScript.src),asset=p=>new URL(p,ui).href+(p.startsWith('titles/')?'?v=layout-review-1':'');
 const bridgeBase=new URL('.',document.currentScript.src);
 const countFiles=['countdown-3.svg','countdown-2.svg','countdown-1.svg','countdown-go-red.svg'].map(name=>asset('tutorial/rice-rice-baby/'+name));
 const colors=level===2?['#357CFF','#72a5ff','#4c88e8']:['#FF786E','#ff9b91','#e86b61'];

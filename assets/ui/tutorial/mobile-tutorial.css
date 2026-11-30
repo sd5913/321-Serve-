@@ -31,3 +31,19 @@
 .tutorial-pause-panel button img{width:100%;height:100%;object-fit:contain}
 .tutorial-pause-resume{top:30%}.tutorial-pause-restart{top:50%}.tutorial-pause-home{top:70%}
 @media(max-width:600px){.tutorial-pause-panel{width:36.666667%}}
+
+/* LOCAL REVIEW: shared footer buttons and demonstration header. */
+.tutorial-skip,.tutorial-back{position:absolute;z-index:6;bottom:4.4%;top:auto;left:auto;height:clamp(25px,3.2cqw,43px);width:auto;min-height:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none}
+.tutorial-skip{right:4%;aspect-ratio:600/90}.tutorial-back{left:4%;aspect-ratio:290/90}
+.tutorial-skip img,.tutorial-back img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.tutorial-skip:hover:not(:disabled),.tutorial-back:hover:not(:disabled){background:transparent!important;filter:brightness(1.025)}
+#tutorialContinue,.fish-tutorial-next{left:50%;transform:translateX(-50%);top:auto;bottom:4.4%;height:clamp(25px,3.2cqw,43px);width:auto;aspect-ratio:700/90}
+#tutorialContinue img,.fish-tutorial-next img{width:100%;height:100%;object-fit:contain}
+.demo-label,.tutorial-demo-label{position:absolute;z-index:4;left:50%;top:calc(4.4% + env(safe-area-inset-top,0px));height:clamp(32px,5cqw,64px);width:auto;max-width:65%;object-fit:contain;transform:translateX(-50%)}
+
+/* Tutorial pause uses the approved four-action panel too. */
+.tutorial-pause-panel{aspect-ratio:670/760;background-image:url('../elements/modals/panel-tall.svg')}
+.tutorial-pause-title{top:8%;height:14%}
+.tutorial-pause-panel button{height:15%}
+.tutorial-pause-resume{top:25%}.tutorial-pause-restart{top:41.75%}.tutorial-pause-home{top:58.5%}.tutorial-pause-settings{top:75.25%}
+.level-screen:has(#uiSettingsPanel:not([hidden])) .ui-layer{z-index:9}

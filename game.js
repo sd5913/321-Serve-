@@ -517,7 +517,7 @@ function draw(t) {
   const instruction = waiting ? 'WAIT · LISTEN FOR THE CUE' : charging ? (fault ? 'RED LIGHT · WAIT FOR RICE' : 'RICE IS COMING') : next?.action === 'd' ? 'D · SWEEP DOWN' : 'A · SHAPE RICE';
   if(lessonMode==='level'&&LEVEL_UI_GUIDES.actionHint)txt(playing ? instruction : 'A · SHAPE   D · SWEEP   SWEEP SPONGES ONLY', 600, 645, 22, INK, 'center');
   if (playing) {
-    txt(combo + ' COMBO', 35, 645, 18);
+    txt(combo + ' COMBO', 35, lessonMode === 'level' ? 645 : 585, 18);
     const phase = group ? {rice:'REGULAR RICE',bounce:'BOUNCING RICE',triple:'TRIPLE RICE',sponge:'WATCH THE SPONGE'}[group.kind] : 'NEXT PATTERN';
     const phaseText = lessonMode === 'level' ? 'RICE RICE BABY · '+phase
       : 'LESSON '+(lessonIndex+1)+'/4 · '+lessons[lessonIndex].title+' · '+(lessonMode==='demo'?'WATCH':'YOUR TURN');
@@ -627,9 +627,9 @@ async function skipTutorial() {
   }
   if(state==='tutorial')await start('level');
 }
-function showGameplay(){$('demoLabel').hidden=lessonMode!=='demo';$('phase').hidden=lessonMode==='level'&&!LEVEL_UI_GUIDES.phase;$('skipTutorial').hidden=lessonMode==='level';for(const id of ['overlay','tutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','levelSelect','emptyLevel'])$(id).hidden=true;for(const id of ['pause','gameInfo','progressTrack'])$(id).hidden=false;resizeCanvas();}
+function showGameplay(){$('demoLabel').hidden=lessonMode!=='demo';$('phase').hidden=lessonMode==='level'&&!LEVEL_UI_GUIDES.phase;$('skipTutorial').hidden=lessonMode==='level';$('tutorialBack').hidden=lessonMode==='level';for(const id of ['overlay','tutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','levelSelect','emptyLevel'])$(id).hidden=true;for(const id of ['pause','gameInfo','progressTrack'])$(id).hidden=false;resizeCanvas();}
 function showTutorial(){if(state!=='ready')return;tutorialFlow.intro();}
-function goHome(){tutorialFlow.cancel();if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['demoLabel','tutorial','skipTutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
+function goHome(){tutorialFlow.cancel();if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['demoLabel','tutorial','skipTutorial','tutorialBack','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
 function openSettings(){if(state==='playing')pause();$('settings').hidden=false;$('musicVolume').focus();}
 function sliderFill(el){el.style.setProperty('--fill',((Number(el.value)-Number(el.min||0))/(Number(el.max||100)-Number(el.min||0))*100)+'%');}
 function resizeCanvas(){

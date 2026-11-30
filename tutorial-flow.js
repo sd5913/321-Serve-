@@ -12,16 +12,17 @@ function panel(next){
  screen.dataset.stage=next;screen.hidden=false;canvas.inert=true;
  for(const id of ['demoLabel','overlay','levelSelect','emptyLevel','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])el(id).hidden=true;
  mobile.hidden=true;card.hidden=true;turn.hidden=true;retry.hidden=true;button.hidden=true;count.hidden=true;
- el('skipTutorial').hidden=next==='count-in'||next==='complete';
+ el('skipTutorial').hidden=next==='count-in'||next==='complete';el('tutorialBack').hidden=next==='count-in';
 }
 function action(name,label,handler){
- button.querySelector('img').src=base+name+'.svg';button.querySelector('img').alt=label;
+ button.querySelector('img').src='assets/ui/elements/tutorial/controls/'+(name==='watch-demo-button'?'watch-demo':'continue')+'.svg';button.querySelector('img').alt=label;
  button.setAttribute('aria-label',label);button.onclick=handler;button.disabled=false;button.hidden=false;button.focus();
 }
 function mobilePanel(title,label,copy,gestures,sequence=''){
  mobile.innerHTML=`<img class="mobile-lesson-title" src="${mobileBase}title-${title}.svg" alt="${label}"><p class="mobile-lesson-eyebrow">${title==='rice'?'HOW TO PLAY':'LESSON 0'+(lessonIndex+1)+' / 04'}</p><p class="mobile-lesson-copy">${copy}</p><div class="mobile-gesture-row">${gestures.map(([icon,text])=>'<div class="mobile-gesture"><img src="'+mobileBase+icon+'.svg" alt=""><span>'+text+'</span></div>').join('')}</div>${sequence?'<p class="mobile-lesson-sequence">'+sequence+'</p>':''}`;
  mobile.hidden=false;
 }
+el('tutorialBack').onclick=()=>{cancel();goHome();document.getElementById('start').click();};
 function intro(){
  panel('intro');
  mobilePanel('rice','Rice Rice Baby','Shape the rice. Send it away on the cue.<br>Watch each pattern, then try it yourself.',[['tap','TAP TO SHAPE'],['swipe-down','SWIPE DOWN TO SEND']]);

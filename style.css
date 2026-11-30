@@ -403,3 +403,24 @@ svg.studio-waveform {
 
 /* Mirrored Pause/Settings control insets, including safe-area padding. */
 #startSettings,.unified-settings-icon{right:calc(2.3% + env(safe-area-inset-right,0px));bottom:calc(4.4% + env(safe-area-inset-bottom,0px));width:clamp(32px,5cqw,64px);height:clamp(32px,5cqw,64px)}
+
+/* LOCAL REVIEW: identical outer dimensions, four deliberate settings rows. */
+.settings-panel,.pause-panel{aspect-ratio:670/760}
+.settings-panel .panel-title,.pause-panel .panel-title{top:8%;height:14%}
+.settings-sections{position:absolute;left:11%;top:28%;width:78%;height:48%;display:grid;grid-template-rows:7fr 7fr 9fr 7fr;row-gap:12.5%;align-items:stretch}
+.settings-sections>.volume-row,.settings-sections>.offset-row,.settings-sections>.motion-row{position:static;inset:auto;width:100%;height:100%;margin:0}
+.settings-sections>.volume-row{display:flex;align-items:center}
+.settings-sections>.offset-row{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-content:space-between;gap:0}
+.settings-sections>.motion-row{display:flex;align-items:center}
+.settings-panel #settingsBack{top:82%;height:11%;bottom:auto}
+.pause-panel #resume{top:26%}.pause-panel #retry{top:43%}.pause-panel #pauseHome{top:60%}.pause-panel #settingsToggle{top:77%}
+
+.demo-label{top:calc(4.4% + env(safe-area-inset-top,0px));height:clamp(32px,5cqw,64px);width:auto;max-width:65%;object-fit:contain}
+/* LOCAL REVIEW refinement: balance top and bottom breathing room. */
+.settings-panel .panel-title,.pause-panel .panel-title{top:8%;height:14%}
+.settings-sections{top:27%;height:45%;row-gap:12.5%}
+.settings-panel #settingsBack{top:78%;height:11%}
+.pause-panel #resume{top:25%}.pause-panel #retry{top:41%}.pause-panel #pauseHome{top:57%}.pause-panel #settingsToggle{top:73%}
+.pause-panel #resume,.pause-panel #retry,.pause-panel #pauseHome,.pause-panel #settingsToggle{height:15%}
+/* LOCAL REVIEW: a little more breathing room between pause actions. */
+.pause-panel #resume{top:25%}.pause-panel #retry{top:41.75%}.pause-panel #pauseHome{top:58.5%}.pause-panel #settingsToggle{top:75.25%}
