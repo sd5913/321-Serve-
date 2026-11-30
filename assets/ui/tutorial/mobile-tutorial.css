@@ -47,3 +47,12 @@
 .tutorial-pause-panel button{height:15%}
 .tutorial-pause-resume{top:25%}.tutorial-pause-restart{top:41.75%}.tutorial-pause-home{top:58.5%}.tutorial-pause-settings{top:75.25%}
 .level-screen:has(#uiSettingsPanel:not([hidden])) .ui-layer{z-index:9}
+
+/* One real rendered height and bottom baseline for all page navigation bars. */
+.game,.level-screen{--tutorial-footer-height:clamp(25px,3.2cqw,43px);--tutorial-footer-bottom:4.4%}
+.tutorial-back,.tutorial-skip,#tutorialContinue,.fish-tutorial-next{height:var(--tutorial-footer-height);bottom:var(--tutorial-footer-bottom);min-height:0;display:block;line-height:0;align-content:normal;padding:0}
+.tutorial-back{width:calc(var(--tutorial-footer-height)*290/90);left:4%;aspect-ratio:290/90}
+.tutorial-skip{width:calc(var(--tutorial-footer-height)*600/90);right:4%;left:auto;aspect-ratio:600/90}
+#tutorialContinue,.fish-tutorial-next{width:calc(var(--tutorial-footer-height)*480/90);aspect-ratio:480/90}
+#tutorialContinue[data-footer-action="watch-demo"],.fish-tutorial-next[data-footer-action="watch-demo"]{width:calc(var(--tutorial-footer-height)*700/90);aspect-ratio:700/90}
+.tutorial-back img,.tutorial-skip img,#tutorialContinue img,.fish-tutorial-next img{display:block;width:100%;height:100%;object-fit:fill;max-width:none}

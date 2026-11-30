@@ -15,6 +15,7 @@ function panel(next){
  el('skipTutorial').hidden=next==='count-in'||next==='complete';el('tutorialBack').hidden=next==='count-in';
 }
 function action(name,label,handler){
+ button.dataset.footerAction=name==='watch-demo-button'?'watch-demo':'continue';
  button.querySelector('img').src='assets/ui/elements/tutorial/controls/'+(name==='watch-demo-button'?'watch-demo':'continue')+'.svg';button.querySelector('img').alt=label;
  button.setAttribute('aria-label',label);button.onclick=handler;button.disabled=false;button.hidden=false;button.focus();
 }
