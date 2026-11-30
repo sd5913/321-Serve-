@@ -17,6 +17,7 @@ const staticForMix=scheduleStatic;
 scheduleStatic=function(...args){const parent=master;master=mixedBus('sfx');try{return staticForMix(...args);}finally{master=parent;}};
 const inputWithOriginalTiming=input;
 input=function(direction){if(!userSettings.offset)return inputWithOriginalTiming(direction);const clock=nowInRun;nowInRun=()=>clock()-userSettings.offset/1000;try{return inputWithOriginalTiming(direction);}finally{nowInRun=clock;}};
+let receiptExtras=0;const receiptInput=input;input=function(direction){const active=run&&start.hidden&&!held,before=new Set(active?run.responses.filter(n=>n.hitAt!==undefined):[]);const result=receiptInput(direction);if(active&&run&&!run.responses.some(n=>n.hitAt!==undefined&&!before.has(n)))receiptExtras++;return result;};
 function applyUserSettings(values){if(!values)return;userSettings={...userSettings,...values};if(musicBus)musicBus.gain.value=userSettings.music/100;if(sfxBus)sfxBus.gain.value=userSettings.sfx/100;window.FishTutorial?.volume(userSettings.music/100);}
 window.LevelUIAdapter={
 settings:applyUserSettings,
@@ -24,11 +25,11 @@ ready:()=>!start.disabled,
 error:()=>status.textContent.startsWith('Could not load')?status.textContent:null,
 stop:()=>{held=false;stop();run=undefined;},
 prepare:async()=>{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;audio??=new Audio();await audio.resume();if(audio.state!=='running')throw Error('Audio not running');},
-start:async()=>{held=false;await play();},
+start:async()=>{receiptExtras=0;held=false;await play();},
 input:direction=>{if(!held)input(direction);},
 pause:async()=>{held=true;pausedAt=performance.now();cancelAnimationFrame(frame);if(audio?.state==='running')await audio.suspend();},
 resume:async()=>{if(audio&&audioOrigin!==undefined){await audio.resume();if(audio.state!=='running')throw Error('Audio not running');}clockOrigin+=performance.now()-pausedAt;held=false;loop();},
 mute:value=>{muted=value;if(master)master.gain.value=value?0:.55;window.FishTutorial?.mute(value);},
-snapshot:()=>{const responses=run?.responses||[],done=responses.filter(n=>n.result),last=done.at(-1);let combo=0;for(const n of done){if(['perfect','good'].includes(n.result))combo++;else combo=0;}return{score:run?.score||0,hits:run?.score||0,total:responses.length,combo,results:done.map(n=>['perfect','good'].includes(n.result)?'hit':'miss'),progress:run?nowInRun()/run.end:0,finished:!!run&&!start.hidden,event:last?{id:last.at+':'+last.result,label:['perfect','good'].includes(last.result)?'on-beat':last.result==='wrong'?'off-beat':'too-late'}:null};}
+snapshot:()=>{const responses=run?.responses||[],done=responses.filter(n=>n.result),last=done.at(-1);let combo=0;for(const n of done){if(['perfect','good'].includes(n.result))combo++;else combo=0;}return{score:run?.score||0,hits:run?.score||0,total:responses.length,combo,results:done.map(n=>['perfect','good'].includes(n.result)?'hit':'miss'),judgmentLabels:done.map(n=>['perfect','good'].includes(n.result)?'on-beat':n.result==='wrong'?'off-beat':'too-late'),offBeat:receiptExtras,progress:run?nowInRun()/run.end:0,finished:!!run&&!start.hidden,event:last?{id:last.at+':'+last.result,label:['perfect','good'].includes(last.result)?'on-beat':last.result==='wrong'?'off-beat':'too-late'}:null};}
 };
 })();

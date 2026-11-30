@@ -9,5 +9,19 @@
   "shadow": "Original diagonal extrusion reduced approximately 20%",
   "outline": "Refined to visually match paper border; approved local preview",
   "titleOutlineMultiplier": 1.5,
-  "format": "Transparent PNG; source resolution retained; embedded identical bytes in live SVG"
+  "format": "Transparent PNG; source resolution retained; embedded identical bytes in live SVG",
+  "number1": {
+    "outlineStroke": 19,
+    "extrusionOffsets": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12
+    ],
+    "renderedBorder": "9.5 * 230/267 = 8.18 world units, matched to number 2: 12 * 230/338 = 8.17",
+    "format": "Clean transparent SVG with matching high-resolution PNG; same SVG embedded in sheet-1.svg and live selector"
+  }
 }

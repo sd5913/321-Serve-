@@ -60,7 +60,7 @@
           event: null,
         };
       }
-      return g.getSnapshot();
+      const s=g.getSnapshot();return{...s,judgmentLabels:s.results.map(x=>x==='hit'?'on-beat':'too-late'),offBeat:g.state.stats.strays};
     },
   };
 })();

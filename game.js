@@ -90,6 +90,7 @@ function actionSound(kind,slot,action) {
   return action==='a'?'pinch':'slap';
 }
 function beginRound(mode, index = -1) {
+  window.ReceiptResults?.reset();
   let excerpt;
   lessonMode = mode;
   lessonIndex = index;
@@ -171,7 +172,8 @@ function finish(){
  $('accuracy').src=ui+'result/percentages/'+String(acc).padStart(3,'0')+'.svg';
  $('accuracy').alt=acc+'%';$('accuracy').setAttribute('aria-label',acc+' percent accuracy');
  $('resultStats').textContent='PERFECT '+perfect+' / GOOD '+good+' / MISS '+misses+'\nBEST COMBO '+best+' / SCORE '+score.toLocaleString();
- $('resultRetry').focus();$('status').textContent='Order complete.';
+ window.ReceiptResults?.show($('results'),{level:1,accuracy:acc,labels:notes.map(n=>window.ReceiptResults.label(n)||(['perfect','good'].includes(n.result)?'on-beat':n.result==='miss'?'too-late':'off-beat')).concat(window.ReceiptResults.extras())});
+ $('resultRetry').focus({preventScroll:true});$('status').textContent='Order complete.';
 }
 function demonstrate(t) {
   for (const n of notes) {
@@ -257,6 +259,7 @@ function feedbackLabel(kind, t, note, context) {
 function feedback(kind, t, n, delta, context) {
   const success = kind === 'perfect' || kind === 'good';
   fx = { kind, t, n, delta, label:feedbackLabel(kind,t,n,context) };
+  if(lessonMode==='level')window.ReceiptResults?.record(fx.label,n);
 
   if (success) {
 
