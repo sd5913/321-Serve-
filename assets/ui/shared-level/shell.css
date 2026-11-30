@@ -73,3 +73,6 @@ body[data-standalone="true"]{color-scheme:light}.ui-layer button,.shared-footer 
 
 #uiSettingsPanel .ui-settings-back{min-height:0;padding:0;border:0;display:block;line-height:0;box-shadow:none;background:transparent}
 #uiSettingsPanel .ui-settings-back img{display:block;width:100%;height:100%;object-fit:contain}
+
+/* Image artwork supplies the complete pause button; suppress native button fills. */
+.ui-layer .ui-settings-link,.ui-layer .ui-settings-link:hover:not(:disabled),.ui-layer .ui-settings-link:active{background:transparent;border:0;border-radius:0;box-shadow:none}
