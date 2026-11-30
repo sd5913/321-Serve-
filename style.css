@@ -400,3 +400,6 @@ svg.studio-waveform {
 
 .settings-panel,.pause-panel{background-image:url('assets/ui/elements/modals/panel-tall.svg')}
 .settings-panel #settingsBack{top:84%;height:9%;bottom:auto}
+
+/* Mirrored Pause/Settings control insets, including safe-area padding. */
+#startSettings,.unified-settings-icon{right:calc(2.3% + env(safe-area-inset-right,0px));bottom:calc(4.4% + env(safe-area-inset-bottom,0px));width:clamp(32px,5cqw,64px);height:clamp(32px,5cqw,64px)}

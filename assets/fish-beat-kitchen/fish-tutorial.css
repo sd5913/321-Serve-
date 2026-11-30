@@ -10,3 +10,5 @@
 .fish-tutorial-feedback{position:absolute;left:38%;top:20%;width:24%;height:16%;object-fit:contain}
 .fish-tutorial-paused{position:absolute;inset:0;z-index:2;background:#00133aaa;display:grid;place-items:center;pointer-events:auto}
 #levelScreen[data-level="2"]{touch-action:none}
+
+.fish-tutorial>.tutorial-theme-bg{display:none}.fish-tutorial[data-phase="intro"]>.tutorial-theme-bg,.fish-tutorial[data-phase="explain"]>.tutorial-theme-bg,.fish-tutorial[data-phase="turn"]>.tutorial-theme-bg,.fish-tutorial[data-phase="complete"]>.tutorial-theme-bg{display:block}.fish-tutorial>.mobile-lesson-panel{z-index:1}

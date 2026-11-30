@@ -1,0 +1,37 @@
+{
+  "canvas": [
+    1950,
+    900
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "base": "#87DCB0",
+      "light": "#A9E8C6",
+      "dark": "#71CEA0",
+      "corner": "#BDEED4"
+    },
+    {
+      "level": 2,
+      "base": "#357CFF",
+      "light": "#72A5FF",
+      "dark": "#2C6CE0",
+      "corner": "#98BFFF"
+    },
+    {
+      "level": 3,
+      "base": "#FF786E",
+      "light": "#FFA49D",
+      "dark": "#E56860",
+      "corner": "#FFBFB9"
+    },
+    {
+      "level": 4,
+      "base": "#FDE880",
+      "light": "#FEEFA6",
+      "dark": "#E6D16D",
+      "corner": "#FFF4C1"
+    }
+  ],
+  "reference": "Level 1 rice-rice-baby color blocks; all path geometries and motion timings are identical"
+}
