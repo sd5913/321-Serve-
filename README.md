@@ -39,6 +39,8 @@
 
 ## Level 3 — Sashimi Shimmy / 第三关：寿司制作
 
+**▶ PLAY (level3): https://sd5913.github.io/321-Serve-/assets/level3/play.html**
+
 Play: https://sd5913.github.io/321-Serve-/assets/sushi-making/index.html  
 Alternate entry: https://sd5913.github.io/321-Serve-/assets/level3/index.html
 
