@@ -7,7 +7,7 @@ stage.append(layer);const $=id=>document.getElementById(id);
 let active=false,phase='intro',lesson=0,done,raf=0,version=0,origin=0,turnOrigin=0,paused=false,feedbackUntil=0,extra=0,lessonNotes=[];
 let tutorialSettingsOpen=false;
 const musicLevel=.22,musicFade=.48;
-let tutorialMusic,musicOutput,musicSession=0;
+let tutorialMusic,musicOutput,musicSession=0,tutorialMusicVolume=1;
 const now=()=>audio?audio.currentTime-origin:(performance.now()-origin)/1000;
 function startTutorialMusic(buffer, session, excerpt=null, at=audio.currentTime+.025){
  if(!buffer||!active||session!==musicSession||(!excerpt&&tutorialMusic)||audio.state!=='running')return;
@@ -17,7 +17,7 @@ function startTutorialMusic(buffer, session, excerpt=null, at=audio.currentTime+
  source.buffer=buffer;source.loop=true;
  source.loopStart=offset;source.loopEnd=offset+duration;
  source.connect(envelope).connect(musicOutput);
- musicOutput.gain.value=muted?0:musicLevel;
+ musicOutput.gain.value=muted?0:musicLevel*tutorialMusicVolume;
  envelope.gain.setValueAtTime(0,at);envelope.gain.linearRampToValueAtTime(1,at+musicFade);
  let wrap=at+duration;
  function scheduleFades(){
@@ -106,7 +106,7 @@ function tick(){
 function turn(){panel('turn');$('fishLessonTurn').hidden=false;turnOrigin=performance.now();const current=version;function frame(){if(!active||current!==version)return;if(!document.hidden&&performance.now()-turnOrigin>=1400){begin('practice');return;}if(document.hidden)turnOrigin=performance.now();raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);}
 function inputGesture(direction){
  if(!active||phase!=='practice'||paused)return;
- const t=now();const n=lessonNotes.find(n=>!n.result&&Math.abs(t-n.at)<=FishRhythm.goodWindow);
+ const t=now()-(window.ServeSettings?.get().offset||0)/1000;const n=lessonNotes.find(n=>!n.result&&Math.abs(t-n.at)<=FishRhythm.goodWindow);
  if(!n){extra++;attemptAt=t;feedback('off-beat');return;}
  n.hitAt=t;if(n.direction!==direction){n.result='wrong';attemptAt=t;feedback('off-beat');}else{n.result=Math.abs(t-n.at)<=FishRhythm.perfectWindow?'perfect':'good';feedback('on-beat');}renderDots();
 }
@@ -119,7 +119,7 @@ $('fishLessonBack').onclick=()=>{cancel();active=false;location.assign(new URL('
 // Tutorial input is isolated from the native formal run. Formal gestures reuse its input().
 
 function closeTutorialSettings(){tutorialSettingsOpen=false;$('uiSettingsPanel').hidden=true;$('fishLessonPaused').hidden=false;$('fishLessonSettings').focus();}
-$('fishLessonSettings').onclick=()=>{tutorialSettingsOpen=true;$('fishLessonPaused').hidden=true;$('uiSettingsPanel').hidden=false;$('uiMuteSettings').focus();};
+$('fishLessonSettings').onclick=()=>{tutorialSettingsOpen=true;$('fishLessonPaused').hidden=true;$('uiSettingsPanel').hidden=false;$('musicVolume').focus();};
 function connectTutorialSettings(){const back=$('uiSettingsBack');if(!back)return false;const original=back.onclick;back.onclick=()=>{if(tutorialSettingsOpen)closeTutorialSettings();else if(original)original();};return true;}
 if(!connectTutorialSettings()){const observer=new MutationObserver(()=>{if(connectTutorialSettings())observer.disconnect();});observer.observe(document.documentElement,{childList:true,subtree:true});}
 
@@ -129,5 +129,5 @@ MobileGestures.bind(stage,{active:()=>active?phase==='practice'&&!paused:stage.d
 window.addEventListener('keydown',event=>{if(!active)return;if(tutorialSettingsOpen){event.preventDefault();event.stopImmediatePropagation();if(event.code==='Escape')closeTutorialSettings();return;}if(event.code==='Escape'){event.preventDefault();event.stopImmediatePropagation();paused?resume():pause();return;}const direction=FishRhythm.keys[event.code];if(direction){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)inputGesture(direction);}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 window.addEventListener('pagehide',()=>{stopTutorialMusic();cancel();active=false;});
-window.FishTutorial={present,mute:value=>{if(musicOutput)musicOutput.gain.value=value?0:musicLevel;},get active(){return active;},get phase(){return phase;},get lesson(){return lesson;},get notes(){return lessonNotes;},get elapsed(){return now();}};
+window.FishTutorial={present,volume:value=>{tutorialMusicVolume=value;if(musicOutput)musicOutput.gain.value=muted?0:musicLevel*value;},mute:value=>{if(musicOutput)musicOutput.gain.value=value?0:musicLevel*tutorialMusicVolume;},get active(){return active;},get phase(){return phase;},get lesson(){return lesson;},get notes(){return lessonNotes;},get elapsed(){return now();}};
 })();

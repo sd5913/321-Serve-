@@ -29,11 +29,15 @@ flyFish=function(el,...args){
 };
 sxOf=function(f){if(!f.el)return 632;const r=f.el.getBoundingClientRect(),gr=gameEl.getBoundingClientRect();return(r.left-gr.left+r.width/2)/(worldHeight()/540);};
 let held=false,pausedAt=0,animations=[],timerRecords=[],soundMuted=false;
-const outputGains=new Map(),nativeConnect=AudioNode.prototype.connect;
-AudioNode.prototype.connect=function(target,...args){
- if(target===this.context.destination&&this instanceof GainNode){outputGains.set(this,this.gain.value);if(soundMuted)this.gain.value=0;}
- return nativeConnect.call(this,target,...args);
-};
+let userSettings={music:100,sfx:100,offset:0,motion:false},musicBus,sfxBus,mixContext;
+const nativeConnect=AudioNode.prototype.connect;
+function outputBus(context,kind){if(mixContext!==context){mixContext=context;musicBus=context.createGain();sfxBus=context.createGain();nativeConnect.call(musicBus,context.destination);nativeConnect.call(sfxBus,context.destination);}musicBus.gain.value=soundMuted?0:userSettings.music/100;sfxBus.gain.value=soundMuted?0:userSettings.sfx/100;return kind==='music'?musicBus:sfxBus;}
+AudioNode.prototype.connect=function(target,...args){if(target===this.context.destination&&this instanceof GainNode)return nativeConnect.call(this,outputBus(this.context,Math.abs(this.gain.value-.85)<.001?'music':'sfx'),...args);return nativeConnect.call(this,target,...args);};
+const originalMediaPlay=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(...args){if(this.src===new URL(FINAL_BGM,document.baseURI).href){this.volume=.85*userSettings.music/100;this.muted=soundMuted;}return originalMediaPlay.apply(this,args);};
+function applyUserSettings(values){if(!values)return;userSettings={...userSettings,...values};if(musicBus)musicBus.gain.value=soundMuted?0:userSettings.music/100;if(sfxBus)sfxBus.gain.value=soundMuted?0:userSettings.sfx/100;if(bgmEl){bgmEl.volume=.85*userSettings.music/100;bgmEl.muted=soundMuted;}}
+const originalJudgeWithTiming=judge;
+judge=function(...args){if(!userSettings.offset)return originalJudgeWithTiming(...args);const fish=[...fishList];fish.forEach(f=>f.hitTime+=userSettings.offset);try{return originalJudgeWithTiming(...args);}finally{fish.forEach(f=>f.hitTime-=userSettings.offset);}};
 const nativeFeedback=feedback;feedback=function(text,color){nativeFeedback(text,color);if(/PERFECT|GOOD/.test(text))host.LevelUI.feedback('on-beat');else if(/MISS/.test(text))host.LevelUI.feedback('too-late');else if(/Wrong|WRONG|Empty/.test(text))host.LevelUI.feedback('off-beat');};
 // Preserve normal scheduling; retain remaining UI transition time when the new pause dialog is open.
 const nativeLater=later;later=function(fn,ms){const rec={fn,ms,at:performance.now(),id:null};const fire=()=>{timerRecords=timerRecords.filter(x=>x!==rec);fn();};rec.fire=fire;rec.id=nativeLater(fire,ms);timerRecords.push(rec);return rec.id;};
@@ -44,6 +48,7 @@ window.addEventListener('keydown',handleKey,true);document.addEventListener('key
 document.addEventListener('click',e=>{if(held&&(!direct||e.target.closest('#nativeLayer'))){e.preventDefault();e.stopImmediatePropagation();}},true);
 document.addEventListener('click',e=>{if(!held&&running&&(!direct||e.target.closest('#nativeLayer'))&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
 window.LevelUIAdapter={
+settings:applyUserSettings,
 ready:()=>artReady,
 error:()=>window.LevelUIAssetError||null,
 stop:()=>{held=false;sessionId++;clearPendingTimers();timerRecords=[];running=false;if(raf)cancelAnimationFrame(raf);stopBgm();},
@@ -52,7 +57,7 @@ start:async()=>{timerRecords=[];held=false;startGame();},
 input:direction=>{if(!held)judge(direction==='left'?'L':'R');},
 pause:async()=>{held=true;pausedAt=performance.now();running=false;if(raf)cancelAnimationFrame(raf);animations=document.getAnimations().filter(a=>a.playState==='running');animations.forEach(a=>a.pause());for(const r of timerRecords){clearTimeout(r.id);r.ms=Math.max(0,r.ms-(pausedAt-r.at));}if(audioCtx?.state==='running')await audioCtx.suspend();bgmEl?.pause();},
 resume:async()=>{if(audioCtx){await audioCtx.resume();if(audioCtx.state!=='running')throw Error('Audio not running');}if(bgmEl)await bgmEl.play();const dt=performance.now()-pausedAt;for(const f of fishList){f.hitTime+=dt;f.spawnTime+=dt;}plateStart+=dt;bgmStartPerf+=dt;for(const r of timerRecords){r.at=performance.now();r.id=nativeLater(r.fire,r.ms);}animations.forEach(a=>{if(a.playState==='paused')a.play();});held=false;running=true;startLoop();},
-mute:value=>{soundMuted=value;for(const [gain,volume]of outputGains)gain.gain.value=value?0:volume;if(bgmEl)bgmEl.muted=value;},
+mute:value=>{soundMuted=value;applyUserSettings(userSettings);},
 snapshot:()=>{const done=fishList.filter(f=>f.state==='hit'||f.state==='miss');const last=fishList.at(-1);return{score,hits:fishList.filter(f=>f.state==='hit').length,total:fishList.length,combo,results:done.map(f=>f.state==='hit'?'hit':'miss'),progress:last?Math.max(0,(performance.now()-plateStart)/Math.max(1,last.hitTime-plateStart)):0,finished:!$('#clearScreen').classList.contains('hidden')};}
 };
 })();

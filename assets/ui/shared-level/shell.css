@@ -51,3 +51,25 @@ body[data-standalone="true"]{color-scheme:light}.ui-layer button,.shared-footer 
 
 /* Countdown reuses the same chapter color blocks as the lesson pages. */
 .ui-count-in{isolation:isolate}.ui-count-in>.tutorial-theme-bg{z-index:0}.ui-count-in>.ui-count-art,.ui-count-in>.ui-entry-message,.ui-count-in>.ui-back{z-index:1}
+/* The same full four-section settings panel used by the home screen. */
+#uiSettingsPanel .settings-sections{position:absolute;left:11%;top:27%;width:78%;height:45%;display:grid;grid-template-rows:7fr 7fr 9fr 7fr;row-gap:12.5%;align-items:stretch}
+#uiSettingsPanel .volume-row{display:flex;align-items:center;gap:5%;width:100%;height:100%;margin:0}
+#uiSettingsPanel .setting-label-slot{display:block;flex:0 0 31%;min-width:0;height:2.5cqw}
+#uiSettingsPanel .setting-label-slot img{display:block;width:auto;height:100%;max-width:none;object-fit:contain}
+#uiSettingsPanel input[type=range]{appearance:none;-webkit-appearance:none;border:clamp(2px,.4cqw,6px) solid var(--ink);height:clamp(10px,1.8cqw,28px);border-radius:999px;background:linear-gradient(to right,#ff5537 var(--fill,100%),var(--cream) var(--fill,100%));padding:0;margin:0;cursor:pointer;min-width:0}
+#uiSettingsPanel .volume-row input{flex:1;width:64%}
+#uiSettingsPanel input[type=range]::-webkit-slider-thumb{appearance:none;width:clamp(18px,3.4cqw,48px);height:clamp(18px,3.4cqw,48px);border:clamp(2px,.4cqw,6px) solid var(--ink);border-radius:50%;background:var(--cream)}
+#uiSettingsPanel .offset-row{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-content:space-between;gap:0;margin:0}
+#uiSettingsPanel .offset-row input{grid-column:1/-1;width:100%;height:1.1cqw;min-height:8px}
+#uiSettingsPanel .offset-row input::-webkit-slider-thumb{width:2cqw;height:2cqw;min-width:14px;min-height:14px;border-width:3px}
+#uiSettingsPanel .setting-label,#uiSettingsPanel .settings-type-art{width:auto;height:2.125cqw;max-width:none;object-fit:contain;display:block}
+#uiSettingsPanel .settings-type-art g{stroke:var(--cream);stroke-width:7.5;paint-order:fill stroke;stroke-linejoin:round}
+#uiSettingsPanel .motion-row{display:flex;align-items:center;gap:1cqw;margin:0}
+#uiSettingsPanel .motion-row input{accent-color:var(--ink);width:1.5cqw;height:1.5cqw;margin:0}
+#uiSettingsPanel .ui-settings-back{top:78%;height:11%;bottom:auto}
+#uiSettingsPanel .ui-settings-back img{height:100%;object-fit:contain}
+.level-screen[data-reduced-motion=true] .tutorial-theme-bg i,.level-screen[data-reduced-motion=true] .ui-count-art,.level-screen[data-reduced-motion=true] .ui-judgment{animation:none!important}
+.level-screen[data-reduced-motion=true] .native-world .spark,.level-screen[data-reduced-motion=true] .native-world .ring{display:none!important}
+
+#uiSettingsPanel .ui-settings-back{min-height:0;padding:0;border:0;display:block;line-height:0;box-shadow:none;background:transparent}
+#uiSettingsPanel .ui-settings-back img{display:block;width:100%;height:100%;object-fit:contain}
