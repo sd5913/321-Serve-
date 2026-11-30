@@ -262,3 +262,7 @@
               opacity:0;transition:opacity .2s;pointer-events:none;}
   #promptHint.show{opacity:1;}
 
+  /* clarity: crisp rendering, no change to art, layout, motion or colors */
+  .fish{will-change:auto;}
+  #game img{image-rendering:-webkit-optimize-contrast;image-rendering:auto;}
+  #wrap{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
