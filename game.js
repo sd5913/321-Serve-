@@ -90,8 +90,7 @@ function actionSound(kind,slot,action) {
   return action==='a'?'pinch':'slap';
 }
 function beginRound(mode, index = -1) {
-  const continuing=mode!=='level' && lessonMode!=='level' && lessonIndex===index;
-  const musicOffset=continuing ? (soundtrack.musicOffset ?? 0)+time() : 0;
+  let excerpt;
   lessonMode = mode;
   lessonIndex = index;
   if (mode === 'level') {
@@ -99,19 +98,29 @@ function beginRound(mode, index = -1) {
     chart.splice(0, chart.length, ...levelChart);
     END = levelEnd;
   } else {
-    const kind = lessons[index].kind, phrase = phrases[kind];
-    const group = {...phrase, beat:2, kind, count:kind==='triple'?3:1,
-      length:phrase.length+1};
+    const kind = lessons[index].kind;
+    const groupIndex = levelServings.findIndex(entry => entry.kind === kind);
+    const formalGroup = levelServings[groupIndex];
+    const offsetBeats = Math.max(0, formalGroup.beat - 2);
+    const group = {...formalGroup, beat:formalGroup.beat-offsetBeats, length:phrases[kind].length+1};
+    const cueId = 'e' + groupIndex;
+    const events = [];
+    if(!studio.isClipDeleted(cueId)) {
+      events.push({kind:group.cueKind, t:(studio.eventTime(cueId)-offsetBeats)*BEAT});
+    }
     servings.splice(0, servings.length, group);
-    chart.splice(0, chart.length, ...phrase.keys.map((_, slot) => ({
-      beat:group.beat+phrase.keys[slot], group, slot,
-      action:slot===phrase.keys.length-1?'d':'a'
-    })));
+    chart.length = 0;
+    levelChart.forEach((note,i)=>{
+      if(note.group!==formalGroup)return;
+      const beat=note.beat-offsetBeats;
+      chart.push({...note,group,beat});
+      if(!studio.isClipDeleted('hit'+i))events.push({kind:actionSound(kind,note.slot,note.action),t:beat*BEAT});
+    });
     END = (group.beat+group.length)*BEAT+.3;
+    excerpt = { offset:offsetBeats*BEAT, end:END, events };
   }
   pausedAt = 0;
-  soundtrack.reset(servings, chart, mode === 'level');
-  soundtrack.musicOffset=musicOffset;
+  soundtrack.reset(servings, chart, mode === 'level', excerpt);
   notes = chart.map((event, i) => ({...event, t:event.beat*BEAT, i, result:null}));
   combo = best = score = perfect = good = misses = strays = 0;
   particles = []; fx = null; gesture = null;
@@ -174,13 +183,6 @@ function demonstrate(t) {
       group.exit = {t:n.t, action:n.action, inputAt:n.t};
     }
     gesture = {action:n.action, t:n.t, note:n};
-    if (n.action === 'd') {
-      const kind=actionSound(group.kind,n.slot,'d');
-      for (let i=0;i<1;i++) soundtrack.add(n.t+studio.hitOffset(kind,0)+i*.045,kind,1+i*.05);
-    } else {
-      const kind=actionSound(group.kind,n.slot,'a');
-      soundtrack.add(n.t+studio.hitOffset(kind,0),kind);
-    }
     n.result = 'demo';
   }
 }
@@ -216,7 +218,7 @@ function hit(action = 'a') {
     current.exit = {t: t + (action === 'a' ? .25 : 0), action, inputAt: t};
   }
   gesture.note = n;
-  if (n && (lessonMode !== 'level' || action !== n.action || !studio.isClipDeleted('hit' + n.i))) {
+  if (n && lessonMode === 'level' && (action !== n.action || !studio.isClipDeleted('hit' + n.i))) {
     if (action === 'a') {
       const kind=actionSound(current.kind,n.slot,'a');
       soundtrack.playInput(kind);

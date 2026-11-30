@@ -51,10 +51,11 @@ async function aimAtNote(page, index) {
   await page.evaluate(i => { clockOrigin = audio.currentTime - notes[i].t + .06; }, index);
   await page.waitForFunction(i => time() >= notes[i].t - .025, index, { polling:5 });
 }
-async function touch(page, session, action) {
+async function touch(page, session, action, noteIndex) {
   const box = await page.locator('#canvas').boundingBox();
   const x = box.x + box.width * .5, y = box.y + box.height * .4;
   await session.send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[{ x, y }] });
+  if (noteIndex !== undefined) await aimAtNote(page, noteIndex);
   if (action === 'd') await session.send('Input.dispatchTouchEvent', { type:'touchMove', touchPoints:[{ x, y:y + 60 }] });
   await session.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] });
 }
@@ -123,9 +124,11 @@ async function assertReset(page) {
     const actions = await page.evaluate(() => notes.map(n => n.action));
     assert.equal(await page.locator('#beatHud').getAttribute('data-count'), String(actions.length));
     for (let i = 0; i < actions.length; i++) {
-      await aimAtNote(page, i);
-      if (lesson === lessonCount - 1) await touch(page, session, actions[i]);
-      else await page.keyboard.press(actions[i] === 'a' ? 'KeyA' : 'KeyD');
+      if (lesson === lessonCount - 1) await touch(page, session, actions[i], i);
+      else {
+        await aimAtNote(page, i);
+        await page.keyboard.press(actions[i] === 'a' ? 'KeyA' : 'KeyD');
+      }
       assert(await page.evaluate(i => ['perfect','good'].includes(notes[i].result), i), 'real practice input: lesson ' + lesson + ', note ' + i);
     }
     await endRound(page);
@@ -193,7 +196,7 @@ async function assertReset(page) {
   const formalNotes = await page.evaluate(() => notes.slice(0, 3).map(n => ({ action:n.action, t:n.t })));
   await aimAtNote(page, 0); await page.keyboard.press(formalNotes[0].action === 'a' ? 'KeyA' : 'KeyD');
   assert(await page.evaluate(() => ['perfect','good'].includes(notes[0].result) && score > 0), 'real formal keyboard input');
-  await aimAtNote(page, 1); await touch(page, session, formalNotes[1].action);
+  await touch(page, session, formalNotes[1].action, 1);
   assert(await page.evaluate(() => ['perfect','good'].includes(notes[1].result)), 'real formal phone gesture');
   await page.evaluate(() => { clockOrigin = audio.currentTime - notes[2].t - goodWindow - .03; });
   await page.waitForFunction(() => notes[2].result === 'miss');
