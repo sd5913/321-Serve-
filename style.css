@@ -384,3 +384,19 @@ svg.studio-waveform {
 
 .setting-label-slot{display:block;flex:0 0 31%;height:2.5cqw}.setting-label-slot img{display:block;width:auto;height:100%;max-width:none;object-fit:contain}
 .setting-label-slot{min-width:0}.offset-row .setting-label{max-width:none}.settings-panel #settingsBack{top:84%}
+
+/* More room for all controls; secondary labels are 85% size and 75% stem weight. */
+.settings-panel{aspect-ratio:670/760}
+.settings-panel .volume-row:nth-of-type(1){top:28%}.settings-panel .volume-row:nth-of-type(2){top:46%}
+.settings-panel .offset-row{top:64%;gap:1.1cqw}.settings-panel .motion-row{top:78%}
+.settings-panel .setting-label,.settings-panel .offset-row .settings-type-art{height:2.125cqw}
+.settings-panel .offset-row .settings-type-art g{stroke:var(--cream);stroke-width:7.5;paint-order:fill stroke;stroke-linejoin:round}
+.settings-panel #settingsBack{top:87%;height:9%}
+.pause-panel{aspect-ratio:670/800}
+.pause-panel .panel-title{top:7%;height:14%}
+.pause-panel #resume,.pause-panel #retry,.pause-panel #pauseHome,.pause-panel #settingsToggle{left:13%;width:74%;height:15.5%}
+.pause-panel #resume{top:25%}.pause-panel #retry{top:43%}.pause-panel #pauseHome{top:61%}.pause-panel #settingsToggle{top:79%}
+.pause-panel #resume img,.pause-panel #retry img,.pause-panel #pauseHome img,.pause-panel #settingsToggle img{width:100%;height:100%;object-fit:contain}
+
+.settings-panel,.pause-panel{background-image:url('assets/ui/elements/modals/panel-tall.svg')}
+.settings-panel #settingsBack{top:84%;height:9%;bottom:auto}

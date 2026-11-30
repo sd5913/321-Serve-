@@ -29,3 +29,12 @@ body[data-standalone="true"]{color-scheme:light}.ui-layer button,.shared-footer 
 .ui-panel:not(.ui-quit) .ui-resume{top:29%}.ui-panel:not(.ui-quit) .ui-restart{top:47%}.ui-panel:not(.ui-quit) .ui-home{top:65%}
 .ui-settings-link{left:25%;top:84%;width:50%;height:8%;padding:0;text-decoration:none}.ui-settings-link img{width:100%;height:100%;object-fit:contain}
 .ui-setting-body .settings-type-art{height:2.5cqw;width:auto;max-width:100%;display:block}.ui-setting-body button{display:inline-flex;align-items:center;justify-content:center}
+
+#uiPaused .ui-panel{aspect-ratio:670/800}
+#uiPaused .ui-panel-title{top:7%;height:14%}
+#uiPaused .ui-resume,#uiPaused .ui-restart,#uiPaused .ui-home,#uiPaused .ui-settings-link{left:13%;width:74%;height:15.5%}
+#uiPaused .ui-resume{top:25%}#uiPaused .ui-restart{top:43%}#uiPaused .ui-home{top:61%}#uiPaused .ui-settings-link{top:79%}
+#uiPaused .image-button img,#uiPaused .ui-settings-link img{width:100%;height:100%;object-fit:contain}
+#uiSettingsPanel .ui-panel{aspect-ratio:670/760}
+
+#uiPaused .ui-panel,#uiSettingsPanel .ui-panel{background-image:url('../elements/modals/panel-tall.svg')}
