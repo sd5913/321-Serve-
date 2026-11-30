@@ -518,8 +518,8 @@ function draw(t) {
   const waiting = next && next.t - t > .45 && !charging;
   const instruction = waiting ? 'WAIT · LISTEN FOR THE CUE' : charging ? (fault ? 'RED LIGHT · WAIT FOR RICE' : 'RICE IS COMING') : next?.action === 'd' ? 'D · SWEEP DOWN' : 'A · SHAPE RICE';
   if(lessonMode==='level'&&LEVEL_UI_GUIDES.actionHint)txt(playing ? instruction : 'A · SHAPE   D · SWEEP   SWEEP SPONGES ONLY', 600, 645, 22, INK, 'center');
+  window.ServeComboUI?.set(combo,playing);
   if (playing) {
-    txt(combo + ' COMBO', 35, lessonMode === 'level' ? 645 : 585, 18);
     const phase = group ? {rice:'REGULAR RICE',bounce:'BOUNCING RICE',triple:'TRIPLE RICE',sponge:'WATCH THE SPONGE'}[group.kind] : 'NEXT PATTERN';
     const phaseText = lessonMode === 'level' ? 'RICE RICE BABY · '+phase
       : 'LESSON '+(lessonIndex+1)+'/4 · '+lessons[lessonIndex].title+' · '+(lessonMode==='demo'?'WATCH':'YOUR TURN');
