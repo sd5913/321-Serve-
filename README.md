@@ -2,7 +2,7 @@
 
 一款以厨房动作为节拍的音乐游戏。听机器出饭，跟着拍点捏饭、扫走，也别把海绵当饭团。
 
-[试玩指南](docs/guides/play.md) · [文档目录](docs/README.md) · [Figma 原始设计](https://www.figma.com/design/wDOcRmw9hqUAvnOOdLzmeV/HP?node-id=0-1&p=f)
+[试玩指南](docs/guides/play.md) · [文档目录](docs/README.md) · [每周开发记录](docs/weekly-progress.md) · [Figma 原始设计](https://www.figma.com/design/wDOcRmw9hqUAvnOOdLzmeV/HP?node-id=0-1&p=f)
 
 ## 开始试玩
 
@@ -60,7 +60,7 @@ Play: https://sd5913.github.io/321-Serve-/level04/（也可从首页选关第 4 
 
 A rhythm game built around kitchen actions. Listen to the rice machine, pinch and sweep to the beat, and watch out for sponges disguised as rice balls.
 
-[Play guide](docs/guides/play.md) · [Documentation](docs/README.md) · [Original Figma design](https://www.figma.com/design/wDOcRmw9hqUAvnOOdLzmeV/HP?node-id=0-1&p=f)
+[Play guide](docs/guides/play.md) · [Documentation](docs/README.md) · [Weekly development record](docs/weekly-progress.md) · [Original Figma design](https://www.figma.com/design/wDOcRmw9hqUAvnOOdLzmeV/HP?node-id=0-1&p=f)
 
 ### Start playing
 
@@ -91,3 +91,4 @@ Level 1 teaches four patterns. Level 2 has two lessons: left/right jumps and upw
 | Replace sounds, align timing, and save audio | [Audio studio guide](docs/guides/audio-studio.md) |
 | Find code and assets, and verify changes | [Development and iteration guide](docs/guides/development.md) |
 | Record playtests and review project history | [Playtest log](docs/playtest-log.md) · [Changelog](docs/CHANGELOG.md) |
+

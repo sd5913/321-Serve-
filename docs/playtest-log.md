@@ -1,5 +1,9 @@
 # Playtest record & next actions · 试玩记录与后续计划
 
+> **1 December 2026 update:** See the [weekly development record](weekly-progress.md) for later confirmed changes. The older tables below retain their dated review context: the latest shared HUD removes the numeric score and retains the lighter COMBO display. Alternative result layouts remain unapproved local previews. No new physical-device player session is added here.
+>
+> **2026年12月1日补记：** 后续已确认进展见[每周开发记录](weekly-progress.md)。下方保留原日期的评审背景；最新共用 HUD 已去掉数字分数，保留较轻的 COMBO。结算排版仍为未确定的本地方案，本次没有新增真机玩家试玩记录。
+
 Use this shared record for the 19 November 2026 playtest and subsequent weekly updates. Record the tested commit so observations remain tied to the version actually played.
 
 用于记录 2026 年 11 月 19 日试玩及后续每周进展。每次填写实际测试的 commit，避免将旧版本反馈当成当前版本的问题。
@@ -108,3 +112,4 @@ Append a row after each review; link screenshots, issue numbers or recordings wh
 | 19 November 2026 / 2026年11月19日 | Awaiting playtest entry / 待录入试玩记录 | Complete the session and observation tables above / 填写上方场次与观察表 | To assign / 待分配 | Pending / 待填写 |
 | 26 November 2026 / 2026年11月26日 | User screenshot/UI review; tested commit and device unconfirmed. Current repository reference: [c2b6677](https://github.com/sd5913/321-Serve-/commit/c2b66776f6a22625e4273309752df09fb8dff6e2). / 用户截图与 UI 评审，实测版本及设备未确认；当前仓库参考见链接 | Logged UI clutter and feedback-alignment concerns above. EARLY/LATE display feedback and centering are integrated; wider UI simplification remains pending. / 已在上表登记信息冗余及反馈对齐问题；早晚反馈显示及居中已接入，其余界面精简仍待确认 | To assign / 待分配 | Pending design review / 待设计确认 |
 | 29–30 November 2026 / 2026年11月29–30日 | Approved Level 1/2 tutorial, phone-gesture and Level 2 scene changes; [f9e5dc2](https://github.com/sd5913/321-Serve-/commit/f9e5dc2), [9268af6](https://github.com/sd5913/321-Serve-/commit/9268af6), [f8ce5bf](https://github.com/sd5913/321-Serve-/commit/f8ce5bf). Browser/flow checks were recorded with these changes; the log was reconciled against [591b878](https://github.com/sd5913/321-Serve-/commit/591b878) on 30 November / 已确认两关教程、手机手势及第二关场景，相关浏览器与流程检查已有记录；11月30日核对当前版本并更新本表 | Mark implemented work accurately; retire obsolete six-note/SQUISH review wording from the active checklist; keep actual player/device measurements separate / 补记已完成事项，不再将旧六次练习/SQUISH 提问列为当前缺陷，玩家和真机实测另行填写 | Implementation recorded; player/device observers to assign / 开发进展已登记，玩家/设备记录人待分配 | Approved implementation complete; player playtest entries still missing / 已确认的开发修改完成，真实玩家试玩记录仍待录入 |
+
