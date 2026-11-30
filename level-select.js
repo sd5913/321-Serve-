@@ -20,7 +20,7 @@ async function select(index){
  const direction=index>selected?1:-1,old=cards[selected],next=cards[index];
  next.removeAttribute('hidden');next.style.opacity='1';next.style.visibility='hidden';next.style.zIndex='2';old.style.zIndex='3';
  const out=old.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${-direction*90}px,35px) rotate(${-direction*2}deg)`,opacity:1,offset:.22},{transform:`translate(${-direction*1500}px,280px) rotate(${-direction*12}deg)`,opacity:0}],{duration:470,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});
- await new Promise(resolve=>setTimeout(resolve,240));next.style.visibility='';
+ await new Promise(resolve=>setTimeout(resolve,240));next.style.visibility='';el('clipFace').setAttribute('fill',levels[index].color);
  await next.animate([{transform:`translate(${direction*1500}px,230px) rotate(${direction*7}deg)`},{transform:`translate(${-direction*12}px,-12px) rotate(${-direction*.3}deg)`,offset:.78},{transform:`translate(${direction*4}px,4px) rotate(${direction*.12}deg)`,offset:.9},{transform:'translate(0,0) rotate(0deg)'}],{duration:650,easing:'cubic-bezier(.15,.8,.25,1)',fill:'forwards'}).finished;
  await out.finished;[old,next].forEach(c=>c.getAnimations().forEach(a=>a.cancel()));selected=index;render();el('orderClip').animate([{transform:'translateY(0)'},{transform:'translateY(2px)'},{transform:'translateY(0)'}],{duration:150});switching=false;el('playLevel').disabled=false;
  if(pending!==null){const n=pending;pending=null;select(n);}
