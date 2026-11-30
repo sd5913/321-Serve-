@@ -31,6 +31,16 @@
   const singleOnsets = [0.0236, 0.8591];
   const step = { left: -1, right: 1, up: 0 };
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const groups = tripleClips.map(([tvAt, boardAt, gain], i) => ({
+    direction: i % 2 ? 'right' : 'left', at: tvAt,
+    demoTimes: tvOnsets.map(onset => tvAt + onset),
+    responseTimes: boardOnsets.map(onset => boardAt + onset),
+    clips: [{ key: 'tvTriple', at: tvAt, gain }, { key: 'boardTriple', at: boardAt }]
+  })).concat(singleClips.map(at => ({
+    direction: 'up', at,
+    demoTimes: [at + singleOnsets[0]], responseTimes: [at + singleOnsets[1]],
+    clips: [{ key: 'singlePair', at }]
+  }))).sort((a, b) => a.at - b.at);
 
   function jump(track, direction, at, note) {
     const from = track.at(-1)?.to ?? 0;
@@ -38,29 +48,35 @@
     track.push({ direction, at, from, to, note });
   }
 
-  function createRun(musicAt = 0, duration = musicDuration) {
+  function makeTracks(phrasesOnScore, offset) {
     const tv = [];
     const player = [];
     const responses = [];
-    let score = 0;
-    const groups = tripleClips.map(([tvAt, boardAt, gain], i) => ({
-      direction: i % 2 ? 'right' : 'left', at: tvAt,
-      demoTimes: tvOnsets.map(onset => tvAt + onset),
-      responseTimes: boardOnsets.map(onset => boardAt + onset),
-      clips: [{ key: 'tvTriple', at: musicAt + tvAt, gain }, { key: 'boardTriple', at: musicAt + boardAt }]
-    })).concat(singleClips.map(at => ({
-      direction: 'up', at,
-      demoTimes: [at + singleOnsets[0]], responseTimes: [at + singleOnsets[1]],
-      clips: [{ key: 'singlePair', at: musicAt + at }]
-    }))).sort((a, b) => a.at - b.at);
-    const phrases = groups.map(({ direction, demoTimes, responseTimes }) => {
-      const demo = demoTimes.map(at => ({ at: musicAt + at, direction }));
-      const response = responseTimes.map(at => ({ at: musicAt + at, direction, result: null }));
+    const phrases = phrasesOnScore.map(({ direction, demoTimes, responseTimes }) => {
+      const demo = demoTimes.map(at => ({ at: at + offset, direction }));
+      const response = responseTimes.map(at => ({ at: at + offset, direction, result: null }));
       for (const note of demo) jump(tv, direction, note.at);
       for (const note of response) jump(player, direction, note.at, note);
       responses.push(...response);
       return { demo, response };
     });
+    const clips = phrasesOnScore.flatMap(group => group.clips.map(clip => ({ ...clip, at: clip.at + offset })));
+    return { clips, phrases, responses, tv, player };
+  }
+
+  function createTutorialRun(lesson) {
+    const directionMatches = lesson === 0 ? group => group.direction !== 'up' : group => group.direction === 'up';
+    const excerpt = groups.filter(directionMatches).slice(0, 2);
+    // Leave enough lead-in for TV static and the windup before an upward jump.
+    const musicOffset = excerpt[0].at - 1.15;
+    const tracks = makeTracks(excerpt, -musicOffset);
+    return { ...tracks, musicAt: 0, musicOffset, end: tracks.responses.at(-1).at + 1 };
+  }
+
+  function createRun(musicAt = 0, duration = musicDuration) {
+    const tracks = makeTracks(groups, musicAt);
+    const { responses } = tracks;
+    let score = 0;
 
     function advance(now) {
       for (const note of responses) {
@@ -83,8 +99,8 @@
       return note;
     }
 
-    const clips = [{ key: 'music', at: musicAt }, ...groups.flatMap(group => group.clips)];
-    return { musicAt, clips, phrases, responses, tv, player, advance, hit,
+    const clips = [{ key: 'music', at: musicAt }, ...tracks.clips];
+    return { ...tracks, musicAt, clips, advance, hit,
       end: musicAt + duration, get score() { return score; } };
   }
 
@@ -118,7 +134,7 @@
     };
   }
 
-  const api = { perfectWindow, goodWindow, keys, createRun, sampleMotion };
+  const api = { perfectWindow, goodWindow, keys, createRun, createTutorialRun, sampleMotion };
   root.FishRhythm = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(globalThis);

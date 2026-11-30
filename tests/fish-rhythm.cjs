@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { perfectWindow, goodWindow, keys, createRun, sampleMotion } =
+const { perfectWindow, goodWindow, keys, createRun, createTutorialRun, sampleMotion } =
   require('../assets/fish-beat-kitchen/rhythm.js');
 
 test('the score follows the measured audio cues on the music clock', () => {
@@ -22,6 +22,33 @@ test('the score follows the measured audio cues on the music clock', () => {
     assert.deepEqual(response.map(note => note.direction), demo.map(note => note.direction));
   }
   assert.deepEqual(keys, { KeyA: 'left', KeyD: 'right', KeyW: 'up' });
+});
+
+test('tutorial excerpts keep the formal chart offsets for every jump and effect', () => {
+  const full = createRun();
+  for (const [lesson, indexes] of [[0, [0, 1]], [1, [2, 3]]]) {
+    const tutorial = createTutorialRun(lesson);
+    const phrases = indexes.map(i => full.phrases[i]);
+    const compare = (actual, expected) => {
+      assert.equal(actual.length, expected.length);
+      actual.forEach((note, i) => {
+        assert.equal(note.direction, expected[i].direction);
+        assert.ok(Math.abs(note.at + tutorial.musicOffset - expected[i].at) < 1e-8);
+      });
+    };
+    compare(tutorial.tv, phrases.flatMap(phrase => phrase.demo));
+    compare(tutorial.responses, phrases.flatMap(phrase => phrase.response));
+    const clips = lesson === 0 ? full.clips.slice(1, 5) : full.clips.slice(5, 7);
+    assert.equal(tutorial.clips.length, clips.length);
+    tutorial.clips.forEach((clip, i) => {
+      assert.equal(clip.key, clips[i].key);
+      assert.equal(clip.gain, clips[i].gain);
+      assert.ok(Math.abs(clip.at + tutorial.musicOffset - clips[i].at) < 1e-8);
+    });
+    assert.ok(tutorial.tv[0].at >= 1.15 && tutorial.end > tutorial.responses.at(-1).at);
+    tutorial.responses[0].result = 'miss';
+    assert.equal(createTutorialRun(lesson).responses[0].result, null);
+  }
 });
 
 test('a late valid tap lands at its target by the next triple cue', () => {

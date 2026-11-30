@@ -341,6 +341,12 @@ function decodeClip(base64) {
   return audio.decodeAudioData(Uint8Array.from(atob(base64), char => char.charCodeAt(0)).buffer);
 }
 
+function loadGameAudio() {
+  gameAudioPromise ??= Promise.all(Object.entries(FishGameAudio).map(async ([key, mp3]) =>
+    [key, await decodeClip(mp3).catch(() => null)])).then(Object.fromEntries);
+  return gameAudioPromise;
+}
+
 function nowInRun() {
   return audioOrigin === undefined ? (performance.now() - clockOrigin) / 1000 : audio.currentTime - audioOrigin;
 }
@@ -421,9 +427,7 @@ async function play() {
       audio ??= new Audio();
       const resume = audio.resume();
       titleVoicePromise ??= decodeClip(FishTitleVoice.wav).catch(() => null);
-      gameAudioPromise ??= Promise.all(Object.entries(FishGameAudio).map(async ([key, mp3]) =>
-        [key, await decodeClip(mp3).catch(() => null)])).then(Object.fromEntries);
-      [, voice, tracks] = await Promise.all([resume, titleVoicePromise, gameAudioPromise]);
+      [, voice, tracks] = await Promise.all([resume, titleVoicePromise, loadGameAudio()]);
       if (version !== playVersion) return;
       if (audio.state !== 'running') throw new Error('Audio unavailable');
       master = audio.createGain();

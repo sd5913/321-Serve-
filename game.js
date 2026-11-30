@@ -653,13 +653,13 @@ $('pauseHome').onclick=()=>{$('quitDialog').hidden=false;$('cancelQuit').focus()
 $('cancelQuit').onclick=()=>{$('quitDialog').hidden=true;$('resume').focus();};
 $('confirmQuit').onclick=goHome;$('resultHome').onclick=goHome;
 $('startSettings').onclick=openSettings;$('settingsToggle').onclick=openSettings;$('settingsBack').onclick=()=>{$('settings').hidden=true;(state==='paused'?$('resume'):$('startSettings')).focus();};
-$('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:SFX_VOLUME;$('sound').textContent='SOUND '+(muted?'OFF':'ON');$('sound').setAttribute('aria-pressed',String(muted));};
+$('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:SFX_VOLUME;$('sound').textContent='SOUND '+(muted?'OFF':'ON');$('sound').setAttribute('aria-pressed',String(muted));UISounds.toggle();};
 $('musicVolume').oninput=e=>{if(soundtrack)soundtrack.uiMusicGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};
 $('sfxVolume').oninput=e=>{if(soundtrack)soundtrack.uiSfxGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector('.game').requestFullscreen().catch(()=>{});};
 $('offset').oninput=e=>{offset=Number(e.target.value);$('offsetLabel').textContent=offset+' ms';};$('motion').onchange=e=>{reduce=e.target.checked;};
 canvas.tabIndex=0;canvas.onpointerdown=e=>{if(e.button!==0||e.pointerType==='touch')return;const bounds=canvas.getBoundingClientRect();hit(e.clientX-bounds.left>bounds.width/2?'d':'a');};
-document.addEventListener('keydown',e=>{if(e.target.matches('input')||e.target.closest('#audioStudio'))return;if(['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat){if(e.code==='Space'&&e.target.matches('button'))return;e.preventDefault();if(state==='ready')showTutorial();else hit(e.code==='KeyD'?'d':'a');}if(e.code==='Escape'&&state==='playing'){e.preventDefault();pause();}});
+document.addEventListener('keydown',e=>{if(e.target.matches('input')||e.target.closest('#audioStudio'))return;if(['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat){if(e.code==='Space'&&e.target.matches('button'))return;e.preventDefault();if(state==='ready')showTutorial();else hit(e.code==='KeyD'?'d':'a');}if(e.code==='Escape'&&state==='playing'){e.preventDefault();UISounds.play('pause');pause();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 studio=new AudioStudio({groups:levelServings,chart:levelChart,getAudio:()=>audio,getSoundtrack:()=>soundtrack,pauseGame:pause});
 Promise.all(Object.entries(assetPaths).map(([n,path])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{assets[n]=img;resolve();};img.onerror=()=>reject(new Error(n));img.src=path;}))).then(()=>{state='ready';$('start').disabled=false;}).catch(e=>{$('status').textContent='Could not load artwork: '+e.message;});requestAnimationFrame(loop);

@@ -13,8 +13,9 @@ function render(){
  el('clipFace').setAttribute('fill',levels[selected].color);
  menu.dataset.level=String(selected+1);menu.setAttribute('aria-label','Select a level: '+levels[selected].name);el('previousLevel').disabled=selected===0;el('nextLevel').disabled=selected===3;el('previousLevel').style.opacity=selected===0?'.35':'1';el('nextLevel').style.opacity=selected===3?'.35':'1';el('playLevel').setAttribute('aria-label','Start '+levels[selected].name);
 }
-async function select(index){
- index=Math.max(0,Math.min(3,index));if(switching){pending=index;return;}if(index===selected)return;
+async function select(index,audible=true){
+ index=Math.max(0,Math.min(3,index));if(switching){pending={index,audible};return;}if(index===selected)return;
+ if(audible)UISounds.play('switch');
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){selected=index;render();return;}
  switching=true;el('playLevel').disabled=true;
  const direction=index>selected?1:-1,old=cards[selected],next=cards[index];
@@ -23,7 +24,7 @@ async function select(index){
  await new Promise(resolve=>setTimeout(resolve,240));next.style.visibility='';el('clipFace').setAttribute('fill',levels[index].color);
  await next.animate([{transform:`translate(${direction*1500}px,230px) rotate(${direction*7}deg)`},{transform:`translate(${-direction*12}px,-12px) rotate(${-direction*.3}deg)`,offset:.78},{transform:`translate(${direction*4}px,4px) rotate(${direction*.12}deg)`,offset:.9},{transform:'translate(0,0) rotate(0deg)'}],{duration:650,easing:'cubic-bezier(.15,.8,.25,1)',fill:'forwards'}).finished;
  await out.finished;[old,next].forEach(c=>c.getAnimations().forEach(a=>a.cancel()));selected=index;render();el('orderClip').animate([{transform:'translateY(0)'},{transform:'translateY(2px)'},{transform:'translateY(0)'}],{duration:150});switching=false;el('playLevel').disabled=false;
- if(pending!==null){const n=pending;pending=null;select(n);}
+ if(pending!==null){const next=pending;pending=null;select(next.index,next.audible);}
 }
 function showLevels(){
  if(!['ready','level-select','empty-level'].includes(state))return;
@@ -33,6 +34,7 @@ function showLevels(){
 function home(){menu.hidden=true;empty.hidden=true;goHome();}
 function play(){
  if(state!=='level-select'||!el('settings').hidden||switching)return;
+ UISounds.play('start',{carry:selected===1||selected===2});
  if(selected===1){window.location.assign(new URL('assets/fish-beat-kitchen/index.html?v=direct-1',document.baseURI).href);return;}
  if(selected===2){window.location.assign(new URL('assets/sushi-making/index.html?v=direct-1',document.baseURI).href);return;}
  menu.hidden=true;
@@ -51,9 +53,9 @@ document.addEventListener('keydown',e=>{
  if(state==='ready'&&['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat&&!(e.code==='Space'&&e.target.closest('button,[role=button]'))){e.preventDefault();e.stopImmediatePropagation();showLevels();return;}
  if(state==='level-select'){
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();e.stopImmediatePropagation();select(selected+(e.code==='ArrowRight'?1:-1));}
-  else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();home();}
+  else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();UISounds.play('pause');home();}
   else if(['Enter','Space'].includes(e.code)&&!e.target.closest('button,[role=button]')){e.preventDefault();e.stopImmediatePropagation();play();}
- }else if(state==='empty-level'&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();showLevels();}
+ }else if(state==='empty-level'&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();UISounds.play('pause');showLevels();}
 },true);
 carousel.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('#previousLevel,#nextLevel,#playLevel,#levelBack,#levelSettings'))return;drag={x:e.clientX,id:e.pointerId,moved:false};});
 carousel.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.abs(e.clientX-drag.x)>8){drag.moved=true;carousel.setPointerCapture(e.pointerId);}});
@@ -61,7 +63,7 @@ function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-dr
 window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;});
 if(/^#level-[23]$/.test(window.location.hash)){
  const startButton=el('start');
- const showFishLevel=()=>{select(Number(window.location.hash.slice(-1))-1);showLevels();};
+ const showFishLevel=()=>{select(Number(window.location.hash.slice(-1))-1,false);showLevels();};
  if(startButton.disabled){
   const observer=new MutationObserver(()=>{
    if(startButton.disabled)return;

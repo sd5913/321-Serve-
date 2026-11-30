@@ -15,7 +15,7 @@ start:async()=>{held=false;await play();},
 input:direction=>{if(!held)input(direction);},
 pause:async()=>{held=true;pausedAt=performance.now();cancelAnimationFrame(frame);if(audio?.state==='running')await audio.suspend();},
 resume:async()=>{if(audio&&audioOrigin!==undefined){await audio.resume();if(audio.state!=='running')throw Error('Audio not running');}clockOrigin+=performance.now()-pausedAt;held=false;loop();},
-mute:value=>{muted=value;if(master)master.gain.value=value?0:.55;},
+mute:value=>{muted=value;if(master)master.gain.value=value?0:.55;window.FishTutorial?.mute(value);},
 snapshot:()=>{const responses=run?.responses||[],done=responses.filter(n=>n.result),last=done.at(-1);let combo=0;for(const n of done){if(['perfect','good'].includes(n.result))combo++;else combo=0;}return{score:run?.score||0,hits:run?.score||0,total:responses.length,combo,results:done.map(n=>['perfect','good'].includes(n.result)?'hit':'miss'),progress:run?nowInRun()/run.end:0,finished:!!run&&!start.hidden,event:last?{id:last.at+':'+last.result,label:['perfect','good'].includes(last.result)?'on-beat':last.result==='wrong'?'off-beat':'too-late'}:null};}
 };
 })();

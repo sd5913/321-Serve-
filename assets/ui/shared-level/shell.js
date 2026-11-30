@@ -18,6 +18,9 @@ layer.innerHTML=`<div id="uiHud" hidden><span id="uiScore" class="ui-score">0000
 <section id="uiResults" class="ui-cover ui-results" aria-label="Results" hidden>${image('branding/logo-321-serve.svg','321 Serve!','ui-result-logo')}${image('titles/nice-cuts.svg','NICE CUTS!','ui-result-title')}<img id="uiAccuracy" class="ui-accuracy" alt="0%">${image('result/label-on-beat.svg','ON BEAT','ui-result-tag')}${image('decorations/celebration-left.svg','','ui-celebration left')}${image('decorations/celebration-right.svg','','ui-celebration right')}<p id="uiResultStats" class="ui-result-stats"></p>${button('uiResultRetry','buttons/unified/retry.svg','Retry','ui-result-retry')}${button('uiResultHome','buttons/unified/home-result.svg','Home','ui-result-home')}</section><span id="uiAnnounce" class="ui-sr-only" role="status"></span>`;
 stage.append(layer);if(window.SettingsType)window.SettingsType.bind(document.getElementById('uiMuteSettings')); 
 const $=id=>document.getElementById(id),dots=[...layer.querySelectorAll('.ui-dot')];
+$('uiPause').dataset.uiSound=$('uiMuteSettings').dataset.uiSound='manual';
+$('uiHome').dataset.uiSound='pause';
+for(const id of ['uiBack','uiConfirmQuit','uiResultHome']){$(id).dataset.uiSound='pause';$(id).setAttribute('data-ui-carry','');}
 let adapter,paused=false,muted=false,started=false,lastEvent='',feedbackUntil=0,finished=false,entryBusy=false,entryVersion=0;
 stage.dataset.entryState='loading';frame.inert=true;
 const countReady=Promise.all(countFiles.map(src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Count-in image could not load'));img.src=src;if(img.complete&&img.naturalWidth)resolve(img);})));
@@ -36,6 +39,7 @@ async function begin(){
  entryMessage('loading-countdown','Loading countdown…');
  try{await deadline(countReady,15000);}catch{entryBusy=false;entryMessage('error','Countdown could not load. Tap to retry.');return;}
  $('uiCount').src=countFiles[0];$('uiCount').alt='3';$('uiCount').hidden=false;
+ UISounds.play('count');
  let timeout;
  try{entryMessage('preparing-audio','');await Promise.race([adapter.prepare(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Audio gesture needed')),700);})]);}
  catch{clearTimeout(timeout);entryBusy=false;entryMessage('awaiting-audio','Tap anywhere to enable sound');return;}
@@ -43,15 +47,16 @@ async function begin(){
  entryMessage('countdown','');
  for(let i=0;i<countFiles.length;i++){
   $('uiCount').src=countFiles[i];$('uiCount').alt=['3','2','1','GO!'][i];$('uiCount').dataset.step=String(i);$('uiCount').classList.toggle('is-number',i<3);$('uiAnnounce').textContent=$('uiCount').alt;
+  if(i)UISounds.play(i===3?'go':'count');
   await delay(800);if(version!==entryVersion)return;
  }
  try{entryMessage('starting','');await adapter.start();if(version!==entryVersion)return;started=true;frame.inert=false;$('uiIntro').hidden=true;$('uiHud').hidden=false;entryMessage('playing','');frame.contentWindow.focus();}
  catch{entryMessage('awaiting-audio','Tap anywhere to enable sound');}
  finally{entryBusy=false;}
 }
-async function pause(){if(!started||finished||paused)return;paused=true;frame.inert=true;await adapter.pause();$('uiJudgment').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();}
+async function pause(){if(!started||finished||paused)return;UISounds.play('pause');paused=true;frame.inert=true;await adapter.pause();$('uiJudgment').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();}
 async function resume(){try{await adapter.resume();hideModals();paused=false;frame.inert=false;frame.contentWindow.focus();}catch{$('uiAnnounce').textContent='Tap Resume to enable audio.';}}
-function sound(){muted=!muted;adapter?.mute(muted);for(const id of ['uiSound','uiMuteSettings'])$(id).textContent=muted?'SOUND OFF':'SOUND ON';$('uiSound').setAttribute('aria-pressed',String(muted));}
+function sound(){muted=!muted;adapter?.mute(muted);for(const id of ['uiSound','uiMuteSettings'])$(id).textContent=muted?'SOUND OFF':'SOUND ON';$('uiSound').setAttribute('aria-pressed',String(muted));UISounds.toggle();}
 function result(s){finished=true;$('uiHud').hidden=true;$('uiResults').hidden=false;hideModals();const accuracy=Math.max(0,Math.min(100,Math.round(s.hits/Math.max(1,s.total)*100)));$('uiAccuracy').src=asset('result/percentages/'+String(accuracy).padStart(3,'0')+'.svg');$('uiAccuracy').alt=accuracy+'%';$('uiResultStats').textContent=`ON BEAT ${s.hits} / ${s.total} · SCORE ${s.score}`;$('uiResultRetry').focus();}
 function tick(){if(adapter&&started&&!paused&&!finished){const s=adapter.snapshot();$('uiScore').textContent=String(s.score).padStart(6,'0');$('uiCombo').textContent=s.combo+' COMBO';$('uiProgress').style.width=(Math.max(0,Math.min(1,s.progress))*100)+'%';const entries=s.results||[],page=Math.floor(Math.max(0,entries.length-1)/4);dots.forEach((dot,i)=>{const r=entries[page*4+i];if(r)dot.dataset.result=r==='hit'?'hit':'miss';else dot.removeAttribute('data-result');});$('uiBeatHud').setAttribute('aria-label',`Four-input judgment group: ${entries.slice(page*4).join(', ')||'pending'}`);if(s.event&&s.event.id!==lastEvent){lastEvent=s.event.id;feedback(s.event.label);}if(performance.now()>feedbackUntil)$('uiJudgment').hidden=true;if(s.finished)result(s);}requestAnimationFrame(tick);}
 window.addEventListener('keydown',e=>{const gameKey=['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight'].includes(e.code);if(e.code==='Escape'){e.preventDefault();if(direct)e.stopImmediatePropagation();paused?resume():pause();return;}if(direct){if(gameKey&&(!started||paused||finished)){e.preventDefault();e.stopImmediatePropagation();}return;}if(started&&!paused&&!finished&&!e.repeat&&gameKey&&!e.target.closest('button')){(frame.contentDocument.activeElement||frame.contentDocument.body).dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true,cancelable:true}));e.preventDefault();}},direct);
@@ -74,7 +79,7 @@ function connectNative(){
  clearInterval(nativePoll);
  const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.mute(muted);if(level===2&&frame.contentWindow.FishTutorial){$('uiIntro').hidden=true;frame.contentWindow.FishTutorial.present(begin);}else begin();return;}setTimeout(waitReady,100);};
  if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
- const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=direct-1':'sushi-adapter.js?v=direct-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
+ const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=tutorial-music-1':'sushi-adapter.js?v=direct-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
 }
 frame.addEventListener('load',connectNative);
 // Check actual engine readiness rather than requiring the entire child page to finish loading.

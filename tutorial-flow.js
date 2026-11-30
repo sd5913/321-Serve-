@@ -81,6 +81,7 @@ function countIn(){
  timed(3200,elapsed=>{
   const index=Math.min(3,Math.floor(elapsed/800));if(index===shown)return;shown=index;
   count.src=images[index]+'?v=rice-ui-2';count.alt=['3','2','1','GO!'][index];screen.dataset.count=count.alt;el('status').textContent=count.alt;
+  UISounds.play(index===3?'go':'count');
  },async()=>{
   const current=token;
   if(await prepareAudio()){if(current===token)beginRound('level');}
