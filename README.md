@@ -19,7 +19,9 @@
 | Level 2 · Catch Me If You Can | 向左跳 | 点按屏幕左半边游戏区域 | **A** |
 | Level 2 · Catch Me If You Can | 向右跳 | 点按屏幕右半边游戏区域 | **D** |
 | Level 2 · Catch Me If You Can | 向上跳 | 在游戏区域向上滑动 | **W** |
-| 第一、二关 | 暂停 | 点按暂停按钮 | **Esc**，或点击暂停按钮 |
+| Level 4 · Grill Me Maybe | 喷火烤鱼 | 点按屏幕左半边烤架区域 | **A** / **←** |
+| Level 4 · Grill Me Maybe | 鱼跳下烤架 | 点按屏幕右半边烤架区域 | **D** / **→** |
+| 全部关卡 | 暂停 | 点按暂停按钮 | **Esc**，或点击暂停按钮 |
 
 第一关有四段教学，第二关分为左右跳、上跳两段；先阅读说明、观看示范，再练习，未通过会重新示范。可用 **SKIP TUTORIAL** 跳过教程。第二关正式游玩时，观察电视中的鱼，并按提示的方向和节奏操作。详细流程见[手机教程说明](docs/guides/mobile-tutorials.md)。
 
@@ -44,6 +46,12 @@ Alternate entry: https://sd5913.github.io/321-Serve-/assets/level3/index.html
 
 Both entries also carry a copy at `<entry>/assets/final_bgm.mp3`.
 
+## Level 4 — Grill Me Maybe / 第四关：炙烤三文鱼与鱿鱼
+
+Play: https://sd5913.github.io/321-Serve-/level04/（也可从首页选关第 4 关 **GRILL ME MAYBE** 直接进入）
+
+详情见 [level04/README.md](level04/README.md)。
+
 ---
 
 ## English
@@ -67,7 +75,9 @@ Open the [online game](https://sd5913.github.io/321-Serve-/), or download/clone 
 | Level 2 · Catch Me If You Can | Jump left | Tap the left half of the play area | **A** |
 | Level 2 · Catch Me If You Can | Jump right | Tap the right half of the play area | **D** |
 | Level 2 · Catch Me If You Can | Jump up | Swipe up in the play area | **W** |
-| Levels 1 and 2 | Pause | Tap the pause button | **Esc**, or click the pause button |
+| Level 4 · Grill Me Maybe | Torch / roast fish | Tap the left half of the grill area | **A** / **←** |
+| Level 4 · Grill Me Maybe | Hop fish off grill | Tap the right half of the grill area | **D** / **→** |
+| All levels | Pause | Tap the pause button | **Esc**, or click the pause button |
 
 Level 1 teaches four patterns. Level 2 has two lessons: left/right jumps and upward jumps. Read the explanation, watch the demonstration, then practice; an unsuccessful attempt replays the demonstration. **SKIP TUTORIAL** goes straight to the count-in. During Level 2 formal play, watch the fish on the TV and follow their direction and rhythm. See the [mobile tutorial notes](docs/guides/mobile-tutorials.md) for details.
 

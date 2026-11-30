@@ -1,0 +1,66 @@
+(function () {
+  'use strict';
+
+  const style = document.createElement('style');
+  style.textContent =
+    '.native-world #stage{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block;object-fit:contain;border-radius:0;outline:none;touch-action:none}';
+  document.head.append(style);
+
+  const game = () => window.__roastGame;
+
+  window.LevelUIAdapter = {
+    settings(values) {
+      game()?.applySettings(values);
+    },
+    ready() {
+      return !!game()?.state.assetsReady;
+    },
+    error() {
+      return game()?.state.assetError || null;
+    },
+    stop() {
+      game()?.stop();
+    },
+    async prepare() {
+      const g = game();
+      if (!g) throw new Error('Level 4 engine not ready');
+      await g.prepareAudio();
+    },
+    async start() {
+      const g = game();
+      if (!g) throw new Error('Level 4 engine not ready');
+      await g.start();
+    },
+    input(direction) {
+      const g = game();
+      if (!g) return;
+      if (direction === 'left') g.pressA();
+      else if (direction === 'right') g.pressD();
+    },
+    async pause() {
+      await game()?.pause();
+    },
+    async resume() {
+      await game()?.resume();
+    },
+    mute(value) {
+      game()?.setMuted(!!value);
+    },
+    snapshot() {
+      const g = game();
+      if (!g) {
+        return {
+          score: 0,
+          hits: 0,
+          total: 0,
+          combo: 0,
+          results: [],
+          progress: 0,
+          finished: false,
+          event: null,
+        };
+      }
+      return g.getSnapshot();
+    },
+  };
+})();

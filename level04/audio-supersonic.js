@@ -78,6 +78,10 @@ export class RoastSuperSonicAudio {
     this.duckResetTimer = null;
     this.lastError = null;
     this.directBuffers = null;
+    this.directSfxGain = null;
+    this.musicVolume = 1;
+    this.sfxVolume = 1;
+    this.muted = false;
 
     // Pre-fetch MP3 bytes immediately in background
     this.bgmArrayBufferPromise = fetch(this.bgmUrl)
@@ -132,13 +136,13 @@ export class RoastSuperSonicAudio {
           '/s_new', 'sonic-pi-fx_lpf', NODE_BGM_LPF, 0, GRP_BGM_FX,
           'in_bus', BUS_BGM, 'out_bus', 0,
           'cutoff', 130, 'cutoff_slide', 0.04,
-          'mix', 1, 'amp', 1
+          'mix', 1, 'amp', this.muted ? 0 : this.musicVolume
         );
 
         sonic.send(
           '/s_new', 'sonic-pi-fx_reverb', NODE_SFX_REV, 0, GRP_SFX_FX,
           'in_bus', BUS_SFX, 'out_bus', 0,
-          'mix', 0.14, 'room', 0.30, 'damp', 0.65, 'amp', 1
+          'mix', 0.14, 'room', 0.30, 'damp', 0.65, 'amp', this.muted ? 0 : this.sfxVolume
         );
 
         await sonic.sync();
@@ -146,6 +150,12 @@ export class RoastSuperSonicAudio {
 
       await sonic.init();
       this.mode = sonic.mode;
+      const ac = sonic.audioContext;
+      if (ac) {
+        this.directSfxGain = ac.createGain();
+        this.directSfxGain.gain.value = this.muted ? 0 : this.sfxVolume;
+        this.directSfxGain.connect(ac.destination);
+      }
       const synthWavs = this._buildDirectFeedbackBuffers() || [];
 
       const mp3Bytes = await this.bgmArrayBufferPromise;
@@ -282,52 +292,52 @@ export class RoastSuperSonicAudio {
     ];
     const chord = chords[barIndex % chords.length];
 
-    // Beat 1: Kick + bright woodblock downbeat + warm Rhodes stab
+    // Beat 1: Kick + bright woodblock downbeat + warm Rhodes stab (routed to BUS_BGM so MUSIC slider controls it)
     const b0Msgs = [
-      ['/s_new', kickDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.KICK, 'amp', 0.44, 'out_bus', BUS_SFX],
-      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_SFX_SRC, 'note', 102, 'amp', 0.26, 'decay', 0.08, 'out_bus', BUS_SFX],
-      ['/s_new', woodDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.WOOD, 'amp', 0.22, 'rate', 1.20, 'out_bus', BUS_SFX],
+      ['/s_new', kickDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.KICK, 'amp', 0.44, 'out_bus', BUS_BGM],
+      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_BGM_SRC, 'note', 102, 'amp', 0.26, 'decay', 0.08, 'out_bus', BUS_BGM],
+      ['/s_new', woodDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.WOOD, 'amp', 0.22, 'rate', 1.20, 'out_bus', BUS_BGM],
     ];
     for (let i = 0; i < chord.length; i++) {
       b0Msgs.push([
-        '/s_new', 'sonic-pi-rhodey', -1, 0, GRP_SFX_SRC,
+        '/s_new', 'sonic-pi-rhodey', -1, 0, GRP_BGM_SRC,
         'note', chord[i], 'amp', 0.08, 'decay', 0.50, 'release', 0.35, 'vel', 0.52,
-        'pan', (i - 1.5) * 0.14, 'out_bus', BUS_SFX,
+        'pan', (i - 1.5) * 0.14, 'out_bus', BUS_BGM,
       ]);
     }
     this._sendBundleAt(barStartNtp, b0Msgs);
 
     // Beat 1.5: Light relaxed shaker hat
     this._sendAt(barStartNtp + 0.5 * beatDur, [
-      '/s_new', hatDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.HAT, 'amp', 0.13, 'rate', 1.12, 'pan', 0.16, 'out_bus', BUS_SFX,
+      '/s_new', hatDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.HAT, 'amp', 0.13, 'rate', 1.12, 'pan', 0.16, 'out_bus', BUS_BGM,
     ]);
 
     // Beat 2: Tight kitchen snare + woodblock
     this._sendBundleAt(barStartNtp + 1.0 * beatDur, [
-      ['/s_new', snareDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.SNARE, 'amp', 0.32, 'rate', 1.06, 'out_bus', BUS_SFX],
-      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_SFX_SRC, 'note', 95, 'amp', 0.19, 'decay', 0.07, 'out_bus', BUS_SFX],
+      ['/s_new', snareDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.SNARE, 'amp', 0.32, 'rate', 1.06, 'out_bus', BUS_BGM],
+      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_BGM_SRC, 'note', 95, 'amp', 0.19, 'decay', 0.07, 'out_bus', BUS_BGM],
     ]);
 
     // Beat 2.5: Light relaxed hat
     this._sendAt(barStartNtp + 1.5 * beatDur, [
-      '/s_new', hatDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.HAT, 'amp', 0.14, 'rate', 1.04, 'pan', -0.16, 'out_bus', BUS_SFX,
+      '/s_new', hatDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.HAT, 'amp', 0.14, 'rate', 1.04, 'pan', -0.16, 'out_bus', BUS_BGM,
     ]);
 
     // Beat 3: Kick + woodblock
     this._sendBundleAt(barStartNtp + 2.0 * beatDur, [
-      ['/s_new', kickDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.KICK, 'amp', 0.40, 'out_bus', BUS_SFX],
-      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_SFX_SRC, 'note', 97, 'amp', 0.21, 'decay', 0.07, 'out_bus', BUS_SFX],
+      ['/s_new', kickDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.KICK, 'amp', 0.40, 'out_bus', BUS_BGM],
+      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_BGM_SRC, 'note', 97, 'amp', 0.21, 'decay', 0.07, 'out_bus', BUS_BGM],
     ]);
 
     // Beat 3.5: Light relaxed hat
     this._sendAt(barStartNtp + 2.5 * beatDur, [
-      '/s_new', hatDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.HAT, 'amp', 0.13, 'rate', 1.16, 'pan', 0.16, 'out_bus', BUS_SFX,
+      '/s_new', hatDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.HAT, 'amp', 0.13, 'rate', 1.16, 'pan', 0.16, 'out_bus', BUS_BGM,
     ]);
 
     // Beat 4: Steady snare + woodblock
     this._sendBundleAt(barStartNtp + 3.0 * beatDur, [
-      ['/s_new', snareDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.SNARE, 'amp', 0.32, 'rate', 1.06, 'out_bus', BUS_SFX],
-      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_SFX_SRC, 'note', 95, 'amp', 0.19, 'decay', 0.07, 'out_bus', BUS_SFX],
+      ['/s_new', snareDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.SNARE, 'amp', 0.32, 'rate', 1.06, 'out_bus', BUS_BGM],
+      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_BGM_SRC, 'note', 95, 'amp', 0.19, 'decay', 0.07, 'out_bus', BUS_BGM],
     ]);
   }
 
@@ -339,14 +349,14 @@ export class RoastSuperSonicAudio {
     if (!this.ready || !this.sonic) return;
     const kickDef = this._playerDef(BUF.KICK);
     const msgs = [
-      ['/s_new', kickDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.KICK, 'amp', 0.42, 'out_bus', BUS_SFX],
-      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_SFX_SRC, 'note', 102, 'amp', 0.22, 'decay', 0.08, 'out_bus', BUS_SFX],
+      ['/s_new', kickDef, -1, 0, GRP_BGM_SRC, 'buf', BUF.KICK, 'amp', 0.42, 'out_bus', BUS_BGM],
+      ['/s_new', 'sonic-pi-sc808_claves', -1, 0, GRP_BGM_SRC, 'note', 102, 'amp', 0.22, 'decay', 0.08, 'out_bus', BUS_BGM],
     ];
     [60, 64, 67, 72].forEach((n, i) => {
       msgs.push([
-        '/s_new', 'sonic-pi-rhodey', -1, 0, GRP_SFX_SRC,
+        '/s_new', 'sonic-pi-rhodey', -1, 0, GRP_BGM_SRC,
         'note', n, 'amp', 0.09, 'decay', 0.55, 'release', 0.45, 'vel', 0.55,
-        'pan', (i - 1.5) * 0.15, 'out_bus', BUS_SFX,
+        'pan', (i - 1.5) * 0.15, 'out_bus', BUS_BGM,
       ]);
     });
     this._sendBundleAt(atNtp, msgs);
@@ -738,11 +748,65 @@ export class RoastSuperSonicAudio {
     try {
       const src = ac.createBufferSource();
       src.buffer = buf;
-      src.connect(ac.destination);
+      src.connect(this.directSfxGain || ac.destination);
       src.start(0);
       return true;
     } catch {
       return false;
+    }
+  }
+
+  /**
+   * Fast Web Audio gesture probe + background SuperSonic boot trigger for the shared
+   * 3-2-1-GO! count-in shell (resolves in <50ms when unlocked so shell's 700ms guard
+   * succeeds cleanly while WASM/MP3 finish loading in parallel during the 3.2s count-in).
+   */
+  async prepareAudio() {
+    if (this.sonic && this.sonic.audioContext) {
+      await this.sonic.audioContext.resume();
+      if (this.sonic.audioContext.state !== 'running') {
+        throw new Error('Audio not running');
+      }
+      if (!this.ready && !this.bootPromise) {
+        this.ensureBooted().catch(() => {});
+      }
+      return true;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return true;
+    const probe = new AudioCtx();
+    try {
+      await probe.resume();
+      if (probe.state !== 'running') {
+        throw new Error('Audio not running');
+      }
+    } finally {
+      probe.close().catch(() => {});
+    }
+    // Kick off full SuperSonic boot + buffer load in background while 3-2-1-GO! plays
+    this.ensureBooted().catch(() => {});
+    return true;
+  }
+
+  /** Update real-time MUSIC / SFX mix gains and mute state (synced with ServeSettings & SOUND toggle). */
+  setMix({ music, sfx, muted } = {}) {
+    if (typeof music === 'number' && Number.isFinite(music)) {
+      this.musicVolume = Math.max(0, Math.min(1, music));
+    }
+    if (typeof sfx === 'number' && Number.isFinite(sfx)) {
+      this.sfxVolume = Math.max(0, Math.min(1, sfx));
+    }
+    if (typeof muted === 'boolean') {
+      this.muted = muted;
+    }
+    const bgmGain = this.muted ? 0 : this.musicVolume;
+    const sfxGain = this.muted ? 0 : this.sfxVolume;
+    if (this.directSfxGain) {
+      this.directSfxGain.gain.value = sfxGain;
+    }
+    if (this.ready && this.sonic) {
+      this.sonic.send('/n_set', NODE_BGM_LPF, 'amp', bgmGain);
+      this.sonic.send('/n_set', NODE_SFX_REV, 'amp', sfxGain);
     }
   }
 
@@ -878,7 +942,13 @@ export class RoastSuperSonicAudio {
 
   async resume() {
     if (this.ready && this.sonic) {
-      await this.sonic.recover();
+      const ac = this.sonic.audioContext;
+      if (ac && ac.state !== 'running') {
+        await ac.resume();
+      }
+      if (!ac || ac.state !== 'running') {
+        await this.sonic.resume();
+      }
     }
   }
 

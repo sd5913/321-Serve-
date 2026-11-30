@@ -5,7 +5,7 @@ if(direct){Object.defineProperties(frame,{contentWindow:{value:window},contentDo
 const ui=new URL('../elements/',document.currentScript.src),asset=p=>new URL(p,ui).href+(p.startsWith('titles/')?'?v=layout-review-1':'');
 const bridgeBase=new URL('.',document.currentScript.src);
 const countFiles=['countdown-3.svg','countdown-2.svg','countdown-1.svg','countdown-go-red.svg'].map(name=>asset('tutorial/rice-rice-baby/'+name));
-const colors=level===2?['#357CFF','#72a5ff','#4c88e8']:['#FF786E','#ff9b91','#e86b61'];
+const colors=level===2?['#357CFF','#72a5ff','#4c88e8']:level===4?['#FDE880','#fff1a8','#f2cc4d']:['#FF786E','#ff9b91','#e86b61'];
 stage.style.cssText=`--accent:${colors[0]};--result-light:${colors[1]};--result-dark:${colors[2]}`;
 const image=(path,alt,cls='')=>`<img class="${cls}" src="${asset(path)}" alt="${alt}">`;
 const button=(id,path,alt,cls='')=>`<button id="${id}" class="image-button ${cls}" type="button" aria-label="${alt}">${image(path,alt)}</button>`;
@@ -31,7 +31,7 @@ const countReady=Promise.all(countFiles.map(src=>new Promise((resolve,reject)=>{
 countReady.catch(()=>{});
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function deadline(promise,ms){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Loading timed out')),ms);})]).finally(()=>clearTimeout(timer));}
-function home(){location.assign(new URL('../../index.html#level-'+level,location.href));}
+function home(){location.assign(new URL('../../../index.html#level-'+level,bridgeBase));}
 function hideModals(){for(const id of ['uiPaused','uiSettingsPanel','uiQuit'])$(id).hidden=true;}
 function feedback(label){if(!started||paused||finished)return;const el=$('uiJudgment');el.dataset.label=label;el.src=asset('feedback/'+label+'.svg');el.alt=label.replaceAll('-',' ').toUpperCase();el.hidden=false;feedbackUntil=performance.now()+700;$('uiAnnounce').textContent=el.alt;}
 window.LevelUI={feedback};
@@ -77,13 +77,13 @@ function connectNative(){
  if(!doc||(!direct&&!doc.URL.includes('index.game.html'))||doc.__sharedUIAttached)return;
  // Native execution can be ready while unrelated images still hold the window load event open.
  if(direct&&frame.dataset.runtime==='error'){entryMessage('error','The game could not load. Tap to retry.');clearInterval(nativePoll);return;}
- const engineReady=level===2?!!frame.contentWindow.FishRhythm&&doc.getElementById('start')?.disabled===false:direct?frame.dataset.runtime==='ready':!!doc.getElementById('wrap')?.style.transform;
+ const engineReady=level===2?!!frame.contentWindow.FishRhythm&&doc.getElementById('start')?.disabled===false:level===4?!!frame.contentWindow.__roastGame&&(frame.contentWindow.__roastGame.state.assetsReady||!!frame.contentWindow.__roastGame.state.assetError):direct?frame.dataset.runtime==='ready':!!doc.getElementById('wrap')?.style.transform;
  if(!engineReady)return;
  doc.__sharedUIAttached=true;
  clearInterval(nativePoll);
  const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.settings?.(window.ServeSettings?.get());adapter.mute(muted);adapter.prepare().catch(()=>{});if(level===2&&frame.contentWindow.FishTutorial){$('uiIntro').hidden=true;frame.contentWindow.FishTutorial.present(begin);}else begin();return;}setTimeout(waitReady,100);};
  if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
- const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=complete-settings-1':'sushi-adapter.js?v=complete-settings-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
+ const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=complete-settings-1':level===4?'roast-adapter.js?v=level4-1':'sushi-adapter.js?v=complete-settings-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
 }
 // Unlock as part of existing navigation/Continue gestures, before asynchronous asset work.
 function tryPrepareEarly(event){

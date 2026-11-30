@@ -34,9 +34,10 @@ function showLevels(){
 function home(){menu.hidden=true;empty.hidden=true;goHome();}
 function play(){
  if(state!=='level-select'||!el('settings').hidden||switching)return;
- UISounds.play('start',{carry:selected===1||selected===2});
+ UISounds.play('start',{carry:selected===1||selected===2||selected===3});
  if(selected===1){window.location.assign(new URL('assets/fish-beat-kitchen/index.html?v=direct-1',document.baseURI).href);return;}
  if(selected===2){window.location.assign(new URL('assets/sushi-making/index.html?v=direct-1',document.baseURI).href);return;}
+ if(selected===3){window.location.assign(new URL('level04/index.html?v=direct-1',document.baseURI).href);return;}
  menu.hidden=true;
  if(selected===0){state='ready';showTutorial();return;}
  state='empty-level';empty.hidden=false;empty.setAttribute('aria-label',levels[selected].name);canvas.inert=true;el('status').textContent=levels[selected].name;el('emptyBack').focus();
@@ -61,7 +62,7 @@ carousel.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('#
 carousel.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.abs(e.clientX-drag.x)>8){drag.moved=true;carousel.setPointerCapture(e.pointerId);}});
 function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,moved=drag.moved;drag=null;if(moved){suppressClickUntil=performance.now()+300;select(selected+(Math.abs(dx)>carousel.clientWidth*.045?(dx<0?1:-1):0));}}
 window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;});
-if(/^#level-[23]$/.test(window.location.hash)){
+if(/^#level-[234]$/.test(window.location.hash)){
  const startButton=el('start');
  const showFishLevel=()=>{select(Number(window.location.hash.slice(-1))-1,false);showLevels();};
  if(startButton.disabled){

@@ -650,8 +650,13 @@ function resetFishForSlot(fish, species, pose, slotId) {
 // SuperSonic Audio Engine + Session Clock State
 // ===========================================================================
 const audio = new RoastSuperSonicAudio(BGM_URL);
+const IN_SHARED_SHELL =
+  typeof document !== 'undefined' &&
+  !!document.getElementById('levelScreen') &&
+  document.body?.dataset?.standalone === 'true';
 
-let mode = 'loading'; // 'loading' | 'ready' | 'booting' | 'playing'
+let mode = 'loading'; // 'loading' | 'ready' | 'booting' | 'playing' | 'finished'
+let assetError = null;
 let readyTime = 0;
 let schedule = null;
 let sessionStartNtp = 0;
@@ -661,6 +666,10 @@ let bgmScheduled = false;
 let manualSeekLock = false;
 let manualSessionSec = 0;
 let pausedAtSessionSec = null;
+let manuallyPaused = false;
+let userInputOffsetSec = 0;
+let reducedMotion = false;
+let eventSeq = 0;
 
 const stats = {
   hits: 0,
@@ -671,7 +680,50 @@ const stats = {
   shoveOffs: 0,
   fishCompleted: 0,
   runsCompleted: 0,
+  score: 0,
+  combo: 0,
+  totalNotes: 0,
+  results: [],
+  lastEvent: null,
 };
+
+function resetRunStats(sched) {
+  stats.hits = 0;
+  stats.misses = 0;
+  stats.strays = 0;
+  stats.exitHits = 0;
+  stats.exitMisses = 0;
+  stats.shoveOffs = 0;
+  stats.fishCompleted = 0;
+  stats.score = 0;
+  stats.combo = 0;
+  stats.results = [];
+  stats.lastEvent = null;
+  stats.totalNotes = sched
+    ? sched.rightSlots.reduce((sum, s) => sum + s.notes.length + 1, 0)
+    : 0;
+}
+
+function recordHit(tag) {
+  stats.hits++;
+  stats.combo++;
+  stats.score += 100 + Math.min(10, stats.combo) * 10;
+  stats.results.push('hit');
+  stats.lastEvent = { id: `${++eventSeq}:${tag}`, label: 'on-beat' };
+}
+
+function recordMiss(tag, label = 'too-late') {
+  stats.misses++;
+  stats.combo = 0;
+  stats.results.push('miss');
+  stats.lastEvent = { id: `${++eventSeq}:${tag}`, label };
+}
+
+function recordOffBeat(tag) {
+  stats.strays++;
+  stats.combo = 0;
+  stats.lastEvent = { id: `${++eventSeq}:${tag}`, label: 'off-beat' };
+}
 
 const leftFish = createFishState('left');
 const rightFish = createFishState('right');
@@ -711,7 +763,7 @@ function getVisualSessionSec() {
 function getJudgeSessionSec() {
   if (manualSeekLock) return manualSessionSec;
   const lag = Math.max(0, getAudioOutputLatencySec() - JUDGE_ADVANCE_SEC);
-  return Math.max(0, getSessionSec() - lag);
+  return Math.max(0, getSessionSec() - lag - userInputOffsetSec);
 }
 
 function getCurrentPart(beat) {
@@ -720,9 +772,39 @@ function getCurrentPart(beat) {
   return 3;
 }
 
+function resetFutureScheduleFlags(fromSec) {
+  if (!schedule) return;
+  const clearSlots = (slots) => {
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      if (slot.phase === 'done') continue;
+      if (slot.hopTimeSec >= fromSec - 0.05) {
+        slot.hopSfxScheduled = false;
+        slot.hopSfxPlayed = false;
+      }
+      if (slot.exitTimeSec >= fromSec - 0.05) {
+        slot.exitSfxScheduled = false;
+        slot.exitSfxPlayed = false;
+      }
+      for (let j = 0; j < slot.notes.length; j++) {
+        const note = slot.notes[j];
+        if (!note.fired && note.timeSec >= fromSec - 0.05) {
+          note.sfxScheduled = false;
+        }
+        if (note.timeSec - TURN_LEAD_SEC >= fromSec - 0.05) {
+          note.turnScheduled = false;
+        }
+      }
+    }
+  };
+  clearSlots(schedule.leftSlots);
+  clearSlots(schedule.rightSlots);
+}
+
 async function startGame() {
   if (!assetsReady || mode === 'booting') return;
   mode = 'booting';
+  manuallyPaused = false;
 
   try {
     await audio.ensureBooted();
@@ -730,10 +812,11 @@ async function startGame() {
   } catch (err) {
     console.error('Failed to boot SuperSonic:', err);
     mode = 'ready';
-    return;
+    throw err;
   }
 
   schedule = buildThreePartSchedule();
+  resetRunStats(schedule);
   manualSeekLock = false;
   manualSessionSec = 0;
   pausedAtSessionSec = null;
@@ -752,13 +835,73 @@ async function startGame() {
   mode = 'playing';
 }
 
+async function pauseGame() {
+  if (mode !== 'playing' || manuallyPaused) return;
+  pausedAtSessionSec = getSessionSec();
+  manuallyPaused = true;
+  if (audio.ready) {
+    await audio.stopAll();
+    await audio.suspend();
+  }
+}
+
+async function resumeGame() {
+  if (mode !== 'playing' || !manuallyPaused) return;
+  const resumeSec = pausedAtSessionSec !== null ? pausedAtSessionSec : getSessionSec();
+  if (audio.ready) {
+    await audio.resume();
+    const ac = audio.sonic && audio.sonic.audioContext;
+    if (ac && ac.state !== 'running') {
+      throw new Error('Audio not running');
+    }
+  }
+  manuallyPaused = false;
+  pausedAtSessionSec = null;
+  if (!manualSeekLock) {
+    sessionStartNtp = audio.nowNtp() - resumeSec + 0.06;
+    resetFutureScheduleFlags(resumeSec);
+    nextPracticeBarToSchedule = Math.min(PART1_GROOVE_BARS, Math.ceil(resumeSec / (4 * NOMINAL_BEAT)));
+    practiceEndingScheduled = resumeSec >= PART1_GROOVE_BARS * 4 * NOMINAL_BEAT;
+    if (resumeSec >= BGM_START_SESSION_SEC) {
+      bgmScheduled = true;
+      const bgmOffset = Math.max(0, resumeSec - BGM_START_SESSION_SEC);
+      audio.scheduleBgmStart(audio.nowNtp() + 0.06, bgmOffset);
+    } else {
+      bgmScheduled = false;
+    }
+    pumpAudioLookahead(resumeSec);
+  }
+}
+
+async function stopGame() {
+  manuallyPaused = false;
+  pausedAtSessionSec = null;
+  manualSeekLock = false;
+  manualSessionSec = 0;
+  rightShovedOut = null;
+  mode = assetsReady ? 'ready' : 'loading';
+  readyTime = 0;
+  resetRunStats(null);
+  if (audio.ready) {
+    await audio.stopAll();
+  }
+  resetFishForSlot(leftFish, 'salmon', 'entering', null);
+  resetFishForSlot(rightFish, 'salmon', 'entering', null);
+}
+
 async function finishLevelAndResetToReady() {
   stats.runsCompleted++;
-  mode = 'ready';
-  readyTime = 0;
+  manuallyPaused = false;
   manualSeekLock = false;
   pausedAtSessionSec = null;
   rightShovedOut = null;
+  if (IN_SHARED_SHELL) {
+    mode = 'finished';
+    await audio.stopAll();
+    return;
+  }
+  mode = 'ready';
+  readyTime = 0;
   await audio.stopAll();
   resetFishForSlot(leftFish, 'salmon', 'entering', null);
   resetFishForSlot(rightFish, 'salmon', 'entering', null);
@@ -1010,9 +1153,9 @@ function armNextSlotShoveIfPossible(slotIndex) {
 }
 
 function handlePlayerAction(action = 'roast') {
-  if (!assetsReady) return;
+  if (!assetsReady || manuallyPaused) return;
   if (mode === 'ready') {
-    startGame();
+    if (!IN_SHARED_SHELL) startGame();
     return;
   }
   if (mode !== 'playing' || !schedule) return;
@@ -1055,16 +1198,17 @@ function handlePlayerAction(action = 'roast') {
       slot.exitResult = 'hopped';
       slot.phase = 'exiting';
       slot.exitAnimStartSec = visualSec;
-      stats.hits++;
-      stats.exitHits++;
 
-      // Mark any unhit prior roast notes as missed before exiting
+      // Mark any unhit prior roast notes as missed before recording the exit hit
       for (let k = 0; k < slot.notes.length; k++) {
         if (slot.notes[k].result === null) {
           slot.notes[k].result = 'charred';
-          stats.misses++;
+          recordMiss(`skip-${slot.id}-${k}`, 'too-late');
         }
       }
+
+      stats.exitHits++;
+      recordHit(`exit-${slot.id}`);
 
       const allSeared = slot.notes.every((n) => n.result === 'seared');
       rightFish.pose = 'exiting';
@@ -1083,10 +1227,11 @@ function handlePlayerAction(action = 'roast') {
       }
     } else {
       // WRONG KEY: Pressed D during roast phase -> do NOT hop off; char/shock feedback!
-      stats.strays++;
+      recordOffBeat(`wrong-d-${slot.id}`);
       let nextTimeSec = slot.exitTimeSec - 0.12;
       if (closest && minAbsDiff <= CONSUME_MISS_WINDOW) {
         closest.result = 'charred';
+        recordMiss(`wrong-d-note-${slot.id}-${closest.idx}`, 'off-beat');
         if (rightFish.face !== closest.face) {
           rightFish.face = closest.face;
           rightFish.turn = null;
@@ -1105,7 +1250,7 @@ function handlePlayerAction(action = 'roast') {
     if (hitNote) {
       // ON-BEAT A-KEY ROAST HIT! Direct zero-attack audio + instant seared visual!
       hitNote.result = 'seared';
-      stats.hits++;
+      recordHit(`roast-${slot.id}-${hitNote.idx}`);
 
       if (rightFish.pose !== 'on_grill' || rightFish.activeSlotId !== slot.id) {
         resetFishForSlot(rightFish, slot.species, 'on_grill', slot.id);
@@ -1121,8 +1266,8 @@ function handlePlayerAction(action = 'roast') {
       // If another fish follows in this group, the next fish will shove this fish off (Frames 37-42)!
       slot.exitResult = 'missed';
       stats.strays++;
-      stats.misses++;
       stats.exitMisses++;
+      recordMiss(`wrong-a-exit-${slot.id}`, 'off-beat');
       armNextSlotShoveIfPossible(slotIndex);
 
       if (rightFish.pose !== 'on_grill' || rightFish.activeSlotId !== slot.id) {
@@ -1137,10 +1282,11 @@ function handlePlayerAction(action = 'roast') {
       triggerFishChar(rightFish, 0, visualSec, lingerDur);
     } else {
       // OFF-BEAT A PRESS between roast notes -> CHARRED + BGM LPF duck, then recover!
-      stats.strays++;
+      recordOffBeat(`stray-a-${slot.id}`);
       let nextTimeSec = slot.exitTimeSec - 0.12;
       if (closest && minAbsDiff <= CONSUME_MISS_WINDOW) {
         closest.result = 'charred';
+        recordMiss(`stray-a-note-${slot.id}-${closest.idx}`, 'off-beat');
         if (rightFish.face !== closest.face) {
           rightFish.face = closest.face;
           rightFish.turn = null;
@@ -1216,13 +1362,13 @@ function updateGrillTrack(slots, fish, isPlayerSide, nowSec, beat) {
         for (let k = 0; k < slot.notes.length; k++) {
           if (slot.notes[k].result === null) {
             slot.notes[k].result = 'charred';
-            stats.misses++;
+            recordMiss(`sweep-${slot.id}-${k}`, 'too-late');
           }
         }
         if (slot.exitResult === null) {
           slot.exitResult = 'missed';
-          stats.misses++;
           stats.exitMisses++;
+          recordMiss(`sweep-exit-${slot.id}`, 'too-late');
           armNextSlotShoveIfPossible(i);
         }
 
@@ -1414,7 +1560,7 @@ function updateGrillTrack(slots, fish, isPlayerSide, nowSec, beat) {
         }
         if (note.result === null && nowSec > note.timeSec + HIT_LATE_WINDOW) {
           note.result = 'charred';
-          stats.misses++;
+          recordMiss(`late-${slot.id}-${j}`, 'too-late');
           const nextNote = slot.notes[j + 1];
           const nextTimeSec = nextNote ? nextNote.timeSec - 0.12 : slot.exitTimeSec - 0.08;
           const maxRecover = Math.max(0.18, nextTimeSec - nowSec);
@@ -1438,8 +1584,8 @@ function updateGrillTrack(slots, fish, isPlayerSide, nowSec, beat) {
       // Check missed D-key exit after Beat E + HIT_LATE_WINDOW!
       if (slot.exitResult === null && nowSec > slot.exitTimeSec + HIT_LATE_WINDOW) {
         slot.exitResult = 'missed';
-        stats.misses++;
         stats.exitMisses++;
+        recordMiss(`late-exit-${slot.id}`, 'too-late');
         if (slot.hasNextInGroup) {
           // Arm next fish to barge in and shove this lingering fish off at Beat E+1 (Frames 37-42)!
           armNextSlotShoveIfPossible(activeIndex);
@@ -1956,31 +2102,40 @@ function frame(ms) {
     const idlePhase = (readyTime / NOMINAL_BEAT) % 1;
     render(readyTime, idlePhase);
   } else if (mode === 'playing') {
-    const audioNowSec = getSessionSec();
-    updateGame(audioNowSec, dt);
+    if (!manuallyPaused) {
+      const audioNowSec = getSessionSec();
+      updateGame(audioNowSec, dt);
+    }
     const visualSec = getVisualSessionSec();
     const beat = timeToBeat(visualSec);
     const beatPhase = ((beat % 1) + 1) % 1;
     render(visualSec, beatPhase);
+  } else if (mode === 'finished') {
+    render(beatToTime(BGM_END_BEAT), 0);
   }
 }
 
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== undefined && e.button !== 0) return;
+  if (manuallyPaused) return;
+  if (IN_SHARED_SHELL && mode !== 'playing') return;
   e.preventDefault();
   canvas.focus({ preventScroll: true });
   if (mode === 'ready') {
     startGame();
     return;
   }
+  if (mode !== 'playing') return;
   const rect = canvas.getBoundingClientRect();
   const relX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
   handlePlayerAction(relX < 0.5 ? 'roast' : 'exit');
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.repeat) return;
+  if (e.repeat || manuallyPaused) return;
+  if (e.target && e.target.closest && e.target.closest('button, input, a')) return;
   if (mode === 'ready') {
+    if (IN_SHARED_SHELL) return;
     if (
       e.code === 'KeyA' ||
       e.code === 'KeyD' ||
@@ -1994,6 +2149,7 @@ document.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (mode !== 'playing') return;
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
     e.preventDefault();
     handlePlayerAction('roast');
@@ -2005,7 +2161,7 @@ document.addEventListener('keydown', (e) => {
 
 // Cleanly pause & resume SuperSonic timeline when tab loses/regains visibility
 document.addEventListener('visibilitychange', async () => {
-  if (mode !== 'playing' || manualSeekLock) return;
+  if (mode !== 'playing' || manualSeekLock || manuallyPaused) return;
   if (document.hidden) {
     pausedAtSessionSec = getSessionSec();
     await audio.stopAll();
@@ -2015,6 +2171,7 @@ document.addEventListener('visibilitychange', async () => {
     await audio.resume();
     sessionStartNtp = audio.nowNtp() - resumeSec + 0.06;
     pausedAtSessionSec = null;
+    resetFutureScheduleFlags(resumeSec);
 
     nextPracticeBarToSchedule = Math.min(PART1_GROOVE_BARS, Math.ceil(resumeSec / (4 * NOMINAL_BEAT)));
     practiceEndingScheduled = resumeSec >= PART1_GROOVE_BARS * 4 * NOMINAL_BEAT;
@@ -2028,7 +2185,7 @@ document.addEventListener('visibilitychange', async () => {
   }
 });
 
-// Preload all 10 local Figma PNG assets
+// Preload all 12 local Figma PNG assets
 Promise.all(
   Object.entries(ASSET_MANIFEST).map(
     ([key, src]) =>
@@ -2048,9 +2205,12 @@ Promise.all(
   readyTime = 0;
   resetFishForSlot(leftFish, 'salmon', 'entering', null);
   resetFishForSlot(rightFish, 'salmon', 'entering', null);
+}).catch((err) => {
+  assetError = err ? String(err.message || err) : 'Artwork could not load';
+  console.error('[Level04 asset error]', assetError);
 });
 
-// Internal verification hook (zero visual footprint)
+// Internal verification & shared-shell integration hook (zero visual footprint)
 window.__roastGame = {
   audio,
   get state() {
@@ -2058,7 +2218,9 @@ window.__roastGame = {
     const beat = mode === 'playing' ? timeToBeat(sec) : 0;
     return {
       assetsReady,
+      assetError,
       mode,
+      paused: manuallyPaused,
       bpm: BGM_BPM,
       part: mode === 'playing' ? getCurrentPart(beat) : 0,
       timeSec: sec,
@@ -2069,10 +2231,11 @@ window.__roastGame = {
         audioOutputLatencyMs: Number((getAudioOutputLatencySec() * 1000).toFixed(1)),
         visualLagMs: Number((Math.max(0, getAudioOutputLatencySec() - VISUAL_ADVANCE_SEC) * 1000).toFixed(1)),
         judgeLagMs: Number((Math.max(0, getAudioOutputLatencySec() - JUDGE_ADVANCE_SEC) * 1000).toFixed(1)),
+        userOffsetMs: Math.round(userInputOffsetSec * 1000),
         earlyWindowMs: Math.round(HIT_EARLY_WINDOW * 1000),
         lateWindowMs: Math.round(HIT_LATE_WINDOW * 1000),
       },
-      stats: { ...stats },
+      stats: { ...stats, results: [...stats.results] },
       audio: audio.getDebugInfo(),
       schedule,
       leftFish,
@@ -2080,7 +2243,43 @@ window.__roastGame = {
       rightShovedOut,
     };
   },
+  prepareAudio: () => audio.prepareAudio(),
   start: startGame,
+  stop: stopGame,
+  pause: pauseGame,
+  resume: resumeGame,
+  applySettings(values) {
+    if (!values) return;
+    if (typeof values.music === 'number' || typeof values.sfx === 'number') {
+      audio.setMix({
+        music: typeof values.music === 'number' ? values.music / 100 : undefined,
+        sfx: typeof values.sfx === 'number' ? values.sfx / 100 : undefined,
+      });
+    }
+    if (typeof values.offset === 'number' && Number.isFinite(values.offset)) {
+      userInputOffsetSec = values.offset / 1000;
+    }
+    if (typeof values.motion === 'boolean') {
+      reducedMotion = values.motion;
+    }
+  },
+  setMuted(value) {
+    audio.setMix({ muted: !!value });
+  },
+  getSnapshot() {
+    const visualSec = mode === 'playing' ? getVisualSessionSec() : 0;
+    const beat = mode === 'playing' ? timeToBeat(visualSec) : 0;
+    return {
+      score: stats.score,
+      hits: stats.hits,
+      total: stats.totalNotes,
+      combo: stats.combo,
+      results: stats.results,
+      progress: mode === 'finished' ? 1 : (mode === 'playing' ? Math.max(0, Math.min(1, beat / BGM_END_BEAT)) : 0),
+      finished: mode === 'finished',
+      event: stats.lastEvent,
+    };
+  },
   press: handlePlayerPress,
   pressA: () => handlePlayerAction('roast'),
   pressD: () => handlePlayerAction('exit'),

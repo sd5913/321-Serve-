@@ -4,7 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = __dirname;
+const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PORT = Number(process.env.PORT) || 4104;
 
 const MIME_TYPES = {
@@ -17,7 +17,9 @@ const MIME_TYPES = {
   '.wasm': 'application/wasm',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf',
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
   '.flac': 'audio/flac',
@@ -44,7 +46,7 @@ const server = http.createServer((req, res) => {
     return sendError(res, 400, 'Bad Request');
   }
 
-  if (reqPath === '/') reqPath = '/index.html';
+  if (reqPath.endsWith('/')) reqPath += 'index.html';
   if (reqPath === '/favicon.ico') {
     res.writeHead(204, {
       'Cross-Origin-Opener-Policy': 'same-origin',
@@ -115,7 +117,7 @@ function listenOn(port) {
   server.listen(port, '127.0.0.1', () => {
     const addr = server.address();
     const actualPort = typeof addr === 'object' && addr ? addr.port : port;
-    console.log(`Level 04 Roast Fish (SuperSonic COOP/COEP) running at http://127.0.0.1:${actualPort}/`);
+    console.log(`321 Serve! (COOP/COEP) running at http://127.0.0.1:${actualPort}/ (Level 4: /level04/)`);
   });
 }
 
