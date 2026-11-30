@@ -53,6 +53,7 @@ async function begin(){
   if(i)UISounds.play(i===3?'go':'count');
   await delay(800);if(version!==entryVersion)return;
  }
+ if(stage.dataset.countdownOnly==='true'){adapter.stop();$('uiCount').hidden=true;entryMessage('preview-complete','');entryBusy=false;return;}
  try{entryMessage('starting','');await adapter.start();if(version!==entryVersion)return;started=true;frame.inert=false;$('uiIntro').hidden=true;$('uiHud').hidden=false;entryMessage('playing','');frame.contentWindow.focus();}
  catch{entryMessage('awaiting-audio','Tap anywhere to enable sound');}
  finally{entryBusy=false;}
