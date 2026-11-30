@@ -3,21 +3,9 @@
 const host=window.LevelUIHost||parent,direct=host===window;
 const worldWidth=()=>direct?document.getElementById('nativeLayer').clientWidth:innerWidth,worldHeight=()=>direct?document.getElementById('nativeLayer').clientHeight:innerHeight;
 // Keep the original 960x540 interaction coordinates and timings; only fit the world in the shared frame.
-const style=document.createElement('style');style.textContent=`html,body{background:transparent!important;overflow:hidden;width:100%;height:100%}#wrap{position:absolute;left:50%;top:50%;width:960px;height:540px;transform:translate(-50%,-50%) scale(var(--world-scale,1))!important}#game{border-radius:0;box-shadow:none;background:transparent;overflow:visible}#game:before{display:none}#board{left:calc(-1 * var(--world-side,0px));right:calc(-1 * var(--world-side,0px))}#hud,#comboBadge,#feedback,#recipeTitle,#levelTxt,#nextHint,#keySignal,#keys{visibility:hidden!important}#recipes{display:none!important}#clearScreen{visibility:hidden!important}#startScreen{visibility:hidden!important}`;if(direct)style.textContent=style.textContent.replace(/html,body\{[^}]+\}/,'');document.head.append(style);
-// Asset substitution only: retain every native box, animation, chart and audio reference.
-const artBase=new URL('../../level3/',document.currentScript.src),artURL=p=>new URL(p,artBase).href;
-const replacements={S:artURL('runtime/salmon-character-style-1-front.webp'),Kbad:artURL('runtime/squid-character-frightened.webp'),chopClosed:artURL('runtime/hand-chopsticks-pinch.webp?v=direct-1'),chopOpen:artURL('runtime/hand-chopsticks-flick-small.webp?v=direct-1'),chopWide:artURL('runtime/hand-chopsticks-flick-large.webp?v=direct-1')};
-const oldArt=new Map(Object.entries(replacements).map(([key,url])=>[IMG[key],url]));
-Object.assign(IMG,replacements);
-SLICE.S[0]=artURL('runtime/salmon-slice-set-b-5.webp');SLICE.K[0]=artURL('runtime/squid-slice-curved.webp');
-for(const img of document.images){const replacement=oldArt.get(img.getAttribute('src'));if(replacement)img.src=replacement;}
-chopImg.src=IMG.chopClosed;
-const board=artURL('runtime/cutting-board-1.webp'),plate=artURL('runtime/plate-round.webp');
-style.textContent+=`#board{background:transparent url("${board}") center/100% 100% no-repeat;border-color:transparent;box-shadow:none}#plate{background:transparent url("${plate}") center/100% 100% no-repeat;border-color:transparent;box-shadow:none}.plate-inner{background:transparent;border-color:transparent;box-shadow:none}`;
-let artReady=false;
-const activeArt=[...Object.values(replacements),SLICE.S[0],SLICE.K[0],board,plate];
-Promise.all(activeArt.map(src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Artwork could not load'));img.src=src;if(img.complete&&img.naturalWidth)resolve(img);}))).then(()=>{artReady=true;}).catch(()=>{window.LevelUIAssetError='Could not load the level artwork.';host.document.getElementById('uiAnnounce').textContent='Could not load the level artwork. Please reload.';});
-window.Level3Art=Object.freeze({replacements:Object.freeze({...replacements}),slices:Object.freeze({S:SLICE.S[0],K:SLICE.K[0]}),board,plate});
+const style=document.createElement('style');style.textContent=`html,body{background:transparent!important;overflow:hidden;width:100%;height:100%}#wrap{position:absolute;left:50%;top:50%;width:960px;height:540px;transform:translate(-50%,-50%) scale(var(--world-scale,1))!important}#game{border-radius:0;box-shadow:none;background:transparent;overflow:visible}#game:before{display:none}#board{left:calc(-1 * var(--world-side,0px));right:calc(-1 * var(--world-side,0px))}#hud,#comboBadge,#feedback,#levelTxt,#nextHint,#keySignal,#keys{visibility:hidden!important}#clearScreen{visibility:hidden!important}#startScreen{visibility:hidden!important}`;if(direct)style.textContent=style.textContent.replace(/html,body\{[^}]+\}/,'');document.head.append(style);
+// Preserve original artwork, board, plate and order hints from today's native build.
+let artReady=true;
 function fit(){const scale=worldHeight()/540;document.documentElement.style.setProperty('--world-scale',scale);document.documentElement.style.setProperty('--world-side',Math.max(0,(worldWidth()/scale-960)/2)+'px');}addEventListener('resize',fit);fit();
 style.textContent+='#game:focus{outline:none}';
 // Native landing effects read viewport rectangles; convert them back to the unchanged world coordinates after scaling.

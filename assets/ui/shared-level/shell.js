@@ -83,7 +83,7 @@ function connectNative(){
  clearInterval(nativePoll);
  const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.settings?.(window.ServeSettings?.get());adapter.mute(muted);adapter.prepare().catch(()=>{});if(level===2&&frame.contentWindow.FishTutorial){$('uiIntro').hidden=true;frame.contentWindow.FishTutorial.present(begin);}else begin();return;}setTimeout(waitReady,100);};
  if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
- const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=complete-settings-1':level===4?'roast-adapter.js?v=level4-1':'sushi-adapter.js?v=complete-settings-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
+ const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=complete-settings-1':level===4?'roast-adapter.js?v=level4-1':'sushi-adapter.js?v=level3-native-parity-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
 }
 // Unlock as part of existing navigation/Continue gestures, before asynchronous asset work.
 function tryPrepareEarly(event){

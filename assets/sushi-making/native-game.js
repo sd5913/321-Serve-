@@ -5,18 +5,18 @@
    ============================================================ */
 
 const IMG={
-  S:'../level3/runtime/salmon-character-style-1-front.webp',
+  S:'assets/salmon.png',
   K:'assets/squid.png',
-  Kbad:'../level3/runtime/squid-character-frightened.webp',
+  Kbad:'assets/squid_surprise.png',
   Sbad:'assets/salmon_shocked.png',
-  chopOpen:'../level3/runtime/hand-chopsticks-flick-small.webp?v=direct-1',
-  chopClosed:'../level3/runtime/hand-chopsticks-pinch.webp?v=direct-1',
-  chopWide:'../level3/runtime/hand-chopsticks-flick-large.webp?v=direct-1'
+  chopOpen:'assets/chop_open.png',
+  chopClosed:'assets/chop_closed.png',
+  chopWide:'assets/chop_wide.png'
 };
 /* ：，， */
 const SLICE={
-  S:['../level3/runtime/salmon-slice-set-b-5.webp'],
-  K:['../level3/runtime/squid-slice-curved.webp']
+  S:['assets/plate_salmon.png'],
+  K:['assets/plate_squid.png']
 };
 Object.values(IMG).forEach(s=>{const i=new Image();i.src=s;});
 Object.values(SLICE).flat().forEach(s=>{const i=new Image();i.src=s;});
@@ -25,7 +25,7 @@ Object.values(SLICE).flat().forEach(s=>{const i=new Image();i.src=s;});
    WHOOSH = seconds of each whoosh inside one loop of the new music. */
 const WHOOSH=[1.881,3.715,3.942,6.240,6.681,7.158,7.616,8.063,8.949,9.886,10.234,10.786,11.244,11.688,12.608,13.520,13.973,14.425,14.878,15.343,16.242,17.154,18.059,18.866,19.817,20.782,21.216,21.699,22.152,22.640,23.516,24.422,25.002,25.339,26.238,27.156,28.061,28.741,28.973,29.884,30.790,31.684,32.607,33.512,33.965,34.470,34.940,35.329,35.840,36.270];
 const BGM_LOOP=36.616;
-const FINAL_BGM=window.SushiFileAudio || 'assets/final_bgm.mp3';
+const FINAL_BGM='assets/final_bgm.mp3';
 const TRAVEL_MS=1400;      /* fish travel time: dense whooshes -> tightly packed fish */
 const HIT_WINDOW=150;      /* tight so adjacent whooshes never cross-judge */
 const PLATE_SIZE=10;       /* every 10 fish fill one plate (visual grouping only) */
@@ -145,7 +145,7 @@ function updateHUD(bump){
   const ce=$('#combo');
   ce.textContent=combo>1?`Combo x${combo}`:'';
   const caught=fishList.filter(f=>f.state==='hit').length;
-  $('#levelTxt').textContent=`Sashimi Shimmy · ${caught}/${TOTAL_FISH}`;
+  $('#levelTxt').textContent=`Sushi Making · ${caught}/${TOTAL_FISH}`;
   /* reflect caught fish in recipe mini icons */
   document.querySelectorAll('#recipes .rplate').forEach((pd,pi)=>{
     const lo=pi*PLATE_SIZE,hi=Math.min(lo+PLATE_SIZE,TOTAL_FISH);
@@ -455,7 +455,7 @@ function checkPlate(){
       running=false;if(raf){cancelAnimationFrame(raf);raf=null;}
       stopBgm();
       const caught=fishList.filter(f=>f.state==='hit').length;
-      $('#clearTitle').textContent='Sashimi Shimmy Complete!';
+      $('#clearTitle').textContent='Sushi Making Complete!';
       $('#clearDesc').textContent=`Score ${score} · Max Combo ${maxCombo}. ${caught} of ${TOTAL_FISH} whooshes caught!`;
       $('#btnNext').textContent='Play Again';
       $('#clearScreen').classList.remove('hidden');
@@ -730,4 +730,3 @@ function resize(){
   $('#wrap').style.transform=`scale(${s})`;
 }
 window.addEventListener('resize',resize);resize();
-
