@@ -2,6 +2,8 @@
 
 [Project README](../README.md) · [Playtest evidence](playtest-log.md) · [Changelog](CHANGELOG.md)
 
+**Contributor / 记录人：XIE Tianqi**
+
 Updated: **1 December 2026**. Weeks run Monday–Sunday; dates use Hong Kong time (UTC+8).
 
 This record documents my individual work on the project’s overall visual design, artwork and asset preparation, visual feedback, and integration. The focus is on adapting visuals to each level’s gameplay and creating a consistent visual system across tutorials, formal gameplay, level selection, pause/settings and results, including AI-assisted implementation.
