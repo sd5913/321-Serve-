@@ -11,7 +11,7 @@ const image=(path,alt,cls='')=>`<img class="${cls}" src="${asset(path)}" alt="${
 const button=(id,path,alt,cls='')=>`<button id="${id}" class="image-button ${cls}" type="button" aria-label="${alt}">${image(path,alt)}</button>`;
 const layer=document.createElement('div');layer.className='ui-layer';
 layer.innerHTML=`<div id="uiHud" hidden><span id="uiScore" class="ui-score">000000</span>${button('uiPause','buttons/pause.svg','Pause','ui-pause')}<img id="uiJudgment" class="ui-judgment" alt="" hidden><div class="ui-beat-hud" id="uiBeatHud" role="img" aria-label="Four-input judgment group">${'<i class="ui-dot"></i>'.repeat(4)}</div><span id="uiCombo" class="ui-combo">0 COMBO</span><div id="uiDirections" class="ui-directions" ${level===2?'':'hidden'}><button data-direction="left" aria-label="Jump left">←</button><button data-direction="up" aria-label="Jump up">↑</button><button data-direction="right" aria-label="Jump right">→</button></div><div class="ui-progress"><i id="uiProgress"></i></div></div>
-<section id="uiIntro" class="ui-cover ui-intro ui-count-in" aria-label="Countdown" tabindex="0"><img id="uiCount" class="ui-count-art" alt="" hidden><p id="uiEntryMessage" class="ui-entry-message" role="status">Loading…</p>${button('uiBack','tutorial/controls/back.svg','Back to levels','ui-back')}</section>
+<section id="uiIntro" class="ui-cover ui-intro ui-count-in" aria-label="Countdown" tabindex="0"><div class="tutorial-theme-bg" data-tutorial-theme="${level}" aria-hidden="true"><i class="block-left"></i><i class="block-right"></i><i class="block-bottom"></i><i class="block-top"></i></div><img id="uiCount" class="ui-count-art" alt="" hidden><p id="uiEntryMessage" class="ui-entry-message" role="status">Loading…</p>${button('uiBack','tutorial/controls/back.svg','Back to levels','ui-back')}</section>
 <section id="uiPaused" class="ui-cover" hidden><div class="ui-panel" role="dialog" aria-modal="true" aria-label="Paused">${image('titles/paused.svg','PAUSED','ui-panel-title')}${button('uiResume','buttons/unified/resume.svg','Resume','ui-resume')}${button('uiRestart','buttons/unified/restart.svg','Restart','ui-restart')}${button('uiHome','buttons/unified/home-pause.svg','Home','ui-home')}<button id="uiSettings" class="ui-settings-link">${image('buttons/unified/settings-pause.svg','SETTINGS')}</button></div></section>
 <section id="uiSettingsPanel" class="ui-cover" hidden><div class="ui-panel" role="dialog" aria-modal="true" aria-label="Settings">${image('titles/settings.svg','SETTINGS','ui-panel-title')}<div class="ui-setting-body"><button id="uiMuteSettings" data-settings-type>SOUND ON</button><p>Sound uses this level’s original audio mix.</p></div>${button('uiSettingsBack','buttons/unified/back.svg','Back','ui-settings-back')}</div></section>
 <section id="uiQuit" class="ui-cover ui-quit" hidden><div class="ui-panel" role="dialog" aria-modal="true" aria-label="Quit game?">${image('titles/quit-game.svg','QUIT GAME?','ui-panel-title')}${image('labels/progress-will-be-lost.svg','Your progress will be lost.','ui-quit-message')}${button('uiCancelQuit','buttons/unified/cancel.svg','Cancel','ui-resume')}${button('uiConfirmQuit','buttons/unified/quit.svg','Quit','ui-home')}</div></section>
@@ -36,15 +36,15 @@ function entryMessage(state,text){stage.dataset.entryState=state;$('uiEntryMessa
 async function begin(){
  if(!adapter||!adapter.ready()||entryBusy)return;
  entryBusy=true;const version=++entryVersion;started=false;frame.inert=true;adapter.stop();hideModals();paused=false;finished=false;lastEvent='';feedbackUntil=0;$('uiJudgment').hidden=true;$('uiResults').hidden=true;$('uiHud').hidden=true;$('uiIntro').hidden=false;dots.forEach(d=>d.removeAttribute('data-result'));
+ const preparingAudio=adapter.prepare();preparingAudio.catch(()=>{});
  entryMessage('loading-countdown','Loading countdown…');
  try{await deadline(countReady,15000);}catch{entryBusy=false;entryMessage('error','Countdown could not load. Tap to retry.');return;}
  $('uiCount').src=countFiles[0];$('uiCount').alt='3';$('uiCount').hidden=false;
- UISounds.play('count');
  let timeout;
- try{entryMessage('preparing-audio','');await Promise.race([adapter.prepare(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Audio gesture needed')),700);})]);}
+ try{entryMessage('preparing-audio','');await Promise.race([preparingAudio,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Audio gesture needed')),700);})]);}
  catch{clearTimeout(timeout);entryBusy=false;entryMessage('awaiting-audio','Tap anywhere to enable sound');return;}
  clearTimeout(timeout);if(version!==entryVersion)return;
- entryMessage('countdown','');
+ entryMessage('countdown','');UISounds.play('count');
  for(let i=0;i<countFiles.length;i++){
   $('uiCount').src=countFiles[i];$('uiCount').alt=['3','2','1','GO!'][i];$('uiCount').dataset.step=String(i);$('uiCount').classList.toggle('is-number',i<3);$('uiAnnounce').textContent=$('uiCount').alt;
   if(i)UISounds.play(i===3?'go':'count');
@@ -77,10 +77,18 @@ function connectNative(){
  if(!engineReady)return;
  doc.__sharedUIAttached=true;
  clearInterval(nativePoll);
- const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.mute(muted);if(level===2&&frame.contentWindow.FishTutorial){$('uiIntro').hidden=true;frame.contentWindow.FishTutorial.present(begin);}else begin();return;}setTimeout(waitReady,100);};
+ const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.mute(muted);adapter.prepare().catch(()=>{});if(level===2&&frame.contentWindow.FishTutorial){$('uiIntro').hidden=true;frame.contentWindow.FishTutorial.present(begin);}else begin();return;}setTimeout(waitReady,100);};
  if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
  const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=tutorial-music-1':'sushi-adapter.js?v=direct-1',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
 }
+// Unlock as part of existing navigation/Continue gestures, before asynchronous asset work.
+function tryPrepareEarly(event){
+ const status=stage.dataset.entryState;
+ if(!adapter||!adapter.ready()||paused||finished||!['loading','loading-countdown','awaiting-audio','tutorial-intro','tutorial-explain','tutorial-turn','tutorial-complete'].includes(status))return;
+ if(event?.target?.closest('#uiPaused,#uiSettingsPanel,#uiQuit,.fish-tutorial-paused'))return;
+ adapter.prepare().catch(()=>{});
+}
+for(const type of ['pointerdown','touchend','keydown'])document.addEventListener(type,tryPrepareEarly,{capture:true,passive:true});
 frame.addEventListener('load',connectNative);
 // Check actual engine readiness rather than requiring the entire child page to finish loading.
 const nativePoll=setInterval(connectNative,100);

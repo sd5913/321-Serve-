@@ -29,6 +29,8 @@ function gesture(event){
 }
 document.addEventListener('pointerdown',gesture,{capture:true,passive:true});
 document.addEventListener('keydown',gesture,true);
+document.addEventListener('touchend',gesture,{capture:true,passive:true});
+document.addEventListener('click',gesture,true);
 document.getElementById('playLevel').addEventListener('click',pause,true);
 document.getElementById('sound').addEventListener('click',sync);
 volume.addEventListener('input',sync);
@@ -37,7 +39,8 @@ window.addEventListener('pageshow',sync);window.addEventListener('pagehide',paus
 const observer=new MutationObserver(sync);
 for(const id of ['overlay','levelSelect','tutorial','emptyLevel','results'])observer.observe(document.getElementById(id),{attributes:true,attributeFilter:['hidden']});
 track.addEventListener('play',()=>{if(!allowed()||muted)pause();});
-track.addEventListener('canplay',sync);
+for(const event of ['loadeddata','canplay','canplaythrough'])track.addEventListener(event,sync);
+window.addEventListener('focus',sync);
 window.ServeMenuMusic=Object.freeze({sync,pause,allowed});
 sync();
 })();
