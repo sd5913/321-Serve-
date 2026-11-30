@@ -40,7 +40,7 @@
   .ring{position:absolute;border:3px solid currentColor;border-radius:50%;pointer-events:none;}
 
   /* ---------- ：（ +  + ）， ---------- */
-  #board{position:absolute;left:0;right:0;top:262px;height:52px;z-index:2;
+  #board{position:absolute;left:0;right:0;top:424px;height:52px;z-index:2;
          background:#eda962;
          border-top:3px solid #1c253d;
          border-bottom:5px solid #a55b42;
@@ -49,7 +49,7 @@
                     inset 0 -12px 0 rgba(139,80,45,.28);}
 
   /* ---------- ： +  + （） ---------- */
-  #plate{position:absolute;left:50%;top:376px;width:280px;height:280px;
+  #plate{position:absolute;left:50%;top:112px;width:280px;height:280px;
          transform:translateX(-50%);border-radius:50%;background:var(--cream);
          border:4px solid var(--ink);padding:5px;z-index:3;
          box-shadow:0 -4px 14px rgba(23,34,65,.14),inset 0 2px 5px rgba(255,255,255,.7);}
@@ -70,7 +70,7 @@
   /* ---------- ： ----------
       .fish  Web Animations （， rAF ）；
       img ， transform 。 */
-  #lane{position:absolute;left:0;right:0;top:198px;height:64px;z-index:6;pointer-events:none;}
+  #lane{position:absolute;left:0;right:0;top:360px;height:64px;z-index:6;pointer-events:none;}
   .fish{position:absolute;top:0;left:0;width:64px;height:64px;will-change:transform;}
   .fish img{width:100%;height:100%;object-fit:contain;display:block;
         filter:drop-shadow(0 2px 1px rgba(23,34,65,.12));transform-origin:center bottom;
@@ -82,13 +82,13 @@
   .fish.near img{filter:drop-shadow(0 0 10px var(--gold)) drop-shadow(0 2px 2px rgba(23,34,65,.2));}
 
   /* ---------- ：， ---------- */
-  #hitline{position:absolute;left:600px;top:190px;width:64px;height:80px;z-index:7;pointer-events:none;}
+  #hitline{position:absolute;left:600px;top:352px;width:64px;height:80px;z-index:7;pointer-events:none;}
   #hitline .circle{position:absolute;left:8px;top:6px;width:48px;height:48px;border-radius:50%;
         border:2px solid rgba(255,255,255,.65);box-shadow:0 0 0 0 rgba(255,255,255,.45);}
   #hitline .dot{position:absolute;left:29px;top:27px;width:6px;height:6px;border-radius:50%;
         background:rgba(255,255,255,.85);}
   /* ： + ， */
-  #nextHint{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:8;
+  #nextHint{position:absolute;left:50%;top:312px;transform:translateX(-50%);z-index:8;
         display:flex;align-items:center;gap:8px;pointer-events:none;
         background:rgba(23,34,65,.42);border-radius:20px;padding:4px 14px;
         box-shadow:0 2px 8px rgba(23,34,65,.2);}
@@ -112,11 +112,11 @@
   .fish.near{filter:drop-shadow(0 0 10px var(--gold)) drop-shadow(0 2px 2px rgba(23,34,65,.2));}
 
   /* ---------- ： ---------- */
-  #chop{position:absolute;right:-6px;top:66px;width:330px;z-index:9;pointer-events:none;
+  #chop{position:absolute;right:-6px;top:228px;width:330px;z-index:9;pointer-events:none;
         transform-origin:82% 58%;transition:transform .09s ease-out;}
   #chop img{width:100%;display:block;}
-  #chop.hit{transform:rotate(-6deg) translate(-5px,3px) scale(.98);}
-  #chop.fling{transform:rotate(12deg) translate(9px,-15px);}
+  #chop.hit{transform:rotate(9deg) translate(-6px,-18px) scale(1.02);}
+  #chop.fling{transform:rotate(16deg) translate(4px,-26px);}
 
   /* ---------- ： ---------- */
   #recipes{position:absolute;left:16px;top:14px;z-index:12;display:flex;gap:7px;}
@@ -511,9 +511,9 @@ function updateHUD(bump){
    ，、；。
    ：→，→，。
    ，、，。 ---------------- */
-const PLATE_W=76, PLATE_H=114;   /* （） */
+const PLATE_W=104, PLATE_H=156;   /* （） */
 /* （2）：， */
-const RING_CX=131, RING_CY=80, R=42;
+const RING_CX=131, RING_CY=131, R=44;
 function slotPos(index,total){
   const n=Math.max(1,total),a=(index/n)*2*Math.PI;
   const px=RING_CX+R*Math.sin(a),py=RING_CY-R*Math.cos(a);
@@ -578,7 +578,7 @@ function flyFish(el,type,ok,index,total){
     /* ：「」，， */
     flyer.style.zIndex='80';
     flyer.style.filter='drop-shadow(0 0 18px rgba(255,120,120,.9)) drop-shadow(0 8px 10px rgba(23,34,65,.35))';
-    const cx=480-sx-size/2, cy=250-sy-size/2;
+    const cx=370-sx-size/2, cy=250-sy-size/2;
     const tilt=(sx<480?-12:12);
     const anim=flyer.animate([
       {transform:'translate(0,0) rotate(0deg) scale(1)',opacity:1,offset:0},
@@ -755,7 +755,7 @@ function judge(side){
   }
   if(!hit.el){ spawnFishEl(hit); }
   hit.state='moving';
-  const px=sxOf(hit),py=262;
+  const px=sxOf(hit),py=392;
   const diff=Math.abs(hit.hitTime-now);
   const grade=diff<=hitWindow?'PERFECT':'GOOD';
   const want=side==='L'?'S':'K';
@@ -947,7 +947,7 @@ function demoCatch(side){
   demoTone('hit');
   pressAnim(side);keySignal(side);chopFx('hit');pulseHitline();shakeGame();
   feedback('PERFECT','#ffd166');
-  burst(632,262,'#ffd166',12);burst(632,262,'#fff',6);
+  burst(632,392,'#ffd166',12);burst(632,392,'#fff',6);
   try{w.anim.cancel();}catch(e){}
   flyFish(w.wrap,w.type,true,w.opt.index||0,PLATE_SIZE);
   demoAfter(()=>w.resolve(),w.opt.gap||720);

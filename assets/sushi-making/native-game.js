@@ -166,9 +166,9 @@ function updateHUD(bump){
    ，、；。
    ：→，→，。
    ，、，。 ---------------- */
-const PLATE_W=76, PLATE_H=114;   /* （） */
+const PLATE_W=104, PLATE_H=156;   /* （） */
 /* （2）：， */
-const RING_CX=131, RING_CY=80, R=42;
+const RING_CX=131, RING_CY=131, R=44;
 function slotPos(index,total){
   const n=Math.max(1,total),a=(index/n)*2*Math.PI;
   const px=RING_CX+R*Math.sin(a),py=RING_CY-R*Math.cos(a);
@@ -233,7 +233,7 @@ function flyFish(el,type,ok,index,total){
     /* ：「」，， */
     flyer.style.zIndex='80';
     flyer.style.filter='drop-shadow(0 0 18px rgba(255,120,120,.9)) drop-shadow(0 8px 10px rgba(23,34,65,.35))';
-    const cx=480-sx-size/2, cy=250-sy-size/2;
+    const cx=370-sx-size/2, cy=250-sy-size/2;
     const tilt=(sx<480?-12:12);
     const anim=flyer.animate([
       {transform:'translate(0,0) rotate(0deg) scale(1)',opacity:1,offset:0},
@@ -410,7 +410,7 @@ function judge(side){
   }
   if(!hit.el){ spawnFishEl(hit); }
   hit.state='moving';
-  const px=sxOf(hit),py=262;
+  const px=sxOf(hit),py=392;
   const diff=Math.abs(hit.hitTime-now);
   const grade=diff<=hitWindow?'PERFECT':'GOOD';
   const want=side==='L'?'S':'K';
@@ -602,7 +602,7 @@ function demoCatch(side){
   demoTone('hit');
   pressAnim(side);keySignal(side);chopFx('hit');pulseHitline();shakeGame();
   feedback('PERFECT','#ffd166');
-  burst(632,262,'#ffd166',12);burst(632,262,'#fff',6);
+  burst(632,392,'#ffd166',12);burst(632,392,'#fff',6);
   try{w.anim.cancel();}catch(e){}
   flyFish(w.wrap,w.type,true,w.opt.index||0,PLATE_SIZE);
   demoAfter(()=>w.resolve(),w.opt.gap||720);
