@@ -36,3 +36,7 @@
 #tutorialContinue,.fish-tutorial-next,.beat-hud,.tutorial-beat-hud,.ui-beat-hud{bottom:var(--hud-frame-inset)!important}
 #startSettings,#levelSettings,.unified-settings-icon{right:var(--hud-frame-inset)!important;bottom:var(--hud-frame-inset)!important}
 .serve-combo{left:var(--hud-frame-inset)!important}
+
+/* Match pause geometry while preserving the approved settings content scale. */
+.settings-panel,#uiSettingsPanel .ui-panel{width:var(--hud-panel-width)!important;aspect-ratio:670/760!important;transform:none!important}
+.settings-panel .settings-sections,#uiSettingsPanel .settings-sections{transform:scale(.666667);transform-origin:top left;width:117%!important;height:67.5%!important;left:11%;top:27%}
