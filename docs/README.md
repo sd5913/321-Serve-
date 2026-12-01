@@ -4,6 +4,8 @@
 
 [每周开发记录 / Weekly development record](weekly-progress.md)：目标、完成工作、反馈、阻碍与下一步；区分已接入与本地预览。
 
+[游戏设定：结算百分比与判定口径](guides/result-percentages.md)：当前公式、明细分母、差异原因与待采用方案。
+
 ## 试玩与开发
 
 | 需要做什么 | 从这里开始 |
