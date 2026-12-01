@@ -1,5 +1,11 @@
 # 更新记录
 
+## 2026-12-01 · DEMO stamp and shared HUD
+
+- Integrated approved animated DEMO stamp assets and upper-area random placement; sound hook prepared.
+- Unified confirmation dialogs, footer alignment, SKIP, formal COMBO and Level 1 rail/bounce visuals.
+- Updated weekly development and playtest records; gameplay/music unchanged.
+
 现行操作见[试玩指南](guides/play.md)。原始说明与早期细节见[旧版 README 存档](archive/README-before-reorganization.md)。
 
 ## 2026-11-24 · 饭团谱面、音频和浏览器表现

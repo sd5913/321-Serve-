@@ -353,8 +353,9 @@ function drawSmoke(age,charge,outletX,outletY) {
 // Display geometry only: table.png is stretched to the full canvas.
 // Rail inner edges are at y=62/852 and x=1783/1846 in the original artwork.
 function bounceRailGeometry(sceneLeft, sceneWidth) {
-  const topRail = (675 * (62 / 852) - 61) * (1950 / 1200);
-  const rightRail = sceneLeft + sceneWidth * (1783 / 1846);
+  const railPixels=canvas.height*.10;
+  const topRail=(railPixels/(canvas.height/675)-61)*(1950/1200);
+  const rightRail=sceneLeft+sceneWidth*(1-railPixels/canvas.width);
   // Loose-rice PNG has transparent padding. Account for the existing .44 impact squash.
   const topRadius = 368 * (0.5 - 224 / 1024) / 1.44;
   const rightRadius = 552 * (1180 / 1536 - 0.5) * 0.56;
@@ -367,6 +368,9 @@ function draw(t) {
   c.setTransform(1,0,0,1,0,0);
   c.clearRect(0,0,canvas.width,canvas.height);
   c.drawImage(assets.table,0,0,canvas.width,canvas.height);
+  const railPixels=canvas.height*.10,tw=assets.table.width,th=assets.table.height;
+  c.drawImage(assets.table,1783,0,tw-1783,th,canvas.width-railPixels,0,railPixels,canvas.height);
+  c.drawImage(assets.table,0,0,tw,63,0,0,canvas.width,railPixels);
   c.setTransform(scale,0,0,scale,(canvas.width-1200*scale)/2,0);
   c.save();
   c.translate(0, 61);
@@ -635,7 +639,7 @@ async function skipTutorial() {
 function showGameplay(){$('demoLabel').hidden=lessonMode!=='demo';$('phase').hidden=lessonMode==='level'&&!LEVEL_UI_GUIDES.phase;$('skipTutorial').hidden=lessonMode==='level';$('tutorialBack').hidden=lessonMode==='level';for(const id of ['overlay','tutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','levelSelect','emptyLevel'])$(id).hidden=true;for(const id of ['pause','gameInfo','progressTrack'])$(id).hidden=false;resizeCanvas();}
 function showTutorial(){if(state!=='ready')return;tutorialFlow.intro();}
 function goHome(){tutorialFlow.cancel();if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['demoLabel','tutorial','skipTutorial','tutorialBack','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
-function openSettings(){if(state==='playing')pause();$('settings').hidden=false;$('musicVolume').focus();}
+function openSettings(){if(state==='playing')pause();$('modal').hidden=true;$('settings').hidden=false;$('musicVolume').focus();}
 function sliderFill(el){el.style.setProperty('--fill',((Number(el.value)-Number(el.min||0))/(Number(el.max||100)-Number(el.min||0))*100)+'%');}
 function resizeCanvas(){
   const {width,height}=canvas.getBoundingClientRect();
@@ -657,14 +661,14 @@ $('pause').onclick=()=>state==='paused'?resume():pause();
 $('pauseHome').onclick=()=>{$('quitDialog').hidden=false;$('cancelQuit').focus();};
 $('cancelQuit').onclick=()=>{$('quitDialog').hidden=true;$('resume').focus();};
 $('confirmQuit').onclick=goHome;$('resultHome').onclick=goHome;
-$('startSettings').onclick=openSettings;$('settingsToggle').onclick=openSettings;$('settingsBack').onclick=()=>{$('settings').hidden=true;(state==='paused'?$('resume'):$('startSettings')).focus();};
+$('startSettings').onclick=openSettings;$('settingsToggle').onclick=openSettings;$('settingsBack').onclick=()=>{$('settings').hidden=true;if(state==='paused')$('modal').hidden=false;(state==='paused'?$('resume'):$('startSettings')).focus();};
 $('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:SFX_VOLUME;$('sound').textContent='SOUND '+(muted?'OFF':'ON');$('sound').setAttribute('aria-pressed',String(muted));UISounds.toggle();};
 $('musicVolume').oninput=e=>{if(soundtrack)soundtrack.uiMusicGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};
 $('sfxVolume').oninput=e=>{if(soundtrack)soundtrack.uiSfxGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector('.game').requestFullscreen().catch(()=>{});};
 $('offset').oninput=e=>{offset=Number(e.target.value);$('offsetLabel').textContent=offset+' ms';};$('motion').onchange=e=>{reduce=e.target.checked;};
 canvas.tabIndex=0;canvas.onpointerdown=e=>{if(e.button!==0||e.pointerType==='touch')return;const bounds=canvas.getBoundingClientRect();hit(e.clientX-bounds.left>bounds.width/2?'d':'a');};
-document.addEventListener('keydown',e=>{if(e.target.matches('input')||e.target.closest('#audioStudio'))return;if(['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat){if(e.code==='Space'&&e.target.matches('button'))return;e.preventDefault();if(state==='ready')showTutorial();else hit(e.code==='KeyD'?'d':'a');}if(e.code==='Escape'&&state==='playing'){e.preventDefault();UISounds.play('pause');pause();}});
+document.addEventListener('keydown',e=>{if(window.HUDConfirm?.isOpen)return;if(e.target.matches('input')||e.target.closest('#audioStudio'))return;if(['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat){if(e.code==='Space'&&e.target.matches('button'))return;e.preventDefault();if(state==='ready')showTutorial();else hit(e.code==='KeyD'?'d':'a');}if(e.code==='Escape'&&state==='playing'){e.preventDefault();UISounds.play('pause');pause();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 studio=new AudioStudio({groups:levelServings,chart:levelChart,getAudio:()=>audio,getSoundtrack:()=>soundtrack,pauseGame:pause});
 Promise.all(Object.entries(assetPaths).map(([n,path])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{assets[n]=img;resolve();};img.onerror=()=>reject(new Error(n));img.src=path;}))).then(()=>{state='ready';$('start').disabled=false;}).catch(e=>{$('status').textContent='Could not load artwork: '+e.message;});requestAnimationFrame(loop);

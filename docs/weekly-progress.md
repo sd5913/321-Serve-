@@ -70,6 +70,15 @@ This record documents my individual work on the project’s overall visual desig
 - **Next steps / 下一步:** Test all four result screens, verify displayed breakdowns against actual judgments, and record any readability or interaction issues / 检查四关结算、明细与实际判定是否对应，并记录可读性和交互问题。
 - **Evidence / 依据:** [Receipt integration](https://github.com/sd5913/321-Serve-/commit/4f232ba), [shared design notes](guides/receipt-results.md), [background and asset notes](../assets/ui/elements/result/receipt/README.md).
 
+### 1 December · DEMO stamp and shared HUD polish / 示范印章与共用界面
+
+- **Completed / 已同步:** Added a transparent navy circular DEMO stamp with logo and level name. Each demonstration presses the stamp down, rebounds and holds; positions vary within the upper/middle area with ±5–15° rotation. Practice hides the stamp; pause/resume retains its position. Four level assets are included; currently integrated with the existing Level 1 and 2 tutorials. A `demo-stamp-impact` event is ready for future sound; no stamp sound has been added.
+- **UI / 界面:** Removed tutorial top-left lesson text and tutorial COMBO; formal COMBO sits at lower left, vertically centered with the rhythm dots. Standardised HOME/RESTART confirmations, modal bars, Settings BACK and thin italic confirmation text. Updated SKIP, centred CONTINUE, symmetric footer margins, pause alignment, selector dot spacing and settings-icon placement. Adjusted Level 1 table rails and rice visual bounce contact positions without changing chart, judgment timing or music.
+- **Feedback / 反馈:** Repeated local screenshot reviews led to a medium rail thickness, restored Settings controls, balanced footer spacing, and upper-half stamp placement. Contributor approved this local version for synchronisation.
+- **Checks / 检查:** Browser checks loaded all four entries without page script errors and exercised HOME/RESTART confirmation visibility and cancellation. Pause bars measured equally; selector dot midpoint and START/BACK/settings bottom alignment were measured. These are automated browser checks, not a new player or physical-phone test.
+- **Next / 下一步:** Pair the stamp contact with the planned sound, then review on the target phone. Preserve the current game rules and soundtrack.
+- **Evidence / 依据:** [Stamp module](../assets/ui/demo-stamp.js), [shared HUD](../assets/ui/hud-review.js), [layout rules](../assets/ui/hud-review.css), [stamp assets](../assets/ui/elements/tutorial/demo-stamps/README.md).
+
 ## Continue the record · 后续填写
 
 Append one short entry each week. Distinguish **shipped**, **local-only**, **awaiting a decision** and **not tested**. Link a relevant screenshot, asset, change or test record when available; use it to explain a decision rather than report activity totals.

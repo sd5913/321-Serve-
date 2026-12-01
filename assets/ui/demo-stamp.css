@@ -1,0 +1,3 @@
+/* Local study: fixed mono-color stamp, positioned once per demonstration. */
+#demoLabel,#fishLessonDemo{display:none!important}
+.demo-round-stamp{position:absolute;z-index:6;width:14.2%;height:auto;aspect-ratio:1;object-fit:contain;pointer-events:none;user-select:none;transform:translate(-50%,-50%) rotate(var(--stamp-angle));transform-origin:center;will-change:transform,opacity;}
