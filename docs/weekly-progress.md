@@ -79,6 +79,11 @@ This record documents my individual work on the project’s overall visual desig
 - **Next / 下一步:** Pair the stamp contact with the planned sound, then review on the target phone. Preserve the current game rules and soundtrack.
 - **Evidence / 依据:** [Stamp module](../assets/ui/demo-stamp.js), [shared HUD](../assets/ui/hud-review.js), [layout rules](../assets/ui/hud-review.css), [stamp assets](../assets/ui/elements/tutorial/demo-stamps/README.md).
 
+### 1 December · HUD alignment follow-up
+
+- Corrected rhythm-dot HUD and footer buttons to share the same bottom baseline; pause uses the matching top inset. Left/right navigation and utility controls share symmetric margins.
+- Browser geometry checks passed for all four entries at 1358×650 and 844×390. Tutorial-to-formal COMBO visibility was also corrected; this remains browser evidence, not phone-player observation.
+
 ## Continue the record · 后续填写
 
 Append one short entry each week. Distinguish **shipped**, **local-only**, **awaiting a decision** and **not tested**. Link a relevant screenshot, asset, change or test record when available; use it to explain a decision rather than report activity totals.
