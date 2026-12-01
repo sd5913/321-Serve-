@@ -28,7 +28,7 @@ async function select(index,audible=true){
 }
 function showLevels(){
  if(!['ready','level-select','empty-level'].includes(state))return;
- goHome();state='level-select';el('overlay').hidden=true;empty.hidden=true;menu.hidden=false;canvas.inert=true;
+ selected=0;pending=null;goHome();state='level-select';el('overlay').hidden=true;empty.hidden=true;menu.hidden=false;canvas.inert=true;
  el('status').textContent='Choose a level. Swipe left or right.';cards.forEach(c=>c.style.transition='none');render();requestAnimationFrame(()=>cards.forEach(c=>c.style.transition=''));el('playLevel').focus();
 }
 function home(){menu.hidden=true;empty.hidden=true;goHome();}
@@ -64,7 +64,7 @@ function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-dr
 window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;});
 if(/^#level-[234]$/.test(window.location.hash)){
  const startButton=el('start');
- const showFishLevel=()=>{select(Number(window.location.hash.slice(-1))-1,false);showLevels();};
+ const showFishLevel=()=>{showLevels();};
  if(startButton.disabled){
   const observer=new MutationObserver(()=>{
    if(startButton.disabled)return;

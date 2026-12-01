@@ -369,8 +369,16 @@ function draw(t) {
   c.clearRect(0,0,canvas.width,canvas.height);
   c.drawImage(assets.table,0,0,canvas.width,canvas.height);
   const railPixels=canvas.height*.10,tw=assets.table.width,th=assets.table.height;
-  c.drawImage(assets.table,1783,0,tw-1783,th,canvas.width-railPixels,0,railPixels,canvas.height);
-  c.drawImage(assets.table,0,0,tw,63,0,0,canvas.width,railPixels);
+  // Draw rails at native canvas resolution, avoiding stretched raster borders.
+  function crispRail(x,y,w,h,vertical){
+    const line=Math.max(2,canvas.height*2.2/675),radius=Math.min(w,h)*.28;
+    c.save();c.beginPath();c.roundRect(x+line/2,y+line/2,w-line,h-line,radius);c.fillStyle='#87DCB0';c.fill();
+    c.save();c.clip();c.fillStyle='#fff8df';
+    if(vertical)c.fillRect(x+w*.35,y,w*.30,h);else c.fillRect(x,y+h*.35,w,h*.30);
+    c.restore();c.strokeStyle='#18394e';c.lineWidth=line;c.stroke();c.restore();
+  }
+  crispRail(canvas.width-railPixels,0,railPixels,canvas.height,true);
+  crispRail(0,0,canvas.width,railPixels,false);
   c.setTransform(scale,0,0,scale,(canvas.width-1200*scale)/2,0);
   c.save();
   c.translate(0, 61);
