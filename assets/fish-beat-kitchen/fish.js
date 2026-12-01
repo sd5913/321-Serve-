@@ -58,6 +58,7 @@ const staticPeaks = [0.11, 0.45];
 const titleHold = 0.8;
 const titleFade = 0.67;
 
+const bendCache=new Map();
 function sprite(key, x, y, w, h, angle = 0, opacity = 1, flip = false, curl = 0) {
   if (opacity <= 0) return;
   const image = art[key];
@@ -70,16 +71,19 @@ function sprite(key, x, y, w, h, angle = 0, opacity = 1, flip = false, curl = 0)
   const sourceHeight = image.height - 32;
   if (curl > 0.15) {
     // Compose the bend before rotating it so the slices share pixel-aligned edges.
-    const { width, height } = bendSurface;
-    const bodyHeight = 720;
-    const stripWidth = 6;
-    bendCtx.clearRect(0, 0, width, height);
-    for (let left = 0; left < width; left += stripWidth) {
-      const sag = curl * bodyHeight / h * Math.sin(Math.PI * (left + stripWidth / 2) / width);
-      bendCtx.drawImage(image, 16 + sourceWidth * left / width, 16, sourceWidth * stripWidth / width, sourceHeight,
-        left, sag, stripWidth, bodyHeight);
+    // Reuse high-resolution deformations instead of rebuilding identical fish per frame.
+    const sagPixels=Math.round(curl*720/h);
+    const cacheKey=key+':'+sagPixels;
+    let surface=bendCache.get(cacheKey);
+    if(!surface){
+      if(bendCache.size>=4){const first=bendCache.keys().next().value;surface=bendCache.get(first);bendCache.delete(first);}
+      else{surface=document.createElement('canvas');surface.width=1440;surface.height=912;}
+      const target=surface.getContext('2d');target.clearRect(0,0,1440,912);
+      for(let left=0;left<1440;left+=12){const sag=sagPixels*Math.sin(Math.PI*(left+6)/1440);
+        target.drawImage(image,16+sourceWidth*left/1440,16,sourceWidth*12/1440,sourceHeight,left,sag,12,720);}
+      bendCache.set(cacheKey,surface);
     }
-    ctx.drawImage(bendSurface, -w / 2, -h / 2, w, h * height / bodyHeight);
+    ctx.drawImage(surface,-w/2,-h/2,w,h*912/720);
   } else {
     ctx.drawImage(image, 16, 16, sourceWidth, sourceHeight, -w / 2, -h / 2, w, h);
   }
@@ -111,19 +115,22 @@ function fishGroup(motion, broadcast, middle = motion, attemptElapsed = Infinity
     const ground = 786 - lift * (high ? 161 : 121) + contact * 28 - hop * (23 - lift * 13);
     const tilt = stumble * 0.44 + (current.bump || 0) * shove * 0.21 - contact * shove * 0.12
       + hop * 0.07;
-    if (failed || pose < 0.53) {
+    const mix=failed?0:Math.max(0,Math.min(1,(pose-.45)/.16));
+    const blend=mix*mix*(3-2*mix);
+    if (failed || blend < 1) {
       const turning = failed ? 0 : pose;
       const key = (failed && lift > 0.035) || turning > 0.24 ? 'flinch' : 'rest';
       sprite(key, fishX, ground - 81 - turning * (high ? 104 : 32) + squash * 9 - crouch * 13,
         464 - turning * (high ? 102 : 65) - stumble * 18 + squash * 16 - crouch * 20,
         222 + turning * 32 - squash * 18 - crouch * 38,
-        -0.25 + turning * (high ? 2.24 : -0.31) + tilt - crouch * 0.26, 1, false, crouch * 36);
-    } else if (high) {
+        -0.25 + turning * (high ? 2.24 : -0.31) + tilt - crouch * 0.26, 1-blend, false, crouch * 36);
+    }
+    if (blend > 0 && high) {
       sprite('upright', fishX, ground - 81 - pose * 104,
-        237 + (1 - pose) * 60, 457 - (1 - pose) * 109, (1 - pose) * -0.62 + tilt);
-    } else {
+        237 + (1 - pose) * 60, 457 - (1 - pose) * 109, (1 - pose) * -0.62 + tilt,blend);
+    } else if(blend > 0) {
       sprite('bend', fishX + 9, ground - 81 - pose * 32,
-        369 + (1 - pose) * 85, 306 - (1 - pose) * 47, (1 - pose) * 0.26 + tilt);
+        369 + (1 - pose) * 85, 306 - (1 - pose) * 47, (1 - pose) * 0.26 + tilt,blend);
     }
   }
   if (middle.bump > 0) {

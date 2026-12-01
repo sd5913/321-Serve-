@@ -40,3 +40,11 @@
 /* Match pause geometry while preserving the approved settings content scale. */
 .settings-panel,#uiSettingsPanel .ui-panel{width:var(--hud-panel-width)!important;aspect-ratio:670/760!important;transform:none!important}
 .settings-panel .settings-sections,#uiSettingsPanel .settings-sections{transform:scale(.666667);transform-origin:top left;width:117%!important;height:67.5%!important;left:11%;top:27%}
+
+/* Tutorial navigation artwork already has its own border. */
+#tutorialContinue:focus,#tutorialContinue:focus-visible,#fishLessonNext:focus,#fishLessonNext:focus-visible{outline:none!important;box-shadow:none!important}
+
+/* Apply the same artwork-only focus appearance in all level shells and tutorials. */
+.game button:focus,.game button:focus-visible,.game [role="button"]:focus,.game [role="button"]:focus-visible,
+.level-screen button:focus,.level-screen button:focus-visible,.level-screen [role="button"]:focus,.level-screen [role="button"]:focus-visible,
+.ui-cover:focus,.ui-cover:focus-visible{outline:none!important}

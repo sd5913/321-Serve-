@@ -1,0 +1,11 @@
+(async function(){'use strict';
+const root=new URL('../level3/',document.currentScript.src),url=n=>new URL(n,root).href;
+const mapping={S:'visual-refresh/salmon-normal-hd.png',Sbad:'visual-refresh/salmon-miss-hd.png',K:'visual-refresh/squid-normal-hd.png',Kbad:'visual-refresh/squid-miss-hd.png',chopOpen:'hand-chopsticks-flick-small.png',chopClosed:'hand-chopsticks-pinch.png',chopWide:'hand-chopsticks-flick-large.png'};
+const images=Object.values(mapping).concat(['salmon-slice-set-b-5.png','squid-slice-curved.png','visual-refresh/board-trimmed.png','plate-round.png']);
+await Promise.all(images.map(n=>{const im=new Image();im.src=url(n);return im.decode()}));
+for(const [key,name]of Object.entries(mapping))IMG[key]=url(name);
+SLICE.S=[url('salmon-slice-set-b-5.png')];SLICE.K=[url('squid-slice-curved.png')];
+document.querySelector('#chop img').src=IMG.chopClosed;
+document.getElementById('nextIco').src=IMG.S;
+window.Level3VisualReady=true;
+})().catch(e=>{window.LevelUIAssetError='Visual artwork could not load: '+e.message;});

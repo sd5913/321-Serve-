@@ -6,9 +6,10 @@ const levels=[{name:'Rice Rice Baby',color:'#87DCB0'},{name:'Catch Me If You Can
 const cards=Array.from(menu.querySelectorAll('.level-card')),dots=Array.from(menu.querySelectorAll('[data-level-dot]'));
 let selected=0,drag=null,suppressClickUntil=0;
 let switching=false,pending=null;
+function renderDots(index){dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===index));dot.setAttribute('fill',i===index?'#00133a':'#fcebd1');dot.setAttribute('r',i===index?'10':'7');});}
 function render(){
  cards.forEach((card,i)=>{const active=i===selected;card.toggleAttribute('hidden',!active);card.style.opacity=active?'1':'0';card.style.transform='';card.tabIndex=active?0:-1;card.setAttribute('aria-pressed',String(active));});
- dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===selected));dot.setAttribute('fill',i===selected?'#00133a':'#fcebd1');dot.setAttribute('r',i===selected?'10':'7');});
+ renderDots(selected);
  const title=el('selectedLevelTitle');title.src=base+`title-${selected+1}.svg`;title.alt=levels[selected].name;
  el('clipFace').setAttribute('fill',levels[selected].color);
  menu.dataset.level=String(selected+1);menu.setAttribute('aria-label','Select a level: '+levels[selected].name);el('previousLevel').disabled=selected===0;el('nextLevel').disabled=selected===3;el('previousLevel').style.opacity=selected===0?'.35':'1';el('nextLevel').style.opacity=selected===3?'.35':'1';el('playLevel').setAttribute('aria-label','Start '+levels[selected].name);
@@ -17,7 +18,7 @@ async function select(index,audible=true){
  index=Math.max(0,Math.min(3,index));if(switching){pending={index,audible};return;}if(index===selected)return;
  if(audible)UISounds.play('switch');
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){selected=index;render();return;}
- switching=true;el('playLevel').disabled=true;
+ switching=true;renderDots(index);el('playLevel').disabled=true;
  const direction=index>selected?1:-1,old=cards[selected],next=cards[index];
  next.removeAttribute('hidden');next.style.opacity='1';next.style.visibility='hidden';next.style.zIndex='2';old.style.zIndex='3';
  const out=old.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${-direction*90}px,35px) rotate(${-direction*2}deg)`,opacity:1,offset:.22},{transform:`translate(${-direction*1500}px,280px) rotate(${-direction*12}deg)`,opacity:0}],{duration:470,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});

@@ -23,7 +23,7 @@ function outputBus(context,kind){if(mixContext!==context){mixContext=context;mus
 AudioNode.prototype.connect=function(target,...args){if(target===this.context.destination&&this instanceof GainNode)return nativeConnect.call(this,outputBus(this.context,Math.abs(this.gain.value-.85)<.001?'music':'sfx'),...args);return nativeConnect.call(this,target,...args);};
 const originalMediaPlay=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(...args){if(this.src===new URL(FINAL_BGM,document.baseURI).href){this.volume=.85*userSettings.music/100;this.muted=soundMuted;}return originalMediaPlay.apply(this,args);};
-function applyUserSettings(values){if(!values)return;userSettings={...userSettings,...values};if(musicBus)musicBus.gain.value=soundMuted?0:userSettings.music/100;if(sfxBus)sfxBus.gain.value=soundMuted?0:userSettings.sfx/100;if(bgmEl){bgmEl.volume=.85*userSettings.music/100;bgmEl.muted=soundMuted;}}
+function applyUserSettings(values){if(!values)return;window.SushiTutorial?.volume(values.music/100);userSettings={...userSettings,...values};if(musicBus)musicBus.gain.value=soundMuted?0:userSettings.music/100;if(sfxBus)sfxBus.gain.value=soundMuted?0:userSettings.sfx/100;if(bgmEl){bgmEl.volume=.85*userSettings.music/100;bgmEl.muted=soundMuted;}}
 const originalJudgeWithTiming=judge;
 judge=function(...args){if(!userSettings.offset)return originalJudgeWithTiming(...args);const fish=[...fishList];fish.forEach(f=>f.hitTime+=userSettings.offset);try{return originalJudgeWithTiming(...args);}finally{fish.forEach(f=>f.hitTime-=userSettings.offset);}};
 const receiptLabels=new WeakMap();let receiptCandidate=null,receiptExtras=0;const receiptJudge=judge;judge=function(...args){receiptCandidate=fishList.filter(f=>f.state==='wait'||f.state==='moving').sort((a,b)=>Math.abs(a.hitTime-(performance.now()-userSettings.offset))-Math.abs(b.hitTime-(performance.now()-userSettings.offset)))[0];try{return receiptJudge(...args);}finally{receiptCandidate=null;}};
@@ -35,7 +35,7 @@ if(!direct)window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.prevent
 window.removeEventListener('keydown',handleKey,true);document.removeEventListener('keydown',handleKey,true);
 window.addEventListener('keydown',handleKey,true);document.addEventListener('keydown',handleKey,true);
 document.addEventListener('click',e=>{if(held&&(!direct||e.target.closest('#nativeLayer'))){e.preventDefault();e.stopImmediatePropagation();}},true);
-document.addEventListener('click',e=>{if(!held&&running&&(!direct||e.target.closest('#nativeLayer'))&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
+document.addEventListener('click',e=>{if(!window.SushiTutorial?.active&&!held&&running&&(!direct||e.target.closest('#nativeLayer'))&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
 window.LevelUIAdapter={
 settings:applyUserSettings,
 ready:()=>artReady,
@@ -46,7 +46,7 @@ start:async()=>{receiptExtras=0;timerRecords=[];held=false;startGame();},
 input:direction=>{if(!held)judge(direction==='left'?'L':'R');},
 pause:async()=>{held=true;pausedAt=performance.now();running=false;if(raf)cancelAnimationFrame(raf);animations=document.getAnimations().filter(a=>a.playState==='running');animations.forEach(a=>a.pause());for(const r of timerRecords){clearTimeout(r.id);r.ms=Math.max(0,r.ms-(pausedAt-r.at));}if(audioCtx?.state==='running')await audioCtx.suspend();bgmEl?.pause();},
 resume:async()=>{if(audioCtx){await audioCtx.resume();if(audioCtx.state!=='running')throw Error('Audio not running');}if(bgmEl)await bgmEl.play();const dt=performance.now()-pausedAt;for(const f of fishList){f.hitTime+=dt;f.spawnTime+=dt;}plateStart+=dt;bgmStartPerf+=dt;for(const r of timerRecords){r.at=performance.now();r.id=nativeLater(r.fire,r.ms);}animations.forEach(a=>{if(a.playState==='paused')a.play();});held=false;running=true;startLoop();},
-mute:value=>{soundMuted=value;applyUserSettings(userSettings);},
+mute:value=>{window.SushiTutorial?.mute(value);soundMuted=value;applyUserSettings(userSettings);},
 snapshot:()=>{const done=fishList.filter(f=>f.state==='hit'||f.state==='miss');const last=fishList.at(-1);return{score,hits:fishList.filter(f=>f.state==='hit').length,total:fishList.length,combo,results:done.map(f=>f.state==='hit'?'hit':'miss'),judgmentLabels:done.map(f=>receiptLabels.get(f)||(f.state==='hit'?'on-beat':'too-late')),offBeat:receiptExtras,progress:last?Math.max(0,(performance.now()-plateStart)/Math.max(1,last.hitTime-plateStart)):0,finished:!$('#clearScreen').classList.contains('hidden')};}
 };
 })();

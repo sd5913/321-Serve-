@@ -1,0 +1,4 @@
+.sushi-tutorial[data-phase="intro"],.sushi-tutorial[data-phase="turn"],.sushi-tutorial[data-phase="complete"]{background:#ff786e;pointer-events:auto}
+.sushi-tutorial>.tutorial-theme-bg{display:none}.sushi-tutorial[data-phase="intro"]>.tutorial-theme-bg,.sushi-tutorial[data-phase="turn"]>.tutorial-theme-bg,.sushi-tutorial[data-phase="complete"]>.tutorial-theme-bg{display:block}
+#sushiLessonDemo{display:none!important}
+#levelScreen[data-level="3"]{touch-action:none}

@@ -1,0 +1,6 @@
+/* Visual-only changes. Native scene coordinates, chart and animation keyframes stay intact. */
+#recipeTitle,#recipes{display:none!important}
+#game{translate:0 -52px}
+#board{left:calc(-1 * var(--world-side,0px) - 160px)!important;right:calc(-1 * var(--world-side,0px) - 160px)!important;background:transparent url('../level3/visual-refresh/board-trimmed.png') center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important}
+#plate{background:transparent url('../level3/plate-round.png') center/contain no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+.plate-inner{background:transparent!important;border-color:transparent!important;box-shadow:none!important}

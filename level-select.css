@@ -55,3 +55,6 @@
 .order-scene .hit,#levelSettings{cursor:pointer;outline:none}
 .order-scene .hit:focus-visible,#levelSettings:focus-visible{filter:drop-shadow(0 0 5px white)}
 .order-scene text{font-family:system-ui,sans-serif}
+
+/* No focus glow on selection artwork. */
+.order-scene .hit:focus,.order-scene .hit:focus-visible,#levelSettings:focus,#levelSettings:focus-visible{filter:none!important}

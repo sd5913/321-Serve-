@@ -91,6 +91,14 @@ This record documents my individual work on the project’s overall visual desig
 - Integrated the approved transparent table perspective artwork as one Level 2 environment layer; fish motion functions are unchanged.
 - Documented [actual result percentage formulas](guides/result-percentages.md) separately from the proposed uniform metric. Current percentage formulas are unchanged. Checks are browser/simulation evidence, not a phone-player test.
 
+### 1 December · Tutorial typography, motion and Level 3 refresh
+
+- **Shipped / 已同步:** Removed focus frames across all entries and START glow; selector dots update immediately with stable geometry. Smoothed Level 2 fish pose transitions while preserving high-resolution cached rendering.
+- **Typography / 字体:** All tutorial small text, including bottom gesture captions, uses the custom italic glyph renderer with explicit letter and word advances. Desktop and landscape phone emulation found no overflow.
+- **Level 3 / 第三关:** Clear hands, extended board, plate/slices and normal/miss fish artwork; hid order hints and moved scene above footer. Added one combined left/right tutorial with demo, practice, replay, skip, pause and shared Settings/confirmations.
+- **Gameplay / 玩法:** Native-game.js and formal music are byte-identical to the original. Same 50 timestamps, 1400 ms travel, grading/catch windows and scores. All-hit differential run: 17750 score / 50 combo. Keyboard and emulated touch work after tutorial teardown. Physical-phone review remains pending.
+- **Evidence:** [Tutorial](guides/level3-mobile-tutorial.md), [typography](../assets/ui/tutorial/tutorial-type.js), [artwork](../assets/level3/visual-refresh/README.md).
+
 ## Continue the record · 后续填写
 
 Append one short entry each week. Distinguish **shipped**, **local-only**, **awaiting a decision** and **not tested**. Link a relevant screenshot, asset, change or test record when available; use it to explain a decision rather than report activity totals.
