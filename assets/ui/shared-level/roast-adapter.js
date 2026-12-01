@@ -11,6 +11,9 @@
   window.LevelUIAdapter = {
     settings(values) {
       game()?.applySettings(values);
+      if (values && typeof values.music === 'number') {
+        window.RoastTutorial?.volume?.(values.music / 100);
+      }
     },
     ready() {
       return !!game()?.state.assetsReady;
@@ -45,6 +48,7 @@
     },
     mute(value) {
       game()?.setMuted(!!value);
+      window.RoastTutorial?.mute?.(!!value);
     },
     snapshot() {
       const g = game();
@@ -60,7 +64,14 @@
           event: null,
         };
       }
-      const s=g.getSnapshot();return{...s,judgmentLabels:s.results.map(x=>x==='hit'?'on-beat':'too-late'),offBeat:g.state.stats.strays};
+      const s = g.getSnapshot();
+      const labels = Array.isArray(s.judgmentLabels) && s.judgmentLabels.length === s.results.length
+        ? [...s.judgmentLabels]
+        : s.results.map((x) => (x === 'hit' ? 'on-beat' : 'too-late'));
+      if (s.finished && s.total > labels.length) {
+        while (labels.length < s.total) labels.push('too-late');
+      }
+      return { ...s, judgmentLabels: labels, offBeat: g.state.stats.strays };
     },
   };
 })();

@@ -38,7 +38,10 @@ const BUF = {
   LIGHTER_1: 12,
   LIGHTER_2: 13,
   LIGHTER_3: 14,
-  EXIT_CRISP: 15,
+  BLUE_LIGHTER_0: 15,
+  BLUE_LIGHTER_1: 16,
+  BLUE_LIGHTER_2: 17,
+  BLUE_LIGHTER_3: 18,
 };
 
 const SAMPLE_FILES = [
@@ -252,7 +255,7 @@ export class RoastSuperSonicAudio {
     const msg = [
       '/s_new', 'sonic-pi-stereo_player', id, 0, GRP_BGM_SRC,
       'buf', BUF.BGM,
-      'amp', 0.84,
+      'amp', 0.90,
       'attack', 0.005,
       'rate', 1,
       'start', startFrac,
@@ -370,10 +373,10 @@ export class RoastSuperSonicAudio {
     if (!this.ready || !this.sonic) return;
     const popDef = this._playerDef(BUF.POP);
     const msgs = [
-      ['/s_new', popDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.POP, 'amp', 0.34, 'rate', 1.25, 'pan', pan, 'out_bus', BUS_SFX],
+      ['/s_new', popDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.POP, 'amp', 0.25, 'rate', 1.25, 'pan', pan, 'out_bus', BUS_SFX],
       [
         '/s_new', 'sonic-pi-kalimba', -1, 0, GRP_SFX_SRC,
-        'note', 67, 'amp', 0.24, 'attack', 0.002, 'sustain', 0.01, 'release', 0.10,
+        'note', 67, 'amp', 0.18, 'attack', 0.002, 'sustain', 0.01, 'release', 0.10,
         'clickiness', 0.16, 'pan', pan, 'out_bus', BUS_SFX,
       ],
     ];
@@ -385,25 +388,9 @@ export class RoastSuperSonicAudio {
   }
 
   /**
-   * Crisp, sparkling ON-BEAT "Hop Off" cue (Final beat of each fish — D key!).
-   * Uses the exact synthesized crisp mallet-snap + bright xylophone/serve-ding WAV buffer
-   * inside SuperSonic so Left Demo and Right Player share the same unmistakable timbre.
+   * Fish exit-hop SFX intentionally disabled per user request (silent auto hop-off).
    */
-  sfxExitHop(pan = 0, atNtp = null) {
-    if (!this.ready || !this.sonic) return;
-    if (this.sampleChannels.has(BUF.EXIT_CRISP)) {
-      const def = this._playerDef(BUF.EXIT_CRISP);
-      this._sendAt(atNtp, [
-        '/s_new', def, -1, 0, GRP_SFX_SRC,
-        'buf', BUF.EXIT_CRISP, 'amp', 0.76, 'rate', 1.0, 'pan', pan, 'out_bus', BUS_SFX,
-      ]);
-      return;
-    }
-    const blupDef = this._playerDef(BUF.BLUP);
-    this._sendAt(atNtp, [
-      '/s_new', blupDef, -1, 0, GRP_SFX_SRC, 'buf', BUF.BLUP, 'amp', 0.30, 'rate', 1.55, 'pan', pan, 'out_bus', BUS_SFX,
-    ]);
-  }
+  sfxExitHop() {}
 
   /** Ultra-subtle spin cue between roast beats (kept quiet so only quarter-note actions stand out). */
   sfxTurn(dir, isPlayer, atNtp = null) {
@@ -614,41 +601,84 @@ export class RoastSuperSonicAudio {
     };
 
     /**
-     * Crisp Rhythm-Heaven finish snap + bright xylophone / kitchen serve ding ("TK-DING!"):
-     *   - Dry mallet/rim click right at 0ms for electric D-key beat feel
-     *   - Fast 10ms upward spring (1340Hz -> G6 1568Hz) + sparkling C7 (2093Hz) & G7 (3136Hz) glint
-     *   - Zero low-end mud so it contrasts 100% against the broadband lighter flame!
+     * Pressurized oxygen-rich BLUE jet-torch / plasma burner ("t-ZIK! TSSSSSH!"):
+     * Distinct upper-mid/high-frequency timbre vs Red Flame's warm low-mid butane "POOF":
+     *   0.0ms  : crisp metallic valve-snap + high-voltage piezo tick (instant beat lock)
+     *   8.5ms  : tight bright electric arc spark snap (high Q 6.4kHz crack)
+     *   10.0ms : lean high-pressure venturi jet hiss sweeping UP (2.4kHz -> 4.3kHz)
+     *            with bright airy sizzle (6.5kHz) & fast 62Hz plasma flutter, zero muddy bass!
      */
-    const makeCrispExitMono = () => {
-      const dur = 0.230;
+    const makeBlueLighterMono = (variantIdx) => {
+      const dur = 0.235;
       const len = Math.round(sr * dur);
       const out = new Float32Array(len);
-      const rng = makeRng(0x27d4eb2d);
-      const bpSnap = createBiquad('bp', 4400, 1.8);
-      let mainPh = 0;
+      const rng = makeRng((0x91e10da5 + variantIdx * 0x85ebca6b) >>> 0);
+
+      const bright = [0.96, 1.01, 1.06, 1.13][variantIdx % 4];
+      const hissBoost = variantIdx === 3 ? 1.12 : 1.0;
+
+      const hpLatch  = createBiquad('hp', 4100 * bright, 0.85);
+      const bpArc    = createBiquad('bp', 6400 * bright, 1.60);
+      const bpJetCore = createBiquad('bp', 2400 * bright, 1.45);
+      const bpLean   = createBiquad('bp', 1220 * bright, 1.30);
+      const bpPlasma = createBiquad('bp', 6800 * bright, 1.05);
+      const hpAir    = createBiquad('hp', 7600 * bright, 0.75);
 
       for (let i = 0; i < len; i++) {
         const t = i / sr;
-        const rise = t < 0.0006 ? t / 0.0006 : 1;
-        const tail = t > 0.175 ? Math.pow(Math.max(0, 1 - (t - 0.175) / 0.055), 1.5) : 1;
+        const n1 = rng();
+        const n2 = rng();
 
-        // Layer 1: Razor-crisp dry mallet / finger-snap transient (< 10ms)
-        const snapN = bpSnap.process(rng()) * rise * Math.exp(-t / 0.0034) * 0.56;
-        const woodClick = Math.sin(2 * Math.PI * 2740 * t) * rise * Math.exp(-t / 0.0046) * 0.28;
+        // 1) Crisp high-pressure metallic trigger tick (0ms, instant beat onset!)
+        const rise0 = t < 0.0005 ? t / 0.0005 : 1;
+        const tickN = hpLatch.process(n1) * rise0 * Math.exp(-t / 0.0024) * 0.56;
+        const tickPing =
+          (Math.sin(2 * Math.PI * 3880 * bright * t) * 0.14 * Math.exp(-t / 0.0032) +
+           Math.sin(2 * Math.PI * 6450 * bright * t) * 0.11 * Math.exp(-t / 0.0024) +
+           Math.sin(2 * Math.PI * 1940 * bright * t) * 0.14 * Math.exp(-t / 0.0038)) * rise0;
 
-        // Layer 2: Buoyant 10ms upward pop into crystal G6 (1568Hz) + C7 (2093Hz) + xylophone/bell overtones
-        const fMain = 1568 - 230 * Math.exp(-t / 0.0038);
-        mainPh += fMain / sr;
-        const mainTone = Math.sin(2 * Math.PI * mainPh) * 0.54 * rise * Math.exp(-t / 0.068);
-        const fifthGlint = Math.sin(2 * Math.PI * 2093.0 * t) * 0.30 * rise * Math.exp(-t / 0.095);
-        const octSparkle = Math.sin(2 * Math.PI * 3136.0 * t) * 0.14 * rise * Math.exp(-t / 0.052);
-        const xyloBar3x  = Math.sin(2 * Math.PI * 4704.0 * t) * 0.11 * rise * Math.exp(-t / 0.018);
-        const bellShimmer = Math.sin(2 * Math.PI * 4322.0 * t) * 0.06 * rise * Math.exp(-t / 0.082);
+        // 2) Focused electric-arc piezo spark snap at t = 8.5ms
+        let arc = 0;
+        const tArc = t - 0.0085;
+        if (tArc >= 0) {
+          const aRise = tArc < 0.00035 ? tArc / 0.00035 : 1;
+          const arcN = bpArc.process(n2) * aRise * Math.exp(-tArc / 0.0030) * 1.18;
+          const arcPing =
+            (Math.sin(2 * Math.PI * 5250 * bright * tArc) * 0.15 * Math.exp(-tArc / 0.0036) +
+             Math.sin(2 * Math.PI * 7820 * bright * tArc) * 0.10 * Math.exp(-tArc / 0.0026)) * aRise;
+          arc = arcN + arcPing;
+        }
 
-        out[i] = Math.tanh((snapN + woodClick + mainTone + fifthGlint + octSparkle + xyloBar3x + bellShimmer) * 1.08) * tail;
+        // 3) Lean pressurized blue jet-torch flame hiss (sweeps UP into focused bright hiss!)
+        let jet = 0;
+        const tJet = t - 0.0100;
+        if (tJet >= 0) {
+          if ((i & 7) === 0) {
+            // Sweeps UP 2400 -> 4250 Hz for pressurized blue nozzle focus (opposite of red flame's 820 -> 195 Hz puff!)
+            const jFreq = (4250 - 1850 * Math.exp(-tJet / 0.026)) * bright;
+            bpJetCore.set(jFreq, 1.45);
+          }
+          const jetAttack = 1 - Math.exp(-tJet / 0.0055);
+          const jetDecay = Math.exp(-tJet / 0.130);
+          const valveCut = t > 0.175 ? Math.pow(Math.max(0, 1 - (t - 0.175) / 0.060), 1.7) : 1;
+          // Fast tight blue-flame jet turbulence (62Hz + 29Hz)
+          const flutter = 0.87 + 0.13 * Math.sin(2 * Math.PI * 62 * tJet + variantIdx) * Math.cos(2 * Math.PI * 29 * tJet);
+
+          // Crisp venturi nozzle core + lean combustion mid + sparkling blue-heat sizzle
+          const venturi   = bpJetCore.process(n1) * 1.90 * hissBoost * jetAttack * jetDecay * valveCut * flutter;
+          const leanMid   = bpLean.process(n2)    * 0.72 * jetAttack * Math.exp(-tJet / 0.070) * valveCut * flutter;
+          const plasmaHi  = bpPlasma.process(n2)  * 1.25 * hissBoost * jetAttack * Math.exp(-tJet / 0.115) * valveCut * flutter;
+          const airyTop   = hpAir.process(n1)     * 0.58 * jetAttack * Math.exp(-tJet / 0.095) * valveCut * flutter;
+          // Subtle focused resonant nozzle whistle (pure blue-torch character, non-melodic)
+          const nozzleWh  = Math.sin(2 * Math.PI * 2980 * bright * tJet) * 0.055 * jetAttack * Math.exp(-tJet / 0.042) * valveCut;
+
+          jet = venturi + leanMid + plasmaHi + airyTop + nozzleWh;
+        }
+
+        out[i] = Math.tanh((tickN + tickPing + arc + jet) * 1.12);
       }
 
-      return normalizeMono(out, 0.84);
+      return normalizeMono(out, 0.90);
     };
 
     const nextNoise = makeRng(0x51a7f319);
@@ -670,7 +700,7 @@ export class RoastSuperSonicAudio {
         const saw = (phase * 2 - 1) * 0.32 * rise * Math.exp(-t / 0.11);
         lp += aLp * (nextNoise() - lp);
         const hiss = lp * 0.24 * rise * Math.exp(-t / 0.085);
-        const sample = Math.tanh((saw + hiss) * 1.2) * 0.62;
+        const sample = Math.tanh((saw + hiss) * 1.2) * 0.46;
         L[i] = sample * gainL;
         R[i] = sample * gainR;
       }
@@ -714,9 +744,11 @@ export class RoastSuperSonicAudio {
     };
 
     const lighterMonos = [0, 1, 2, 3].map((idx) => makeLighterMono(idx));
-    const exitCrispMono = makeCrispExitMono();
+    const blueLighterMonos = [0, 1, 2, 3].map((idx) => makeBlueLighterMono(idx));
 
-    const searByIdx = lighterMonos.map((m) => makeStereoPanned(m, 0.94));
+    // Tasteful studio mix (-6.5 dB vs previous full-scale blast) so torch clicks stay crisp without drowning the BGM beat!
+    const searByIdx = lighterMonos.map((m) => makeStereoPanned(m, 0.44));
+    const blueSearByIdx = blueLighterMonos.map((m) => makeStereoPanned(m, 0.42));
     const searByMidi = new Map([
       [72, searByIdx[0]],
       [74, searByIdx[1]],
@@ -726,9 +758,9 @@ export class RoastSuperSonicAudio {
 
     this.directBuffers = {
       searByIdx,
+      blueSearByIdx,
       searByMidi,
       char: makeCharBuf(),
-      exitHop: makeStereoPanned(exitCrispMono, 0.86),
       shoveOff: makeShoveOffBuf(),
     };
 
@@ -738,7 +770,10 @@ export class RoastSuperSonicAudio {
       [BUF.LIGHTER_1, encodeMonoWav(lighterMonos[1])],
       [BUF.LIGHTER_2, encodeMonoWav(lighterMonos[2])],
       [BUF.LIGHTER_3, encodeMonoWav(lighterMonos[3])],
-      [BUF.EXIT_CRISP, encodeMonoWav(exitCrispMono)],
+      [BUF.BLUE_LIGHTER_0, encodeMonoWav(blueLighterMonos[0])],
+      [BUF.BLUE_LIGHTER_1, encodeMonoWav(blueLighterMonos[1])],
+      [BUF.BLUE_LIGHTER_2, encodeMonoWav(blueLighterMonos[2])],
+      [BUF.BLUE_LIGHTER_3, encodeMonoWav(blueLighterMonos[3])],
     ];
   }
 
@@ -811,30 +846,36 @@ export class RoastSuperSonicAudio {
   }
 
   /**
-   * Electronic piezo jet-lighter / culinary torch ignition ("k-CHK! PFFSHH!").
+   * Electronic piezo jet-lighter / pressurized blue jet-torch ignition:
+   *   - flameType === 'red'  (A key): warm butane lighter "k-CHK! PFFSHH!"
+   *   - flameType === 'blue' (D key): crisp pressurized blue jet-torch "t-ZIK! TSSSSSH!"
    *   - Live Right Player (isPlayer && atNtp == null): instant zero-attack direct Web Audio (<2ms).
-   *   - Scheduled Left Demo (atNtp != null): exact same synthesized lighter WAV inside SuperSonic.
+   *   - Scheduled Left Demo (atNtp != null): exact same synthesized WAV inside SuperSonic.
    */
-  sfxTorchSear(noteIdx, species, isPlayer, atNtp = null) {
+  sfxTorchSear(noteIdx, species, isPlayer, atNtp = null, flameType = 'red') {
     if (!this.ready || !this.sonic) return;
+    const isBlue = flameType === 'blue';
     const variantIdx = species === 'salmon'
       ? (noteIdx % 4)
       : (noteIdx % 2 === 0 ? 0 : 3);
 
-    if (isPlayer && atNtp == null && this.directBuffers && this.directBuffers.searByIdx) {
-      if (this._playDirectBuffer(this.directBuffers.searByIdx[variantIdx])) {
+    const directArr = isBlue
+      ? (this.directBuffers && this.directBuffers.blueSearByIdx)
+      : (this.directBuffers && this.directBuffers.searByIdx);
+    if (isPlayer && atNtp == null && directArr) {
+      if (this._playDirectBuffer(directArr[variantIdx])) {
         return;
       }
     }
 
     const pan = isPlayer ? 0.28 : -0.30;
-    const bufSlot = BUF.LIGHTER_0 + variantIdx;
+    const bufSlot = (isBlue ? BUF.BLUE_LIGHTER_0 : BUF.LIGHTER_0) + variantIdx;
     if (this.sampleChannels.has(bufSlot)) {
       const def = this._playerDef(bufSlot);
       this._sendAt(atNtp, [
         '/s_new', def, -1, 0, GRP_SFX_SRC,
         'buf', bufSlot,
-        'amp', isPlayer ? 0.96 : 0.78,
+        'amp', isPlayer ? 0.44 : (isBlue ? 0.34 : 0.36),
         'rate', 1.0,
         'pan', pan,
         'out_bus', BUS_SFX,
@@ -848,7 +889,7 @@ export class RoastSuperSonicAudio {
       '/s_new', swooshDef, -1, 0, GRP_SFX_SRC,
       'buf', BUF.SWOOSH,
       'amp', isPlayer ? 0.26 : 0.16,
-      'rate', 2.3,
+      'rate', isBlue ? 3.1 : 2.3,
       'pan', pan,
       'out_bus', BUS_SFX,
     ]);
@@ -907,14 +948,8 @@ export class RoastSuperSonicAudio {
     }, 180);
   }
 
-  /** Instant zero-attack player D-key hop-off pop + cheerful pitch lift. */
-  sfxPlayerExitHop() {
-    if (!this.ready || !this.sonic) return;
-    if (this.directBuffers && this._playDirectBuffer(this.directBuffers.exitHop)) {
-      return;
-    }
-    this.sfxExitHop(0.28, null);
-  }
+  /** Fish exit-hop SFX intentionally disabled per user request. */
+  sfxPlayerExitHop() {}
 
   /** Comical body-check thump + startled squeak when the next fish shoves the lingering fish off (Frames 37-42). */
   sfxShoveOff() {
