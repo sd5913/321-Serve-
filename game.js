@@ -165,7 +165,7 @@ async function resume(){
  clockOrigin=audio.currentTime-pausedAt;state='playing';$('demoLabel').hidden=lessonMode!=='demo';$('modal').hidden=true;canvas.focus();
 }
 function finish(){
- soundtrack.stop(END);state='result';pausedAt=END;audio.suspend();
+ soundtrack.stop(END);state='result';window.ServeComboUI?.set(0,false);pausedAt=END;audio.suspend();
  const acc=Math.round((perfect+good*.7)/(notes.length+strays)*100);
  for(const id of ['demoLabel','modal','settings','quitDialog','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])$(id).hidden=true;
  $('results').hidden=false;
@@ -210,12 +210,13 @@ function hit(action = 'a') {
   const active = settled && !current.exit;
   const slot = current?.pinches.length || 0;
   let n;
-  if (active && action === 'a' && current.kind !== 'sponge' && slot < current.count) {
-    n = notes.find(note => note.group === current && note.action === 'a' && note.slot === slot);
-    // Physical contact follows input even if the rhythm judgment is late.
-    current.pinches.push({t, clean: Math.abs(n.t - judge) <= goodWindow});
+  if (active && action === 'a' && current.kind !== 'sponge') {
+    // Judge each remaining tap independently; a missed earlier slot cannot consume this tap.
+    n = notes.filter(note => note.group === current && note.action === 'a' && !note.result)
+      .sort((a,b)=>Math.abs(a.t-judge)-Math.abs(b.t-judge))[0];
+    if(n)current.pinches[n.slot]={t, clean: Math.abs(n.t - judge) <= goodWindow};
   } else if (active && (action === 'd' || current.kind === 'sponge') &&
-             (current.count === 1 || slot === current.count)) {
+             (current.count === 1 || slot === current.count || notes.filter(note=>note.group===current&&note.action==='a').every(note=>note.result))) {
     n = notes.find(note => note.group === current && (current.kind === 'sponge' || note.action === 'd'));
     current.exit = {t: t + (action === 'a' ? .25 : 0), action, inputAt: t};
   }
@@ -357,8 +358,8 @@ function bounceRailGeometry(sceneLeft, sceneWidth) {
   const topRail=(railPixels/(canvas.height/675)-61)*(1950/1200);
   const rightRail=sceneLeft+sceneWidth*(1-railPixels/canvas.width);
   // Loose-rice PNG has transparent padding. Account for the existing .44 impact squash.
-  const topRadius = 368 * (0.5 - 224 / 1024) / 1.44;
-  const rightRadius = 552 * (1180 / 1536 - 0.5) * 0.56;
+  const topRadius = 368 * (0.5 - 225 / 1024) / 1.44;
+  const rightRadius = 552 * (1179 / 1536 - 0.5) * 0.56;
   return {topRail, rightRail, topY:topRail + topRadius, rightX:rightRail - rightRadius};
 }
 function draw(t) {
@@ -488,6 +489,13 @@ function draw(t) {
         x += fling ? departure*.65 : 0;
         y += fling ? -departure : departure;
       }
+      if(batch.kind==='bounce' && age<batch.landing){
+        // Keep the visible rice silhouette against the rails as impact squash changes.
+        const visibleTop=h/(1+squash)*(0.5-225/1024);
+        const visibleRight=w*(1+squash)*(1179/1536-0.5);
+        y=Math.max(y,bounceRails.topRail+visibleTop);
+        x=Math.min(x,bounceRails.rightRail-visibleRight);
+      }
       transformed(name,x,y,w*(1+squash),h/(1+squash),rotation);
     }
     c.restore();
@@ -540,7 +548,7 @@ function draw(t) {
       : 'LESSON '+(lessonIndex+1)+'/4 · '+lessons[lessonIndex].title+' · '+(lessonMode==='demo'?'WATCH':'YOUR TURN');
     const phaseLabel = $('phase');
     if(phaseLabel.textContent!==phaseText)phaseLabel.textContent=phaseText;
-    if (next && (lessonMode!=='level'||LEVEL_UI_GUIDES.inputRing)) {
+    if (next && lessonMode!=='demo' && (lessonMode!=='level'||LEVEL_UI_GUIDES.inputRing)) {
       const distance = (next.t - t) / BEAT;
       const onBeat = Math.abs(distance) <= .14;
       if(lessonMode==='level') {
@@ -646,7 +654,7 @@ async function skipTutorial() {
 }
 function showGameplay(){$('demoLabel').hidden=lessonMode!=='demo';$('phase').hidden=lessonMode==='level'&&!LEVEL_UI_GUIDES.phase;$('skipTutorial').hidden=lessonMode==='level';$('tutorialBack').hidden=lessonMode==='level';for(const id of ['overlay','tutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','levelSelect','emptyLevel'])$(id).hidden=true;for(const id of ['pause','gameInfo','progressTrack'])$(id).hidden=false;resizeCanvas();}
 function showTutorial(){if(state!=='ready')return;tutorialFlow.intro();}
-function goHome(){tutorialFlow.cancel();if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['demoLabel','tutorial','skipTutorial','tutorialBack','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
+function goHome(){window.ServeComboUI?.set(0,false);tutorialFlow.cancel();if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['demoLabel','tutorial','skipTutorial','tutorialBack','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
 function openSettings(){if(state==='playing')pause();$('modal').hidden=true;$('settings').hidden=false;$('musicVolume').focus();}
 function sliderFill(el){el.style.setProperty('--fill',((Number(el.value)-Number(el.min||0))/(Number(el.max||100)-Number(el.min||0))*100)+'%');}
 function resizeCanvas(){

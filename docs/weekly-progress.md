@@ -84,6 +84,13 @@ This record documents my individual work on the project’s overall visual desig
 - Corrected rhythm-dot HUD and footer buttons to share the same bottom baseline; pause uses the matching top inset. Left/right navigation and utility controls share symmetric margins.
 - Browser geometry checks passed for all four entries at 1358×650 and 844×390. Tutorial-to-formal COMBO visibility was also corrected; this remains browser evidence, not phone-player observation.
 
+### 1 December · Playtest follow-up fixes
+
+- Fixed transient selector-dot bounds and stale homepage COMBO visibility; removed demo cue hints and slowed stamp animation to 1.35× duration. Updated rice visual rail contact, low-contrast Level 2/3 block backgrounds and higher-resolution fish-bend rendering.
+- Triple input now selects an unresolved target independently of missed prior slots. Five exact-timing groups pass; a missed middle tap no longer blocks the third tap/sweep. Timing windows, chart and music remain unchanged.
+- Integrated the approved transparent table perspective artwork as one Level 2 environment layer; fish motion functions are unchanged.
+- Documented [actual result percentage formulas](guides/result-percentages.md) separately from the proposed uniform metric. Current percentage formulas are unchanged. Checks are browser/simulation evidence, not a phone-player test.
+
 ## Continue the record · 后续填写
 
 Append one short entry each week. Distinguish **shipped**, **local-only**, **awaiting a decision** and **not tested**. Link a relevant screenshot, asset, change or test record when available; use it to explain a decision rather than report activity totals.

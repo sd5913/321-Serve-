@@ -14,16 +14,16 @@
     {
       "level": 2,
       "base": "#357CFF",
-      "light": "#72A5FF",
-      "dark": "#2C6CE0",
-      "corner": "#98BFFF"
+      "light": "#4385FF",
+      "dark": "#3075F2",
+      "corner": "#4B8AFF"
     },
     {
       "level": 3,
       "base": "#FF786E",
-      "light": "#FFA49D",
-      "dark": "#E56860",
-      "corner": "#FFBFB9"
+      "light": "#FF8177",
+      "dark": "#F97068",
+      "corner": "#FF8A81"
     },
     {
       "level": 4,

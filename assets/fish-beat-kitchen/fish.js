@@ -17,6 +17,7 @@ const files = {
   floor: 'environment-floor-layer',
   decor: 'environment-decorations-overlay-clean',
   board: 'environment-foreground-counter',
+  table: 'table-perspective',
   tv: 'tv-frame',
   broadcast: 'tv-screen-background-abstract',
   rest: 'fish-side-single-eye-wide-cream-belly',
@@ -39,8 +40,8 @@ noise.width = 180;
 noise.height = 85;
 const noiseCtx = noise.getContext('2d');
 const bendSurface = document.createElement('canvas');
-bendSurface.width = 480;
-bendSurface.height = 304;
+bendSurface.width = 1440;
+bendSurface.height = 912;
 const bendCtx = bendSurface.getContext('2d');
 let audio, master, audioOrigin, clockOrigin, run, frame, introFrame;
 let titleVoicePromise;
@@ -70,8 +71,8 @@ function sprite(key, x, y, w, h, angle = 0, opacity = 1, flip = false, curl = 0)
   if (curl > 0.15) {
     // Compose the bend before rotating it so the slices share pixel-aligned edges.
     const { width, height } = bendSurface;
-    const bodyHeight = 240;
-    const stripWidth = 10;
+    const bodyHeight = 720;
+    const stripWidth = 6;
     bendCtx.clearRect(0, 0, width, height);
     for (let left = 0; left < width; left += stripWidth) {
       const sag = curl * bodyHeight / h * Math.sin(Math.PI * (left + stripWidth / 2) / width);
@@ -270,21 +271,8 @@ function draw(now, intro) {
   ctx.drawImage(art.wall, 0, 0, width, 460, 0, 0, width, 553);
   ctx.drawImage(art.floor, 0, 460, width, 392, 0, 547, width, 305);
   ctx.drawImage(art.decor, 0, 0);
-  // Four individual legs; rear pair recedes in perspective.
-  ctx.save();
-  ctx.strokeStyle = '#001b3c';
-  ctx.lineWidth = 7;
-  ctx.lineJoin = 'round';
-  for (const [x, top, bottom, rear] of [[320, 490, 762, true], [1480, 490, 762, true], [109, 640, 875, false], [1691, 640, 875, false]]) {
-    ctx.fillStyle = rear ? '#607894' : '#8497b0';
-    ctx.beginPath();
-    ctx.roundRect(x, top, 38, bottom - top, 7);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = rear ? '#405b7a' : '#607894';
-    ctx.fillRect(x + 25, top + 5, 9, bottom - top - 10);
-  }
-  ctx.restore();
-  sprite('board', width / 2, 544, 1698, 249);
+  // One transparent table layer; fish motion and scene coordinates stay unchanged.
+  ctx.drawImage(art.table,0,390,1800,500);
   ctx.save();
   ctx.translate(923, 106.5);
   ctx.scale(0.92, 0.92);
