@@ -5,3 +5,9 @@
 .rcp-screen{position:absolute!important;inset:0!important;height:100%!important;max-height:none!important}.rcp-screen .rcp-value{display:flex;justify-content:flex-end}
 
 .rcp-screen::before,.rcp-screen::after{display:none!important}
+/* Approved cream outlet: paper overlaps the lower housing, slot masks its top. */
+.rcp-screen .rcp-printer{display:block!important;left:27%!important;top:8%!important;width:46%!important;height:11%!important;background:#fcebd1!important;border:.35cqw solid #00133a!important;border-radius:2cqw!important;box-shadow:none!important;z-index:4!important}
+.rcp-printer:before,.rcp-printer:after{display:none!important}
+.rcp-printer-line{left:5%;right:5%;top:18%;height:.5cqw;background:#fff8e8;border-radius:99px}
+.rcp-screen .rcp-exit{left:31.5%!important;top:13.5%!important;width:37%!important;height:2.6%!important;background:#00133a!important;border-radius:99px!important;z-index:6!important}
+.rcp-screen .rcp-paper-window{top:14.8%!important;bottom:7%!important;z-index:5!important}
