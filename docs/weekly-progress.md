@@ -4,7 +4,7 @@
 
 **Contributor / 记录人：XIE Tianqi**
 
-Updated: **1 December 2026**. Weeks run Monday–Sunday; dates use Hong Kong time (UTC+8).
+Updated: **3 December 2026**. Weeks run Monday–Sunday; dates use Hong Kong time (UTC+8).
 
 This record documents my individual work on the project’s overall visual design, artwork and asset preparation, visual feedback, and integration. The focus is on adapting visuals to each level’s gameplay and creating a consistent visual system across tutorials, formal gameplay, level selection, pause/settings and results, including AI-assisted implementation.
 
@@ -98,6 +98,15 @@ This record documents my individual work on the project’s overall visual desig
 - **Level 3 / 第三关:** Clear hands, extended board, plate/slices and normal/miss fish artwork; hid order hints and moved scene above footer. Added one combined left/right tutorial with demo, practice, replay, skip, pause and shared Settings/confirmations.
 - **Gameplay / 玩法:** Native-game.js and formal music are byte-identical to the original. Same 50 timestamps, 1400 ms travel, grading/catch windows and scores. All-hit differential run: 17750 score / 50 combo. Keyboard and emulated touch work after tutorial teardown. Physical-phone review remains pending.
 - **Evidence:** [Tutorial](guides/level3-mobile-tutorial.md), [typography](../assets/ui/tutorial/tutorial-type.js), [artwork](../assets/level3/visual-refresh/README.md).
+
+### 3 December · Cross-level tutorial layout and scene polish / 四关教程与场景统一
+
+- **Completed / 已同步:** Fixed title glyph size and placement plus body-line, caption and gesture slots across all 16 tutorial cards, including the Level 1 completion page. Shared italic lettering retains explicit spacing and optical kerning. Removed the Level 1 practice corner input hints.
+- **Navigation / 导航:** HOME and BACK return to the originating level in the selector; entering SELECT LEVEL from the start page resets to Level 1. Return routes restore on hash changes/page restoration and use refreshed asset versions.
+- **Scenes / 场景:** Added the approved thin gray foreground board in Level 2 formal/demo/practice scenes while keeping COMBO unchanged and horizontal. Retained the native fourth-level engine and dual-flame chart, refined its tutorial wording/colors, raised the grill/fish drawing group and adjusted torch angle/scale to reduce overlap. Only render transforms were changed in its gameplay file.
+- **Results / 结算:** Removed the down-arrow indicator and extended the scrollable receipt to the bottom frame edge; original printing and action buttons remain.
+- **Checks / 检查:** Browser checks cover 32 tutorial renders (16 cards at desktop/phone sizes), return navigation, native four-cue red/blue practice, receipt edge/scroll/button visibility and unchanged non-render Level 4 gameplay code. These are automated/emulated checks, not physical-phone results.
+- **Evidence / 依据:** [Tutorial layout](reviews/tutorial-fixed-type-20261203.md), [navigation/hints](reviews/local-navigation-hints-20261203.md), [Level 4 review](reviews/level4-ui-local-20261202.md).
 
 ## Continue the record · 后续填写
 

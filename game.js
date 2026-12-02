@@ -548,18 +548,13 @@ function draw(t) {
       : 'LESSON '+(lessonIndex+1)+'/4 · '+lessons[lessonIndex].title+' · '+(lessonMode==='demo'?'WATCH':'YOUR TURN');
     const phaseLabel = $('phase');
     if(phaseLabel.textContent!==phaseText)phaseLabel.textContent=phaseText;
-    if (next && lessonMode!=='demo' && (lessonMode!=='level'||LEVEL_UI_GUIDES.inputRing)) {
+    if (next && lessonMode==='level' && LEVEL_UI_GUIDES.inputRing) {
       const distance = (next.t - t) / BEAT;
       const onBeat = Math.abs(distance) <= .14;
-      if(lessonMode==='level') {
         c.strokeStyle = onBeat ? RED : INK; c.lineWidth = onBeat ? 6 : 3;
         c.beginPath(); c.arc(1040, 150, 20 + Math.max(0, Math.min(2, distance)) * 11, 0, Math.PI * 2); c.stroke();
         txt(next.action.toUpperCase(),1040,158,24,onBeat?RED:INK,'center');
         txt(onBeat?'PRESS NOW!':'PRESS AS THE RING CLOSES',1040,210,16,onBeat?RED:INK,'center');
-      } else {
-        image(next.action==='a'?'mobileTap':'mobileSwipeDown',996,115,88,55);
-        txt(onBeat?'ON THE CUE!':'LISTEN FOR THE CUE',1040,199,14,onBeat?RED:INK,'center');
-      }
     }
   }
   drawFeedback(t, 100);
@@ -676,7 +671,8 @@ $('start').onclick=showTutorial;$('resultRetry').onclick=start;$('retry').onclic
 $('pause').onclick=()=>state==='paused'?resume():pause();
 $('pauseHome').onclick=()=>{$('quitDialog').hidden=false;$('cancelQuit').focus();};
 $('cancelQuit').onclick=()=>{$('quitDialog').hidden=true;$('resume').focus();};
-$('confirmQuit').onclick=goHome;$('resultHome').onclick=goHome;
+function returnToLevelSelect(){goHome();$('start').click();}
+$('confirmQuit').onclick=returnToLevelSelect;$('resultHome').onclick=returnToLevelSelect;
 $('startSettings').onclick=openSettings;$('settingsToggle').onclick=openSettings;$('settingsBack').onclick=()=>{$('settings').hidden=true;if(state==='paused')$('modal').hidden=false;(state==='paused'?$('resume'):$('startSettings')).focus();};
 $('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:SFX_VOLUME;$('sound').textContent='SOUND '+(muted?'OFF':'ON');$('sound').setAttribute('aria-pressed',String(muted));UISounds.toggle();};
 $('musicVolume').oninput=e=>{if(soundtrack)soundtrack.uiMusicGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};

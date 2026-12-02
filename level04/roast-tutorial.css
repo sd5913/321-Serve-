@@ -14,9 +14,6 @@
 .roast-tutorial[data-phase="complete"] > .tutorial-theme-bg {
   display: block;
 }
-.roast-tutorial .mobile-lesson-panel {
-  box-shadow: 5px 7px 0 #e6b832;
-}
 .roast-tutorial-paused {
   z-index: 8;
 }

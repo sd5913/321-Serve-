@@ -56,3 +56,17 @@
 #tutorialContinue,.fish-tutorial-next{width:calc(var(--tutorial-footer-height)*480/90);aspect-ratio:480/90}
 #tutorialContinue[data-footer-action="watch-demo"],.fish-tutorial-next[data-footer-action="watch-demo"]{width:calc(var(--tutorial-footer-height)*700/90);aspect-ratio:700/90}
 .tutorial-back img,.tutorial-skip img,#tutorialContinue img,.fish-tutorial-next img{display:block;width:100%;height:100%;object-fit:fill;max-width:none}
+
+/* Fixed text slots shared by every explanation and completion card. */
+.mobile-lesson-panel{display:block;justify-content:normal;gap:0}
+.mobile-lesson-panel>.mobile-lesson-title{position:absolute;left:50%;top:9%;transform:translateX(-50%);height:4.4cqw!important;width:var(--tutorial-title-width)!important;max-width:none!important;margin:0;overflow:visible}
+.mobile-lesson-panel>.mobile-lesson-eyebrow{position:absolute;left:5%;top:30%;width:90%;height:1.05cqw;margin:0;display:block}
+.mobile-lesson-panel>.mobile-lesson-copy{position:absolute;left:5%;top:42%;width:90%;height:15%;margin:0}
+.mobile-lesson-panel .tutorial-type-line{margin:0!important}
+.mobile-lesson-copy>.tutorial-type-line{position:absolute;left:0;right:0;top:0}
+.mobile-lesson-copy>.tutorial-type-line:nth-child(2){top:48%}
+.mobile-lesson-panel>.mobile-lesson-sequence,.mobile-lesson-panel>.mobile-gesture-note{position:absolute;left:5%;top:59%;width:90%;height:1.22cqw;margin:0}
+.mobile-lesson-panel>.mobile-gesture-row{position:absolute;left:8%;top:67%;width:84%;height:27%;gap:3cqw;margin:0}
+.mobile-lesson-panel .mobile-gesture{position:relative;flex:1;height:100%;gap:0;min-width:0}
+.mobile-lesson-panel .mobile-gesture>img{position:absolute;left:50%;top:0;transform:translateX(-50%);width:10cqw;height:11.5cqh}
+.mobile-lesson-panel .mobile-gesture>span{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;width:max-content}

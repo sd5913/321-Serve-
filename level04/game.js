@@ -1996,6 +1996,11 @@ function render(nowSec, beatPhase) {
   ctx.fill();
   ctx.clip();
 
+  // Presentation only: leave the native chart, poses and judgment coordinates
+  // untouched. Raise the grill/fish assembly above the existing footer HUD.
+  const grillFishOffsetY = -125;
+  ctx.save();
+  ctx.translate(0, grillFishOffsetY);
   if (images.grillLeft) {
     ctx.drawImage(images.grillLeft, GRILL_LEFT.x, GRILL_LEFT.y, GRILL_LEFT.w, GRILL_LEFT.h);
   }
@@ -2005,15 +2010,36 @@ function render(nowSec, beatPhase) {
 
   drawFish(leftFish, nowSec, beatPhase);
   drawFish(rightFish, nowSec, beatPhase);
+  ctx.restore();
 
-  drawTorch('left', leftFish.torchRecoil);
-  drawTorch('right', rightFish.torchRecoil);
+  // Tilt each torch and its attached label/flame together, with a much smaller
+  // vertical shift than the fish. Flame timing and recoil remain native.
+  for (const fish of [leftFish, rightFish]) {
+    const pivot = fish.side === 'left' ? TORCH_SPEC.leftCenter : TORCH_SPEC.rightCenter;
+    ctx.save();
+    ctx.translate(pivot.x, pivot.y - 76);
+    ctx.rotate(-12 * Math.PI / 180);
+    ctx.translate(-pivot.x, -pivot.y);
+    const torchScale = 0.828; // A further 10% reduction from the previous 0.92.
+    ctx.save();
+    ctx.translate(pivot.x, pivot.y);
+    ctx.scale(torchScale, torchScale);
+    ctx.translate(-pivot.x, -pivot.y);
+    drawTorch(fish.side, fish.torchRecoil);
+    ctx.restore();
+    // Keep the existing flame size; only move its origin with the smaller nozzle.
+    const nozzle = fish.side === 'left' ? FLAME_SMALL.leftCenter : FLAME_SMALL.rightCenter;
+    ctx.translate((nozzle.x - pivot.x) * (torchScale - 1),
+      (nozzle.y - pivot.y) * (torchScale - 1));
+    drawFlame(fish.side, fish.flame, fish.flameColor, fish.torchRecoil, nowSec);
+    ctx.restore();
+  }
 
-  drawFlame('left', leftFish.flame, leftFish.flameColor, leftFish.torchRecoil, nowSec);
-  drawFlame('right', rightFish.flame, rightFish.flameColor, rightFish.torchRecoil, nowSec);
-
+  ctx.save();
+  ctx.translate(0, grillFishOffsetY);
   drawBubble(leftFish, nowSec);
   drawBubble(rightFish, nowSec);
+  ctx.restore();
 
   ctx.restore();
 }

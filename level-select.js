@@ -5,7 +5,7 @@ const base='assets/ui/level-select/';
 const levels=[{name:'Rice Rice Baby',color:'#87DCB0'},{name:'Catch Me If You Can',color:'#357CFF'},{name:'Sashimi Shimmy',color:'#FF786E'},{name:'Grill Me Maybe',color:'#FDE880'}];
 const cards=Array.from(menu.querySelectorAll('.level-card')),dots=Array.from(menu.querySelectorAll('[data-level-dot]'));
 let selected=0,drag=null,suppressClickUntil=0;
-let switching=false,pending=null;
+let switching=false,pending=null,selectionVersion=0;
 function renderDots(index){dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===index));dot.setAttribute('fill',i===index?'#00133a':'#fcebd1');dot.setAttribute('r',i===index?'10':'7');});}
 function render(){
  cards.forEach((card,i)=>{const active=i===selected;card.toggleAttribute('hidden',!active);card.style.opacity=active?'1':'0';card.style.transform='';card.tabIndex=active?0:-1;card.setAttribute('aria-pressed',String(active));});
@@ -18,27 +18,34 @@ async function select(index,audible=true){
  index=Math.max(0,Math.min(3,index));if(switching){pending={index,audible};return;}if(index===selected)return;
  if(audible)UISounds.play('switch');
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){selected=index;render();return;}
+ const version=++selectionVersion;
  switching=true;renderDots(index);el('playLevel').disabled=true;
  const direction=index>selected?1:-1,old=cards[selected],next=cards[index];
  next.removeAttribute('hidden');next.style.opacity='1';next.style.visibility='hidden';next.style.zIndex='2';old.style.zIndex='3';
  const out=old.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${-direction*90}px,35px) rotate(${-direction*2}deg)`,opacity:1,offset:.22},{transform:`translate(${-direction*1500}px,280px) rotate(${-direction*12}deg)`,opacity:0}],{duration:470,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});
- await new Promise(resolve=>setTimeout(resolve,240));next.style.visibility='';el('clipFace').setAttribute('fill',levels[index].color);
- await next.animate([{transform:`translate(${direction*1500}px,230px) rotate(${direction*7}deg)`},{transform:`translate(${-direction*12}px,-12px) rotate(${-direction*.3}deg)`,offset:.78},{transform:`translate(${direction*4}px,4px) rotate(${direction*.12}deg)`,offset:.9},{transform:'translate(0,0) rotate(0deg)'}],{duration:650,easing:'cubic-bezier(.15,.8,.25,1)',fill:'forwards'}).finished;
- await out.finished;[old,next].forEach(c=>c.getAnimations().forEach(a=>a.cancel()));selected=index;render();el('orderClip').animate([{transform:'translateY(0)'},{transform:'translateY(2px)'},{transform:'translateY(0)'}],{duration:150});switching=false;el('playLevel').disabled=false;
+ await new Promise(resolve=>setTimeout(resolve,240));if(version!==selectionVersion)return;next.style.visibility='';el('clipFace').setAttribute('fill',levels[index].color);
+ await next.animate([{transform:`translate(${direction*1500}px,230px) rotate(${direction*7}deg)`},{transform:`translate(${-direction*12}px,-12px) rotate(${-direction*.3}deg)`,offset:.78},{transform:`translate(${direction*4}px,4px) rotate(${direction*.12}deg)`,offset:.9},{transform:'translate(0,0) rotate(0deg)'}],{duration:650,easing:'cubic-bezier(.15,.8,.25,1)',fill:'forwards'}).finished.catch(()=>{});
+ if(version!==selectionVersion)return;
+ await out.finished.catch(()=>{});if(version!==selectionVersion)return;[old,next].forEach(c=>c.getAnimations().forEach(a=>a.cancel()));selected=index;render();el('orderClip').animate([{transform:'translateY(0)'},{transform:'translateY(2px)'},{transform:'translateY(0)'}],{duration:150});switching=false;el('playLevel').disabled=false;
  if(pending!==null){const next=pending;pending=null;select(next.index,next.audible);}
 }
-function showLevels(){
+function resetSelection(index){
+ selectionVersion++;switching=false;pending=null;drag=null;
+ cards.forEach(c=>{c.getAnimations().forEach(a=>a.cancel());c.style.visibility='';c.style.zIndex='';});
+ selected=Math.max(0,Math.min(3,Number.isInteger(index)?index:0));el('playLevel').disabled=false;render();
+}
+function showLevels(index=0){
  if(!['ready','level-select','empty-level'].includes(state))return;
- selected=0;pending=null;goHome();state='level-select';el('overlay').hidden=true;empty.hidden=true;menu.hidden=false;canvas.inert=true;
+ resetSelection(index);goHome();state='level-select';el('overlay').hidden=true;empty.hidden=true;menu.hidden=false;canvas.inert=true;
  el('status').textContent='Choose a level. Swipe left or right.';cards.forEach(c=>c.style.transition='none');render();requestAnimationFrame(()=>cards.forEach(c=>c.style.transition=''));el('playLevel').focus();
 }
-function home(){menu.hidden=true;empty.hidden=true;goHome();}
+function home(){resetSelection(0);menu.hidden=true;empty.hidden=true;goHome();}
 function play(){
  if(state!=='level-select'||!el('settings').hidden||switching)return;
  UISounds.play('start',{carry:selected===1||selected===2||selected===3});
- if(selected===1){window.location.assign(new URL('assets/fish-beat-kitchen/index.html?v=direct-1',document.baseURI).href);return;}
- if(selected===2){window.location.assign(new URL('assets/sushi-making/index.html?v=direct-1',document.baseURI).href);return;}
- if(selected===3){window.location.assign(new URL('level04/index.html?v=direct-1',document.baseURI).href);return;}
+ if(selected===1){window.location.assign(new URL('assets/fish-beat-kitchen/index.html?v=local-integrated-20261203-4',document.baseURI).href);return;}
+ if(selected===2){window.location.assign(new URL('assets/sushi-making/index.html?v=local-integrated-20261203-4',document.baseURI).href);return;}
+ if(selected===3){window.location.assign(new URL('level04/index.html?v=local-integrated-20261203-4',document.baseURI).href);return;}
  menu.hidden=true;
  if(selected===0){state='ready';showTutorial();return;}
  state='empty-level';empty.hidden=false;empty.setAttribute('aria-label',levels[selected].name);canvas.inert=true;el('status').textContent=levels[selected].name;el('emptyBack').focus();
@@ -63,17 +70,21 @@ carousel.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('#
 carousel.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.abs(e.clientX-drag.x)>8){drag.moved=true;carousel.setPointerCapture(e.pointerId);}});
 function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,moved=drag.moved;drag=null;if(moved){suppressClickUntil=performance.now()+300;select(selected+(Math.abs(dx)>carousel.clientWidth*.045?(dx<0?1:-1):0));}}
 window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;});
-if(/^#level-[234]$/.test(window.location.hash)){
+let returnObserver;
+function restoreReturnedLevel(){
+ const match=location.hash.match(/^#level-([1-4])$/);if(!match)return;
  const startButton=el('start');
- const showFishLevel=()=>{showLevels();};
  if(startButton.disabled){
-  const observer=new MutationObserver(()=>{
-   if(startButton.disabled)return;
-   observer.disconnect();
-   showFishLevel();
-  });
-  observer.observe(startButton,{attributes:true,attributeFilter:['disabled']});
- }else showFishLevel();
+  if(!returnObserver){returnObserver=new MutationObserver(()=>{if(!startButton.disabled){returnObserver.disconnect();returnObserver=null;restoreReturnedLevel();}});returnObserver.observe(startButton,{attributes:true,attributeFilter:['disabled']});}
+  return;
+ }
+ const index=Number(match[1])-1;
+ if(!['ready','level-select','empty-level'].includes(state))goHome();
+ showLevels(index);
+ history.replaceState(history.state,'',location.pathname+location.search);
 }
+addEventListener('hashchange',restoreReturnedLevel);
+addEventListener('pageshow',restoreReturnedLevel);
+restoreReturnedLevel();
 render();
 })();

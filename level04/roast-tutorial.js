@@ -32,7 +32,7 @@
         `<img class="tutorial-pause-title" src="${elementsBase}titles/paused.svg?v=layout-review-1" alt="PAUSED">` +
         `<button id="roastLessonResume" class="tutorial-pause-resume" aria-label="Resume"><img src="${elementsBase}buttons/unified/resume.svg" alt="RESUME"></button>` +
         `<button id="roastLessonRestart" class="tutorial-pause-restart" aria-label="Restart demonstration"><img src="${elementsBase}buttons/unified/restart.svg" alt="RESTART"></button>` +
-        `<button id="roastLessonHome" data-ui-sound="pause" data-ui-carry class="tutorial-pause-home" aria-label="Back to levels"><img src="${elementsBase}buttons/unified/home-pause.svg" alt="HOME"></button>` +
+        `<button id="roastLessonHome" data-ui-sound="pause" data-ui-carry class="tutorial-pause-home" aria-label="Home"><img src="${elementsBase}buttons/unified/home-pause.svg" alt="HOME"></button>` +
         `<button id="roastLessonSettings" class="tutorial-pause-settings" aria-label="Settings"><img src="${elementsBase}buttons/unified/settings-pause.svg" alt="SETTINGS"></button>` +
       `</div>` +
     `</div>` +
@@ -59,7 +59,24 @@
 
   function svgTitle(text) {
     if (window.SettingsType) {
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.SettingsType.svg(text));
+      // Keep the approved glyphs, but set explicit title tracking and optical
+      // kerning. A/Y's sloping sides otherwise leave an oversized white wedge.
+      const doc = new DOMParser().parseFromString(window.SettingsType.svg(text), 'image/svg+xml');
+      const svg = doc.documentElement;
+      const paths = [...svg.querySelectorAll('path')];
+      const kerning = { MA: -3, AY: -20 };
+      let x = 0, previous = '', index = 0;
+      for (const ch of text.toUpperCase()) {
+        if (ch === ' ') { x += 52; previous = ''; continue; }
+        const glyph = new DOMParser().parseFromString(window.SettingsType.svg(ch), 'image/svg+xml');
+        const width = Number(glyph.documentElement.getAttribute('viewBox').split(' ')[2]) - 57;
+        x += kerning[previous + ch] || 0;
+        paths[index++].setAttribute('transform', `translate(${x} 0)`);
+        x += width + 10;
+        previous = ch;
+      }
+      svg.setAttribute('viewBox', `-25 -5 ${x + 50} 110`);
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
     }
     return levelTitleSrc;
   }
@@ -89,7 +106,7 @@
       $(id).hidden = true;
     }
     $('roastLessonSkip').hidden = next === 'complete';
-    $('roastLessonBack').hidden = next === 'demo' || next === 'practice';
+    $('roastLessonBack').hidden = false;
     if (next !== 'demo' && next !== 'practice') {
       game()?.stop?.();
     }
@@ -157,16 +174,16 @@
         svgTitle('RED FLAME'),
         'Red Flame',
         'LESSON 01 / 02',
-        'Watch the plain salmon on the left grill.<br>Press A or tap left on each beat to sear all four sides.',
-        [['tap-left', 'PRESS A OR TAP LEFT']]
+        'Watch the left grill. Listen to the four flame cues.<br>Tap the left half on each cue to sear plain fish.',
+        [['tap-left', 'TAP LEFT FOR RED FLAME']]
       );
     } else {
       card(
         svgTitle('BLUE FLAME'),
         'Blue Flame',
         'LESSON 02 / 02',
-        'When butter sits on top, switch to the hot blue flame.<br>Press D or tap right on each beat to melt the butter.',
-        [['tap-right', 'PRESS D OR TAP RIGHT']]
+        'Look for the butter on top of the fish.<br>Tap the right half on each cue to sear all four sides.',
+        [['tap-right', 'TAP RIGHT FOR BLUE FLAME']]
       );
     }
     button('Watch demonstration', () => begin('demo'), true);
@@ -283,7 +300,7 @@
       mobileBase + 'title-complete.svg',
       'Ready to serve!',
       'TUTORIAL COMPLETE',
-      'Both flames mastered!<br>Follow the left grill and match red or blue on every beat.',
+      'Follow the left grill. Match its flame and rhythm.<br>Red for plain fish. Blue for fish with butter.',
       []
     );
     button('Continue to the full level', finish);
@@ -306,13 +323,13 @@
     window.LevelUIAdapter?.stop?.();
     panel('intro');
     card(
-      levelTitleSrc,
+      svgTitle('GRILL ME MAYBE'),
       'Grill Me Maybe',
       'HOW TO PLAY',
-      'Watch the left grill, then match the beat on your grill.<br>Use red flame for plain fish and blue flame for butter fish.',
+      'Watch the left grill. Match its flame and rhythm.<br>Tap the left half for red. Tap the right half for blue.',
       [
-        ['tap-left', 'A OR TAP LEFT: RED FLAME'],
-        ['tap-right', 'D OR TAP RIGHT: BLUE FLAME'],
+        ['tap-left', 'TAP LEFT FOR RED FLAME'],
+        ['tap-right', 'TAP RIGHT FOR BLUE FLAME'],
       ]
     );
     button('Continue to the first lesson', () => explain(0));
@@ -342,19 +359,19 @@
     }
   }
 
-  function goHome() {
+  function goHome(toLevels = true) {
     cancelLoop();
     active = false;
     game()?.stop?.();
-    location.assign(new URL('../index.html#level-4', location.href));
+    location.assign(new URL('../index.html?v=return-current-20261203-3' + (toLevels ? '#level-4' : ''), location.href));
   }
 
-  $('roastLessonBack').onclick = goHome;
+  $('roastLessonBack').onclick = () => goHome(true);
   $('roastLessonSkip').onclick = finish;
   $('roastLessonPause').onclick = pause;
   $('roastLessonResume').onclick = resume;
   $('roastLessonRestart').onclick = () => begin('demo');
-  $('roastLessonHome').onclick = goHome;
+  $('roastLessonHome').onclick = () => goHome();
 
   function closeTutorialSettings() {
     settingsOpen = false;

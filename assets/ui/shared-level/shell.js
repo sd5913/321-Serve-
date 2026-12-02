@@ -31,7 +31,8 @@ const countReady=Promise.all(countFiles.map(src=>new Promise((resolve,reject)=>{
 countReady.catch(()=>{});
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function deadline(promise,ms){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Loading timed out')),ms);})]).finally(()=>clearTimeout(timer));}
-function home(){location.assign(new URL('../../../index.html#level-'+level,bridgeBase));}
+function home(){location.assign(new URL('../../../index.html?v=return-current-20261203-3#level-'+level,bridgeBase));}
+function backToLevels(){location.assign(new URL('../../../index.html?v=return-current-20261203-3#level-'+level,bridgeBase));}
 function hideModals(){for(const id of ['uiPaused','uiSettingsPanel','uiQuit'])$(id).hidden=true;}
 function feedback(label){if(!started||paused||finished)return;const el=$('uiJudgment');el.dataset.label=label;el.src=asset('feedback/'+label+'.svg');el.alt=label.replaceAll('-',' ').toUpperCase();el.hidden=false;feedbackUntil=performance.now()+700;$('uiAnnounce').textContent=el.alt;}
 window.LevelUI={feedback};
@@ -67,7 +68,7 @@ window.addEventListener('keydown',e=>{if(window.HUDConfirm?.isOpen||window.Sushi
 for(const id of ['uiRestart','uiResultRetry'])$(id).onclick=begin;
 $('uiIntro').addEventListener('click',e=>{if(e.target.closest('button'))return;if(['error','loading-retry'].includes(stage.dataset.entryState)){location.reload();return;}if(stage.dataset.entryState==='awaiting-audio')begin();});
 $('uiIntro').addEventListener('keydown',e=>{if(['Enter','Space'].includes(e.code)&&stage.dataset.entryState==='awaiting-audio'){e.preventDefault();begin();}});
-$('uiPause').onclick=pause;$('uiResume').onclick=resume;$('uiBack').onclick=home;$('uiResultHome').onclick=home;
+$('uiPause').onclick=pause;$('uiResume').onclick=resume;$('uiBack').onclick=backToLevels;$('uiResultHome').onclick=home;
 $('uiHome').onclick=()=>{$('uiPaused').hidden=true;$('uiQuit').hidden=false;$('uiCancelQuit').focus();};$('uiCancelQuit').onclick=()=>{$('uiQuit').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();};$('uiConfirmQuit').onclick=home;
 $('uiSettings').onclick=()=>{$('uiPaused').hidden=true;$('uiSettingsPanel').hidden=false;$('musicVolume').focus();};$('uiSettingsBack').onclick=()=>{$('uiSettingsPanel').hidden=true;$('uiPaused').hidden=false;$('uiSettings').focus();};$('uiSound').onclick=sound;
 $('uiFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.();};

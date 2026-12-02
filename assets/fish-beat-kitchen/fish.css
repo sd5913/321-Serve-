@@ -78,6 +78,23 @@ canvas { display: block; width: 100%; height: auto; }
 .directions button.pressed, #start { color: #071b3a; background: #fff0d9; }
 #start:hover:not(:disabled) { background: #ffe38a; }
 
+/* Approved foreground board, behind the unchanged horizontal COMBO HUD. */
+#levelScreen[data-level="2"][data-entry-state="playing"]::after,
+#levelScreen[data-level="2"][data-entry-state="tutorial-demo"]::after,
+#levelScreen[data-level="2"][data-entry-state="tutorial-practice"]::after {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  left: 1.4%;
+  top: 79.5%;
+  width: 29%;
+  height: 28%;
+  background: url('../level2/foreground-gray-board.svg') 0 0 / 100% 100% no-repeat;
+  transform: rotate(3deg);
+  transform-origin: 48% 90%;
+  pointer-events: none;
+}
+
 @media (max-width: 560px) {
   header, footer { padding-inline: 10px; }
   footer { flex-wrap: wrap; justify-content: space-between; gap: 8px; }

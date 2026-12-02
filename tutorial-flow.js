@@ -20,7 +20,7 @@ function action(name,label,handler){
  button.setAttribute('aria-label',label);button.onclick=handler;button.disabled=false;button.hidden=false;button.focus();
 }
 function mobilePanel(title,label,copy,gestures,sequence=''){
- mobile.innerHTML=`<img class="mobile-lesson-title" src="${mobileBase}title-${title}.svg" alt="${label}"><p class="mobile-lesson-eyebrow">${title==='rice'?'HOW TO PLAY':'LESSON 0'+(lessonIndex+1)+' / 04'}</p><p class="mobile-lesson-copy">${copy}</p><div class="mobile-gesture-row">${gestures.map(([icon,text])=>'<div class="mobile-gesture"><img src="'+mobileBase+icon+'.svg" alt=""><span>'+text+'</span></div>').join('')}</div>${sequence?'<p class="mobile-lesson-sequence">'+sequence+'</p>':''}`;
+ mobile.innerHTML=`<img class="mobile-lesson-title" src="${mobileBase}title-${title}.svg" alt="${label}"><p class="mobile-lesson-eyebrow">${title==='rice'?'HOW TO PLAY':title==='complete'?'TUTORIAL COMPLETE':'LESSON 0'+(lessonIndex+1)+' / 04'}</p><p class="mobile-lesson-copy">${copy}</p><div class="mobile-gesture-row">${gestures.map(([icon,text])=>'<div class="mobile-gesture"><img src="'+mobileBase+icon+'.svg" alt=""><span>'+text+'</span></div>').join('')}</div>${sequence?'<p class="mobile-lesson-sequence">'+sequence+'</p>':''}`;
  mobile.hidden=false;
 }
 el('tutorialBack').onclick=()=>{cancel();goHome();document.getElementById('start').click();};
@@ -72,7 +72,7 @@ function yourTurn(index,again=false){
  });
 }
 function complete(){
- panel('complete');card.src=base+'tutorial-complete-card.svg';card.alt='Ready to serve! All four patterns complete. Listen closely. The full level is next.';card.hidden=false;
+ panel('complete');mobilePanel('complete','Ready to serve!','All four patterns complete!<br>Listen closely. The full level is next.',[]);
  el('status').textContent='Tutorial complete. Ready to serve!';
  action('continue-button','Continue to the full level',()=>start('level'));
 }
