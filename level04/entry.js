@@ -2,7 +2,7 @@
   'use strict';
 
   if (location.protocol !== 'file:') {
-    import('./game.js?v=local-integrated-20261203-4').catch(error => {
+    import('./game.js?v=unified-results-20261203-9').catch(error => {
       document.getElementById('nativeLayer').dataset.runtime = 'error';
       console.error('[Level 4 module error]', error);
     });
@@ -44,3 +44,4 @@
 
   connect();
 })();
+

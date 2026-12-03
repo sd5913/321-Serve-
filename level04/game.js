@@ -789,6 +789,7 @@ const stats = {
   hits: 0,
   misses: 0,
   strays: 0,
+  receiptExtras: 0,
   wrongFlames: 0,
   fishCompleted: 0,
   runsCompleted: 0,
@@ -804,6 +805,7 @@ function resetRunStats(sched) {
   stats.hits = 0;
   stats.misses = 0;
   stats.strays = 0;
+  stats.receiptExtras = 0;
   stats.wrongFlames = 0;
   stats.fishCompleted = 0;
   stats.score = 0;
@@ -1371,7 +1373,10 @@ function handlePlayerAction(action = 'red') {
   const judgeSec = getJudgeSessionSec();
   const visualSec = getVisualSessionSec();
   const found = findJudgeableRightSlot(judgeSec);
-  if (!found) return; // Hop-On (Beat H) & Hop-Off (Beat E) remain hands-off rest beats!
+  if (!found) {
+    if (mode === 'playing') stats.receiptExtras++;
+    return; // Keep hands-off beats and native gameplay behavior unchanged.
+  }
   const { slot } = found;
 
   // Prefer the closest unjudged roast note inside this slot's adaptive timing window
@@ -1444,8 +1449,9 @@ function handlePlayerAction(action = 'red') {
       }
       const nextNote = slot.notes[closest.idx + 1];
       if (nextNote) nextTimeSec = nextNote.timeSec - pad;
-    } else if (closest && closest.timeSec > judgeSec) {
-      nextTimeSec = closest.timeSec - pad;
+    } else {
+      if (mode === 'playing') stats.receiptExtras++;
+      if (closest && closest.timeSec > judgeSec) nextTimeSec = closest.timeSec - pad;
     }
 
     const maxRecover = Math.max(slot.isFast ? 0.12 : 0.20, nextTimeSec - judgeSec);

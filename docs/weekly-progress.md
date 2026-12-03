@@ -122,3 +122,11 @@ Next steps:
 ```
 
 This ongoing record stays linked from the same repository. It introduces no additional Canvas submission.
+
+## 3 December · Unified result percentages and local review follow-up
+
+- Four levels now use FINAL = HITS / (TOTAL + EXTRA), while receipt ON BEAT = HITS / TOTAL. PERFECT/GOOD both count as hits. Consumed wrong actions are not charged again as extras; Level 4 keeps a dedicated receipt counter while preserving native gameplay stats.
+- Integrated the approved symbolic formulas and single-line glossary into the actual receipt. NICE CUTS outline reduced by one third, percentage outline unchanged.
+- Moved all four READY completion-card small-text blocks downward, corrected Level 3 tutorial PAUSED title positioning, and applied optical spacing to tutorial small text, including gesture captions. Tutorial card underlay colors remain unchanged.
+- Fixed Level 1 valid-window inputs being rejected before the landing animation completes. Timing windows, chart, music and native score rules preserved.
+- Retained the intervening GitHub receipt/stamp audio and Level 4 file-entry updates. Validation: shared result formula and rounding tests, four actual result entrypoints at desktop/phone sizes, Level 1 input regression, tutorial layout/pause checks. See [result rules](guides/result-percentages.md).

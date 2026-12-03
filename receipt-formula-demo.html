@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>结算公式 · 动态预览</title><style>html,body{margin:0;width:100%;height:100%;background:#fcebd1;overflow:hidden}iframe{width:100%;height:100%;border:0}#replay{position:fixed;right:12px;top:12px;z-index:99;background:#fcebd1;color:#00133a;border:2px solid #00133a;border-radius:20px;padding:7px 15px;cursor:pointer}</style><iframe id="demo" src="index.html?receipt-formula-preview=1" title="真实结算页公式预览"></iframe><button id="replay">重播</button><script>
+const frame=document.getElementById('demo');let run=0;
+async function play(){const token=++run,w=frame.contentWindow;while(!w.ReceiptResults||!w.SettingsType){await new Promise(r=>setTimeout(r,50));if(token!==run)return}const d=w.document;for(const e of d.querySelectorAll('#overlay,#levelSelect,#tutorial,.fish-tutorial,#modal,#settings,#quitDialog,#beatHud,#pause,#comboHud,#progressTrack'))e.hidden=true;const panel=d.getElementById('results');panel.hidden=false;w.ReceiptResults.show(panel,{level:1,total:100,hits:80,extra:20,labels:[...Array(80).fill('on-beat'),...Array(12).fill('too-late'),...Array(8).fill('too-early')]});
+const viewport=panel.querySelector('.rcp-paper-window');viewport.scrollTop=0;
+await new Promise(r=>setTimeout(r,4500));if(token!==run)return;const start=performance.now(),duration=5500;function scroll(now){if(token!==run)return;const p=Math.min(1,(now-start)/duration),ease=p*p*(3-2*p);viewport.scrollTop=(viewport.scrollHeight-viewport.clientHeight)*ease;if(p<1)requestAnimationFrame(scroll)}requestAnimationFrame(scroll);
+}
+frame.onload=play;document.getElementById('replay').onclick=play;
+</script></html>

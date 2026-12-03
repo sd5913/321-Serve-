@@ -166,13 +166,14 @@ async function resume(){
 }
 function finish(){
  soundtrack.stop(END);state='result';window.ServeComboUI?.set(0,false);pausedAt=END;audio.suspend();
- const acc=Math.round((perfect+good*.7)/(notes.length+strays)*100);
+ const extra=window.ReceiptResults.extras().length;
+ const acc=window.ReceiptResults.calculate({hits:perfect+good,total:notes.length,extra}).accuracy;
  for(const id of ['demoLabel','modal','settings','quitDialog','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])$(id).hidden=true;
  $('results').hidden=false;
  $('accuracy').src=ui+'result/percentages/'+String(acc).padStart(3,'0')+'.svg';
  $('accuracy').alt=acc+'%';$('accuracy').setAttribute('aria-label',acc+' percent accuracy');
  $('resultStats').textContent='PERFECT '+perfect+' / GOOD '+good+' / MISS '+misses+'\nBEST COMBO '+best+' / SCORE '+score.toLocaleString();
- window.ReceiptResults?.show($('results'),{level:1,accuracy:acc,labels:notes.map(n=>window.ReceiptResults.label(n)||(['perfect','good'].includes(n.result)?'on-beat':n.result==='miss'?'too-late':'off-beat')).concat(window.ReceiptResults.extras())});
+ window.ReceiptResults?.show($('results'),{level:1,hits:perfect+good,total:notes.length,extra,labels:notes.map(n=>window.ReceiptResults.label(n)||(['perfect','good'].includes(n.result)?'on-beat':n.result==='miss'?'too-late':'off-beat'))});
  $('resultRetry').focus({preventScroll:true});$('status').textContent='Order complete.';
 }
 function demonstrate(t) {
@@ -207,7 +208,10 @@ function hit(action = 'a') {
   const expectedFeedbackNote = notes.find(note => !note.result);
   const current = servings.find(g => beat >= g.beat && beat < g.beat + g.length);
   const settled = current && beat >= current.beat + current.landing;
-  const active = settled && !current.exit;
+  // Animation landing must not shorten an otherwise valid input window.
+  const inWindow = current && notes.some(note => note.group === current &&
+    !note.result && note.action === action && Math.abs(note.t - judge) <= goodWindow);
+  const active = current && !current.exit && (settled || inWindow);
   const slot = current?.pinches.length || 0;
   let n;
   if (active && action === 'a' && current.kind !== 'sponge') {

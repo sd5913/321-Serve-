@@ -70,3 +70,9 @@
 .mobile-lesson-panel .mobile-gesture{position:relative;flex:1;height:100%;gap:0;min-width:0}
 .mobile-lesson-panel .mobile-gesture>img{position:absolute;left:50%;top:0;transform:translateX(-50%);width:10cqw;height:11.5cqh}
 .mobile-lesson-panel .mobile-gesture>span{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;width:max-content}
+
+/* Completion copy sits below the heading, consistently across all four levels. */
+#tutorial[data-stage="complete"] .mobile-lesson-panel>.mobile-lesson-eyebrow,
+.fish-tutorial[data-phase="complete"] .mobile-lesson-panel>.mobile-lesson-eyebrow{top:65%}
+#tutorial[data-stage="complete"] .mobile-lesson-panel>.mobile-lesson-copy,
+.fish-tutorial[data-phase="complete"] .mobile-lesson-panel>.mobile-lesson-copy{top:76%;height:15%}

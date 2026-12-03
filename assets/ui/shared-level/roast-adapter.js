@@ -71,7 +71,7 @@
       if (s.finished && s.total > labels.length) {
         while (labels.length < s.total) labels.push('too-late');
       }
-      return { ...s, judgmentLabels: labels, offBeat: g.state.stats.strays };
+      return { ...s, judgmentLabels: labels, offBeat: g.state.stats.receiptExtras };
     },
   };
 })();
