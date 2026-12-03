@@ -1,20 +1,28 @@
 {
   "levels": [
     {
-      "name": "Rice Rice Baby",
-      "color": "#87DCB0"
-    },
-    {
       "name": "Catch Me If You Can",
-      "color": "#357CFF"
+      "color": "#357CFF",
+      "engineId": 2,
+      "level": 1
     },
     {
-      "name": "Sashimi, Baby!",
-      "color": "#FF786E"
+      "name": "Sashimi Shimmy",
+      "color": "#FF786E",
+      "engineId": 3,
+      "level": 2
     },
     {
       "name": "Grill Me Maybe",
-      "color": "#FDE880"
+      "color": "#FDE880",
+      "engineId": 4,
+      "level": 3
+    },
+    {
+      "name": "Rice Rice Baby",
+      "color": "#87DCB0",
+      "engineId": 1,
+      "level": 4
     }
   ],
   "cream": "#FCEBD1",
@@ -112,7 +120,7 @@
     {
       "png": "title-2.png",
       "svg": "title-2.svg",
-      "width": 1584,
+      "width": 1566,
       "height": 150,
       "transparent": true
     },

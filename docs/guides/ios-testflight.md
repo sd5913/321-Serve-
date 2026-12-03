@@ -12,16 +12,37 @@ npm run ios:sync
 npx cap open ios
 ```
 
-Run the **App** scheme on an iPhone simulator. Wait for **Select level**, choose **Rice Rice Baby**, and tap **Start → Got It**. Play through the tutorial or use **Skip Tutorial** to enter the level. Tap the left and right halves of the game and check pinch and sweep audio, then pause and resume. Repeat on a physical device with Wi-Fi and cellular disabled to check offline playback and touch timing. The Playwright smoke test uses the copied Capacitor resources to exercise the buttons, touch events and Web Audio. The PR simulator job builds and launches the native app and includes a screenshot of startup. [Capacitor iOS documentation](https://capacitorjs.com/docs/ios)
+Run the **App** scheme on an iPhone simulator. From **Select level**, start each game in displayed order.
 
-Update the asset list in [stage-ios.mjs](../../scripts/stage-ios.mjs) when the root entry adds runtime files. `npm run ios:sync` stages and copies them into the checked-in Xcode project. Capacitor’s platform generator applies Android package naming rules, so use the existing iOS target when syncing the numeric bundle ID. The PR workflow runs through `pull_request` with read-only access and has no deployment environment or Apple credentials.
+| Level | Packaged entry |
+| --- | --- |
+| Catch Me If You Can | `assets/fish-beat-kitchen/index.html` |
+| Sashimi Shimmy | `assets/sushi-making/index.html` |
+| Grill Me Maybe | `level04/index.html` |
+| Rice Rice Baby | `index.html` (fourth menu card) |
+
+Try each tutorial, skip into play, then pause and resume. The final rice receipt leads to `to-be-continued.html`. Repeat on a physical iPhone in airplane mode with Wi-Fi off. Listen for menu and gameplay audio, check tap/swipe timing, then background and reopen the app. The simulator check verifies the bundle contents, installs and launches the app, and captures startup. The separate mobile Chromium and WebKit checks serve only Capacitor's copied files and block outside requests. They verify the menu music, four playable entries, rice touch/audio and the last receipt transition. Audible output, physical input latency and iOS audio interruptions require the device check.
+
+[stage-ios.mjs](../../scripts/stage-ios.mjs) stages tracked web scripts, styles, music, production HTML and runtime asset types under `assets/` and `level04/`. It preserves their relative paths, including the grill audio worklet, WebAssembly and samples. Add an entry if a level introduces a new HTML page, asset directory or file type. Run `npm run ios:sync` and `npm run test:ios-web` from the repository root. Use the checked-in iOS target for the numeric bundle ID. The PR workflow has read-only access and runs unsigned.
 
 ## Protect the release path before enabling it
 
-1. A repository administrator must protect **`main`** with an active branch ruleset. The branch was unprotected when this was prepared. Require a pull request and at least one independent approval, dismiss stale approvals, require both iOS PR validation jobs, disallow force pushes and deletion, and disable bypass. Apply this to `main` directly. The release validator checks the effective rules for the required approval and verifies that the tag commit is an ancestor of the remote `main`. Start with a reviewed merge that includes this workflow. [GitHub branch rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+1. A repository administrator must protect **`main`** with an active branch ruleset. On December 3, 2026 GitHub returned no effective rules for `main` and no repository rulesets. The release validator will stop until the required review rule is active. Require a pull request and at least one independent approval, dismiss stale approvals, require both iOS PR validation jobs, disallow force pushes and deletion, and disable bypass. Apply this to `main` directly. The release validator checks the effective rules for the required approval and verifies that the tag commit is an ancestor of the remote `main`. Start with a reviewed merge that includes this workflow. [GitHub branch rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
 2. Add active tag rulesets targeting **`v*`**. Restrict creation to trusted release operators. Use a separate rule to restrict updates and deletions without a routine bypass, so the creation role cannot move or remove existing tags. GitHub uses bypass actors to grant exceptions to its creation restriction. Use the narrowest actor the repository supports. [GitHub tag rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
-3. Under **Settings → Environments**, create **`serve-testflight`**. Under **Selected branches and tags**, add one **tag** rule, **`v[0-9]*`**, with no branch rules. GitHub uses a glob here. The workflow applies exact `vMAJOR.MINOR.PATCH` syntax, requires a new protected tag, and checks that the remote tag still points to the triggering commit. [GitHub environment rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
-4. Set **Required reviewers** to a trusted repository administrator and turn off **Allow administrators to bypass configured protection rules**. Optionally enable **Prevent self-review** when the release operator who pushes the tag is a different person from the reviewing administrator. Keep the release switch unset or `false` until setup is complete. [GitHub deployment approval](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)
+3. Create **serve-testflight** with the administrator's account. The connected GitHub App returned HTTP 403 on environment creation even though its user has the repository administrator role. A read-back showed the environment was absent. With an administrator-authorized GitHub CLI, run the following once while the release switch is unset or false. The first request sets required review, no administrator bypass and selected refs together. The second allows only version-shaped tags. The workflow further validates exact version syntax and tag protection.
+
+   ```sh
+   repo=sd5913/321-Serve-
+   reviewer=venetanji
+   test "$(gh api "repos/$repo/collaborators/$reviewer/permission" --jq .permission)" = admin &&
+   reviewer_id=$(gh api "users/$reviewer" --jq .id) &&
+   env_path="repos/$repo/environments/serve-testflight" &&
+   jq -n --argjson id "$reviewer_id" '{reviewers:[{type:"User",id:$id}],can_admins_bypass:false,deployment_branch_policy:{protected_branches:false,custom_branch_policies:true}}' |
+     gh api --method PUT "$env_path" --input - &&
+   gh api --method POST "$env_path/deployment-branch-policies" -f type=tag -f 'name=v[0-9]*.[0-9]*.[0-9]*'
+   ```
+
+4. In **Settings → Environments → serve-testflight**, verify **Required reviewers** contains the intended administrator (`venetanji` above), **Allow administrators to bypass configured protection rules** is off, and **Selected branches and tags** has exactly one **Tag** entry, `v[0-9]*.[0-9]*.[0-9]*`. Before adding credentials verify there are zero branch entries. Enable **Prevent self-review** if a different person will push the tag. [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
 ## Prepare the Apple credentials
 

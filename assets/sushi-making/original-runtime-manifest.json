@@ -1,0 +1,73 @@
+{
+  "sourceCommit": "fe1437806f33b66e93ac6280ced872cc2eff259f",
+  "assets": [
+    {
+      "path": "assets/salmon.png",
+      "sha256": "809f404b1cf05e5eb662a5b1dfb84e98586e8f034e624d38903d2bfd57d599b2"
+    },
+    {
+      "path": "assets/squid.png",
+      "sha256": "5436ec2b89412bfda5258c90c3ac1e97ebed9b689d9e0342505f6097751619ff"
+    },
+    {
+      "path": "assets/squid_surprise.png",
+      "sha256": "de9baf008f22d2bca1f5019273efc5c85a8c1a7e58611cd41655d01d5f511357"
+    },
+    {
+      "path": "assets/salmon_shocked.png",
+      "sha256": "dfc45632b32f301a9f072c2111ac58b409ebca5732950fea7190277cbc362906"
+    },
+    {
+      "path": "assets/chop_open.png",
+      "sha256": "e224077cefc3ed27f6db89a33dec3a4079a68938f9473b63dda777b3aa8ab1c5"
+    },
+    {
+      "path": "assets/chop_closed.png",
+      "sha256": "cddeb752e489a689fd71231de6b21b9e744f2267e59b24371dfa24779e4f7318"
+    },
+    {
+      "path": "assets/chop_wide.png",
+      "sha256": "3cead71eaa3840eb3cc4f6858e6b656b658ebce3cd5eaa4c8a6bc857c6317257"
+    },
+    {
+      "path": "assets/plate_salmon.png",
+      "sha256": "fb163081a75bb766d0dc1ed9197256334ccf4af06f639db57eeac817129983d8"
+    },
+    {
+      "path": "assets/plate_squid.png",
+      "sha256": "81fe66ecd696cb9d751907c804a135bb28d5846ab10330185cc7040ec4ae5d15"
+    },
+    {
+      "path": "assets/final_bgm.mp3",
+      "sha256": "933fb7b5781ea4e35f21c18a093f2d5ce99fabf85021a119661f37c8b26b07bb"
+    },
+    {
+      "path": "assets/salmon.png",
+      "sha256": "809f404b1cf05e5eb662a5b1dfb84e98586e8f034e624d38903d2bfd57d599b2"
+    },
+    {
+      "path": "assets/chop_closed.png",
+      "sha256": "cddeb752e489a689fd71231de6b21b9e744f2267e59b24371dfa24779e4f7318"
+    },
+    {
+      "path": "assets/salmon.png",
+      "sha256": "809f404b1cf05e5eb662a5b1dfb84e98586e8f034e624d38903d2bfd57d599b2"
+    },
+    {
+      "path": "assets/squid.png",
+      "sha256": "5436ec2b89412bfda5258c90c3ac1e97ebed9b689d9e0342505f6097751619ff"
+    },
+    {
+      "path": "assets/salmon.png",
+      "sha256": "809f404b1cf05e5eb662a5b1dfb84e98586e8f034e624d38903d2bfd57d599b2"
+    },
+    {
+      "path": "assets/squid.png",
+      "sha256": "5436ec2b89412bfda5258c90c3ac1e97ebed9b689d9e0342505f6097751619ff"
+    },
+    {
+      "path": "assets/plate_salmon.png",
+      "sha256": "fb163081a75bb766d0dc1ed9197256334ccf4af06f639db57eeac817129983d8"
+    }
+  ]
+}

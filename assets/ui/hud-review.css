@@ -1,0 +1,50 @@
+:root{--hud-safe-right:6.4%;--hud-safe-edge:4.4%;--hud-panel-width:28.666667%}
+#phase{display:none!important}
+.pause-button,.ui-pause,.fish-tutorial-pause{right:var(--hud-safe-right)!important;top:var(--hud-safe-edge)!important}
+#skipTutorial,#fishLessonSkip,.tutorial-skip{right:var(--hud-safe-right)!important;bottom:var(--hud-safe-edge)!important}
+.serve-combo{right:15.1%!important}
+.pause-panel,.settings-panel,#uiPaused .ui-panel,#uiSettingsPanel .ui-panel,.tutorial-pause-panel{width:var(--hud-panel-width)!important;aspect-ratio:670/760!important;transform:none!important;background-image:url('elements/modals/panel-tall.svg')!important;padding:0!important;position:relative!important}
+.pause-panel>button,.tutorial-pause-panel>button,#uiPaused .ui-panel>button,#settingsBack,#uiSettingsPanel .ui-settings-back{position:absolute!important;left:13%!important;width:74%!important;height:15%!important;border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;min-height:0!important}
+#settingsBack,#uiSettingsPanel .ui-settings-back{top:75.25%!important;bottom:auto!important}
+.pause-panel>button img,.tutorial-pause-panel>button img,#uiPaused .ui-panel>button img,#settingsBack img,#uiSettingsBack img{width:100%!important;height:100%!important;object-fit:contain!important}
+#hudConfirm{position:absolute;inset:0;z-index:100;background:#00133a88;display:grid;place-items:center;pointer-events:auto}
+#hudConfirm[hidden]{display:none!important}.hud-confirm-panel{position:relative;width:var(--hud-panel-width);aspect-ratio:670/760;background:url('elements/modals/panel-tall.svg') center/100% 100% no-repeat}
+.hud-confirm-title{position:absolute;left:12%;top:8%;width:74%;height:17%;object-fit:contain}.hud-confirm-message{position:absolute;left:13%;top:32%;width:74%;height:13%;object-fit:contain;display:grid;place-items:center;margin:0;text-align:center;font:600 clamp(8px,1.3cqw,20px)/1.5 'IBM Plex Mono',monospace;color:#00133a}
+.hud-confirm-button{position:absolute;left:13%;width:74%;height:15%;border:0;background:transparent!important;min-height:0;padding:0;box-shadow:none!important;cursor:pointer}.hud-confirm-button img{display:block;width:100%;height:100%;object-fit:contain}.hud-confirm-cancel{top:58.5%}.hud-confirm-accept{top:75.25%}
+@media(max-width:600px){:root{--hud-panel-width:36.666667%}}
+
+/* Restore settings typography and controls to the previous scaled layout. */
+.settings-panel,#uiSettingsPanel .ui-panel{width:43%!important;transform:scale(.666667)!important;transform-origin:center}
+.hud-confirm-message svg{display:block;width:100%;height:100%;max-height:1.35cqw;overflow:visible}
+.hud-confirm-message svg g{stroke:#fcebd1;stroke-width:6;paint-order:fill stroke;stroke-linejoin:round}
+@media(max-width:600px){.settings-panel,#uiSettingsPanel .ui-panel{width:55%!important}}
+/* Shared page footer: symmetrical edges and a common lower baseline. */
+:root{--hud-safe-right:5.5%;--hud-safe-edge:7%}
+.tutorial-back,.shared-page-back,.ui-back{left:5.5%!important;bottom:7%!important}
+#skipTutorial,#fishLessonSkip,.tutorial-skip{left:auto!important;right:5.5%!important;bottom:7%!important;aspect-ratio:290/90!important;width:calc(var(--tutorial-footer-height,clamp(25px,3.2cqw,43px))*290/90)!important}
+#tutorialContinue,.fish-tutorial-next{left:50%!important;transform:translateX(-50%)!important;bottom:7%!important}
+.beat-hud,.tutorial-beat-hud,.ui-beat-hud{bottom:5.5%!important}
+.serve-combo{left:5.5%!important;right:auto!important}
+/* Keep page utilities on the shared footer baseline. */
+#startSettings,#levelSettings,.unified-settings-icon{right:5.5%!important;bottom:7%!important;top:auto!important}
+.mobile-lesson-panel{top:7%!important}
+/* One frame inset for all gameplay and navigation controls. */
+:root{--hud-frame-inset:7%;--hud-safe-right:var(--hud-frame-inset);--hud-safe-edge:var(--hud-frame-inset)}
+.pause-button,.ui-pause,.fish-tutorial-pause{right:var(--hud-frame-inset)!important;top:var(--hud-frame-inset)!important}
+.tutorial-back,.shared-page-back,.ui-back{left:var(--hud-frame-inset)!important;bottom:var(--hud-frame-inset)!important}
+#skipTutorial,#fishLessonSkip,.tutorial-skip{right:var(--hud-frame-inset)!important;bottom:var(--hud-frame-inset)!important}
+#tutorialContinue,.fish-tutorial-next,.beat-hud,.tutorial-beat-hud,.ui-beat-hud{bottom:var(--hud-frame-inset)!important}
+#startSettings,#levelSettings,.unified-settings-icon{right:var(--hud-frame-inset)!important;bottom:var(--hud-frame-inset)!important}
+.serve-combo{left:var(--hud-frame-inset)!important}
+
+/* Match pause geometry while preserving the approved settings content scale. */
+.settings-panel,#uiSettingsPanel .ui-panel{width:var(--hud-panel-width)!important;aspect-ratio:670/760!important;transform:none!important}
+.settings-panel .settings-sections,#uiSettingsPanel .settings-sections{transform:scale(.666667);transform-origin:top left;width:117%!important;height:67.5%!important;left:11%;top:27%}
+
+/* Tutorial navigation artwork already has its own border. */
+#tutorialContinue:focus,#tutorialContinue:focus-visible,#fishLessonNext:focus,#fishLessonNext:focus-visible{outline:none!important;box-shadow:none!important}
+
+/* Apply the same artwork-only focus appearance in all level shells and tutorials. */
+.game button:focus,.game button:focus-visible,.game [role="button"]:focus,.game [role="button"]:focus-visible,
+.level-screen button:focus,.level-screen button:focus-visible,.level-screen [role="button"]:focus,.level-screen [role="button"]:focus-visible,
+.ui-cover:focus,.ui-cover:focus-visible{outline:none!important}

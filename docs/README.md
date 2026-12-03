@@ -2,6 +2,10 @@
 
 [返回项目首页](../README.md) · [更新记录](CHANGELOG.md)
 
+[每周开发记录 / Weekly development record](weekly-progress.md)：目标、完成工作、反馈、阻碍与下一步；区分已接入与本地预览。
+
+[游戏设定：结算百分比与判定口径](guides/result-percentages.md)：当前公式、明细分母、差异原因与待采用方案。
+
 ## 试玩与开发
 
 | 需要做什么 | 从这里开始 |
@@ -26,3 +30,4 @@
 英文小字使用 IBM Plex Mono，© IBM Corp.。许可随仓库提供。[SIL 开源字体许可](../assets/fonts/IBM-Plex-Mono-OFL.txt)
 
 项目曾使用 AI 辅助界面接入、响应式样式和回归检查。原始视觉设计见 [Figma](https://www.figma.com/design/wDOcRmw9hqUAvnOOdLzmeV/HP?node-id=0-1&p=f)。设计或开发问题可记在 [GitHub Issues](https://github.com/sd5913/321-Serve-/issues)。
+

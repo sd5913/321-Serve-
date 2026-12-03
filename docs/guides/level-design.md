@@ -7,8 +7,8 @@
 | 现有关卡 | 关卡或素材状态 |
 | --- | --- |
 | Rice Rice Baby | 可玩。正常出饭、三连、故障反弹与海绵构成四项教学和正式谱面 |
-| Catch Me If You Can | 选关入口 |
-| Sashimi, Baby! | 选关入口与鱼料、砧板、筷子等美术。[素材说明](../../assets/level3/README.md) |
+| Catch Me If You Can | 可玩 Demo。看电视示范，用 A / D / W 控制案板中间的鱼跳跃。[关卡入口](../../assets/fish-beat-kitchen/index.html) |
+| Sashimi Shimmy | 选关入口与鱼料、砧板、筷子等美术。[素材说明](../../assets/level3/README.md) |
 | Grill Me Maybe | 选关入口与烤架、食材熟度、火焰等美术。[素材说明](../../assets/level4/README.md) |
 
 ## 从参考音频到谱面

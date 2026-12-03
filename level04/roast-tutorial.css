@@ -1,0 +1,30 @@
+.roast-tutorial[data-phase="intro"],
+.roast-tutorial[data-phase="explain"],
+.roast-tutorial[data-phase="turn"],
+.roast-tutorial[data-phase="complete"] {
+  background: #fde880;
+  pointer-events: auto;
+}
+.roast-tutorial > .tutorial-theme-bg {
+  display: none;
+}
+.roast-tutorial[data-phase="intro"] > .tutorial-theme-bg,
+.roast-tutorial[data-phase="explain"] > .tutorial-theme-bg,
+.roast-tutorial[data-phase="turn"] > .tutorial-theme-bg,
+.roast-tutorial[data-phase="complete"] > .tutorial-theme-bg {
+  display: block;
+}
+.roast-tutorial-paused {
+  z-index: 8;
+}
+#roastLessonDemo {
+  display: none !important;
+}
+#roastLessonNext:focus,
+#roastLessonNext:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+#levelScreen[data-level="4"] {
+  touch-action: none;
+}

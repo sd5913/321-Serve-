@@ -1,8 +1,8 @@
 @font-face{font-family:'IBM Plex Mono';src:url('assets/fonts/IBMPlexMono-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 :root{--ink:#00133a;--cream:#fcebd1;--coral:#ff5537;--mono:'IBM Plex Mono',monospace}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased}main{width:min(100%,1600px);margin:auto;padding:clamp(8px,2vw,24px)}button,input{font:inherit}button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.5;cursor:wait}button:focus-visible,input:focus-visible{outline:3px solid #ffd323;outline-offset:5px}button img{pointer-events:none}img{display:block;max-width:100%;height:auto}[hidden]{display:none!important}
-.game{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:13/6;border-radius:14px;background:#ffae98;container-type:size}canvas{display:block;width:100%;height:100%;touch-action:manipulation}.screen{position:absolute;inset:0}.image-button{padding:0;border:0;background:transparent;display:block}.image-button img{width:100%;height:auto}.image-button:hover{filter:brightness(1.04)}.image-button:active{transform:translateY(2px)}.topline{position:absolute;top:5%;left:4%;right:12%;display:flex;justify-content:space-between;pointer-events:none;font:400 clamp(9px,1.1cqw,17px) var(--mono);letter-spacing:.04em}.progress{position:absolute;inset:auto 0 0;height:4px;background:#00133a22}.progress i{display:block;height:100%;background:var(--coral);width:0}.pause-button{position:absolute;z-index:5;right:calc(2.3% + env(safe-area-inset-right,0px));top:calc(4.4% + env(safe-area-inset-top,0px));width:clamp(32px,5cqw,64px);aspect-ratio:1}.pause-button img{width:100%;height:100%;object-fit:contain}
+.game{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:13/6;border-radius:14px;background:#fcebd1;container-type:size}canvas{display:block;width:100%;height:100%;touch-action:manipulation}.screen{position:absolute;inset:0}.image-button{padding:0;border:0;background:transparent;display:block}.image-button img{width:100%;height:auto}.image-button:hover{filter:brightness(1.04)}.image-button:active{transform:translateY(2px)}.topline{position:absolute;top:calc(4.4% + env(safe-area-inset-top,0px));left:4%;right:12%;height:clamp(32px,5cqw,64px);display:flex;align-items:center;justify-content:space-between;pointer-events:none;font:400 clamp(9px,1.1cqw,17px) var(--mono);letter-spacing:.04em}.progress{position:absolute;inset:auto 0 0;height:4px;background:#00133a22}.progress i{display:block;height:100%;background:var(--coral);width:0}.pause-button{position:absolute;z-index:5;right:calc(2.3% + env(safe-area-inset-right,0px));top:calc(4.4% + env(safe-area-inset-top,0px));width:clamp(32px,5cqw,64px);aspect-ratio:1}.pause-button img{width:100%;height:100%;object-fit:contain}
 .home-screen{background:#fa2e45;display:grid;place-items:center}.start-screen{position:relative;width:min(100%,calc(100cqh * 13 / 6));aspect-ratio:13/6}.start-art{position:absolute;inset:0 61% 0 0;background:url('assets/ui/elements/branding/start-art-original.webp') left center/100% 100% no-repeat;mask-image:linear-gradient(to right,#000 96%,transparent)}.start-title{position:absolute;left:44.5%;top:9%;width:43%;margin:0}.start-title img{width:100%}#start{position:absolute;left:49.4%;top:66%;width:31%}#startSettings{position:absolute;right:3.8%;bottom:7.1%;width:6.1%;min-width:32px;aspect-ratio:1}
-.tutorial-screen{z-index:4;pointer-events:none}.tutorial-card{position:absolute;left:2.5%;top:5%;width:29%}.got-it{position:absolute;right:4%;bottom:5%;width:20%;pointer-events:auto}
+
 .beat-hud{--hud-unit:clamp(.32px,.055cqw,.75px);--hud-width:396;--hud-height:92;--hud-padding:24;position:absolute;z-index:3;left:50%;bottom:9%;transform:translateX(-50%);width:calc(var(--hud-width) * var(--hud-unit));height:calc(var(--hud-height) * var(--hud-unit));border-radius:999px;background:var(--ink);overflow:hidden;pointer-events:none}
 .hud-track{position:absolute;left:calc(var(--hud-padding) * var(--hud-unit));top:50%;transform:translateY(-50%);display:flex;gap:calc(36 * var(--hud-unit));width:max-content}
 .hud-dot{position:relative;display:block;width:calc(60 * var(--hud-unit));height:calc(60 * var(--hud-unit));flex:none;border-radius:50%;background:var(--cream)}
@@ -10,11 +10,10 @@
 .hud-dot[data-result="miss"]::before,.hud-dot[data-result="miss"]::after{content:"";position:absolute;width:64%;height:12%;left:18%;top:44%;border-radius:999px;background:var(--ink);transform:rotate(45deg)}
 .hud-dot[data-result="miss"]::after{transform:rotate(-45deg)}
 .hud-dot[data-result="unused"]{opacity:.25}
-.tutorial-skip{position:absolute;z-index:6;left:4%;bottom:5%;padding:.65em 1.15em;border:2px solid var(--ink);border-radius:999px;background:var(--cream);color:var(--ink);font:400 clamp(10px,1cqw,15px) var(--mono)}
 .modal-layer{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#00133a88}.art-panel{position:relative;width:43%;aspect-ratio:670/660;padding:4% 4.7% 4%;display:flex;flex-direction:column;justify-content:center;gap:6%;background:url('assets/ui/elements/modals/panel-base.svg') center/100% 100% no-repeat}.panel-title{width:91%;align-self:center;margin:0 0 2%;max-height:18%;object-fit:contain}.art-panel>.image-button{width:100%;flex-shrink:0}.pause-panel{display:block;padding:0;transform:scale(.666667);transform-origin:center}.pause-panel .panel-title{position:absolute;left:14%;top:8%;width:70%;height:16%;max-height:none;margin:0}.pause-panel>.image-button{position:absolute;left:13%;width:74%}.pause-panel #resume{top:30%}.pause-panel #retry{top:50%}.pause-panel #pauseHome{top:70%}.small-link{align-self:center;border:0;background:transparent;font:400 clamp(8px,1cqw,14px) var(--mono);color:var(--ink);text-decoration:underline;padding:2%}.pause-panel .small-link{position:absolute;left:30%;top:88%;bottom:auto;width:40%;padding:0;font-size:clamp(11px,1.2cqw,18px)}.settings-layer{z-index:12}.settings-panel{width:43%;min-height:0;gap:6%;padding:3.8% 4.7%;transform:scale(.666667);transform-origin:center}.settings-panel .panel-title{margin:0}.volume-row{display:flex;align-items:center;gap:5%;height:10%;flex-shrink:0}.volume-row>img{width:31%;max-height:100%;object-fit:contain}.volume-row input{width:64%}input[type=range]{appearance:none;-webkit-appearance:none;border:clamp(2px,.4cqw,6px) solid var(--ink);height:clamp(10px,1.8cqw,28px);border-radius:999px;background:linear-gradient(to right,var(--coral) var(--fill,100%),var(--cream) var(--fill,100%));padding:0;margin:0;cursor:pointer;min-width:0}input[type=range]::-webkit-slider-thumb{appearance:none;width:clamp(18px,3.4cqw,48px);height:clamp(18px,3.4cqw,48px);border:clamp(2px,.4cqw,6px) solid var(--ink);border-radius:50%;background:var(--cream)}input[type=range]::-moz-range-thumb{width:clamp(14px,2.7cqw,40px);height:clamp(14px,2.7cqw,40px);border:4px solid var(--ink);border-radius:50%;background:var(--cream)}.offset-row{display:grid;grid-template-columns:1fr auto;gap:.8cqw;font:400 clamp(7px,1cqw,14px) var(--mono)}.offset-row input{grid-column:1/-1;width:100%;height:1.1cqw;min-height:8px}.offset-row input::-webkit-slider-thumb{width:2cqw;height:2cqw;min-width:14px;min-height:14px;border-width:3px}.motion-row{font:400 clamp(7px,1cqw,14px) var(--mono);display:flex;align-items:center;gap:8px}.motion-row input{accent-color:var(--coral);margin:0}.quit-layer{z-index:15}.quit-panel{gap:9%;width:49%;padding:4.5% 5.5%}.quit-message{width:100%;margin-bottom:2%}
-.results-screen{z-index:8;background:radial-gradient(ellipse at 70% 38%,#46d3c2 0%,#28c2b3 100%)}.results-screen:before{content:'';position:absolute;left:-46%;top:14%;width:92%;aspect-ratio:1;border-radius:50%;background:linear-gradient(135deg,#b8fff0,#78e9d7)}.result-logo{position:absolute;left:3%;top:1.5%;width:18%}.result-dish{display:none}.result-content{position:absolute;inset:0}.result-title{position:absolute;left:51.5%;top:3.8%;width:45.5%;height:26.5%;object-fit:contain}.accuracy{position:absolute;left:57.4%;top:29.2%;width:32.5%;height:19%;object-fit:contain}.result-tag{position:absolute;left:63.5%;top:48.5%;width:20%;height:7.5%;object-fit:contain}.result-celebration{position:absolute;top:32.3%;width:6%;height:16.5%;object-fit:contain}.celebration-left{left:51.5%}.celebration-right{left:89.8%}.result-stats{position:absolute;left:49%;top:94%;width:48%;font:400 clamp(5px,.62cqw,10px) var(--mono);text-align:center;line-height:1.25;white-space:pre-line;margin:0}.result-content button{position:absolute;left:55.7%;width:34.5%;height:18.3%;display:grid;place-items:center}.result-content button img{width:100%;height:100%;object-fit:contain}#resultRetry{top:56.4%}#resultHome{top:75.5%}
+.results-screen{z-index:8;background:radial-gradient(ellipse at 70% 38%,#75d3a5 0%,#60c597 100%)}.results-screen:before{content:'';position:absolute;left:-46%;top:14%;width:92%;aspect-ratio:1;border-radius:50%;background:linear-gradient(135deg,#a9e8c6,#87dcb0)}.result-logo{position:absolute;left:3%;top:1.5%;width:18%}.result-dish{display:none}.result-content{position:absolute;inset:0}.result-title{position:absolute;left:51.5%;top:3.8%;width:45.5%;height:26.5%;object-fit:contain}.accuracy{position:absolute;left:57.4%;top:29.2%;width:32.5%;height:19%;object-fit:contain}.result-tag{position:absolute;left:63.5%;top:48.5%;width:20%;height:7.5%;object-fit:contain}.result-celebration{position:absolute;top:32.3%;width:6%;height:16.5%;object-fit:contain}.celebration-left{left:51.5%}.celebration-right{left:89.8%}.result-stats{position:absolute;left:49%;top:94%;width:48%;font:400 clamp(5px,.62cqw,10px) var(--mono);text-align:center;line-height:1.25;white-space:pre-line;margin:0}.result-content button{position:absolute;left:55.7%;width:34.5%;height:18.3%;display:grid;place-items:center}.result-content button img{width:100%;height:100%;object-fit:contain}#resultRetry{top:56.4%}#resultHome{top:75.5%}
 
-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;font-size:11px;line-height:1.6}.utility{display:flex;gap:12px}.utility button{border:0;background:transparent;color:var(--ink);font:inherit;padding:6px 0;white-space:nowrap}.game:fullscreen{width:min(100vw,216.666667vh);height:auto;max-height:100vh;aspect-ratio:13/6;margin:auto;border-radius:0;background:var(--cream)}.game::backdrop{background:var(--cream)}@media(max-width:600px){main{padding:8px}.game{border-radius:8px}footer{font-size:9px;gap:8px;flex-wrap:wrap}.utility{margin-left:auto}.art-panel{width:55%;padding:5% 6%}.settings-panel{width:55%;gap:5%;padding:4.5% 6%}.quit-panel{width:62%;padding:6% 7%;gap:8%}.tutorial-card{width:35%}.got-it{width:23%}.beat-hud{bottom:8%}.pause-panel{padding:0}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;font-size:11px;line-height:1.6}.utility{display:flex;gap:12px}.utility button{border:0;background:transparent;color:var(--ink);font:inherit;padding:6px 0;white-space:nowrap}.game:fullscreen{width:min(100vw,216.666667vh);height:auto;max-height:100vh;aspect-ratio:13/6;margin:auto;border-radius:0;background:var(--cream)}.game::backdrop{background:var(--cream)}@media(max-width:600px){main{padding:8px}.game{border-radius:8px}footer{font-size:9px;gap:8px;flex-wrap:wrap}.utility{margin-left:auto}.art-panel{width:55%;padding:5% 6%}.settings-panel{width:55%;gap:5%;padding:4.5% 6%}.quit-panel{width:62%;padding:6% 7%;gap:8%}.beat-hud{bottom:8%}.pause-panel{padding:0}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Palette colors are baked into the UI assets; avoid rasterizing whole screens with SVG filters. */
 
@@ -41,7 +40,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:16px;pa
 /* Render separate native-resolution start-page layers at display pixel density. */
 canvas.start-art{width:39%;height:100%;pointer-events:none}
 
-.practice-instructions{position:absolute;top:5%;left:35%;right:12%;margin:0;font:400 clamp(8px,1.1cqw,16px) var(--mono);text-align:center}.tutorial-card{width:25%}
+
 
 /* Sound editor: one independent lane per existing or imported sound. */
 .audio-studio{margin:28px 0 40px;padding:25px;border:2px solid var(--ink);border-radius:22px;background:#f2eee3;box-shadow:7px 7px 0 #00133a18}
@@ -323,3 +322,105 @@ svg.studio-waveform {
 #judgmentText,#judgmentDetail{position:absolute;left:0;width:100%;text-align:center;line-height:1;font-family:"Arial Black","Microsoft YaHei",sans-serif;font-weight:900;transform:translateY(-.8em);color:var(--ink)}
 #judgmentText{font-size:calc(40 / 675 * 100cqh);color:var(--coral)}
 #judgmentDetail{font-size:calc(15 / 675 * 100cqh)}
+
+/* Approved English tutorial cards: original-width 1446 → 1205, with vector typography. */
+#tutorial.tutorial-screen{z-index:4;pointer-events:auto;background:#87DCB0;display:block}
+#tutorial[hidden]{display:none}
+.lesson-card{position:absolute;left:11.53846%;top:13.88889%;width:76.92308%;height:72.22222%;object-fit:contain}
+.lesson-continue{position:absolute;left:40%;bottom:3%;width:20%;height:11%;display:grid;place-items:center}
+.lesson-continue img{width:100%;height:100%;object-fit:contain}
+.lesson-turn{position:absolute;left:10%;top:31%;width:80%;height:34%;object-fit:contain}
+.lesson-retry{position:absolute;top:62%;left:0;width:100%;text-align:center;font:400 clamp(9px,1.2cqw,20px) var(--mono);color:var(--ink)}
+.lesson-count{position:absolute;left:35%;top:23%;width:30%;height:54%;object-fit:contain}
+#tutorial[data-stage="count-in"]{z-index:7}
+.tutorial-skip{z-index:6}
+
+/* Size the pause panel directly so SVG text is rasterized at its final display size. */
+.pause-panel{width:28.666667%;transform:none}
+.pause-panel .small-link{font-size:clamp(7.333333px,.8cqw,12px)}
+@media(max-width:600px){.pause-panel{width:36.666667%}}
+
+/* Gentle chapter-color motion behind tutorial cards, turn cues and count-in. */
+.tutorial-color-blocks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.tutorial-color-blocks i{position:absolute;inset:-4%;display:block;background-position:center;background-size:100% 100%;background-repeat:no-repeat;animation-play-state:paused!important}
+#tutorial:not([hidden]) .tutorial-color-blocks i{animation-play-state:running!important}
+.tutorial-color-blocks .block-left{background-image:url('assets/ui/elements/tutorial/rice-rice-baby/block-left.svg');animation:rice-block-left 9s ease-in-out infinite alternate}
+.tutorial-color-blocks .block-right{background-image:url('assets/ui/elements/tutorial/rice-rice-baby/block-right.svg');animation:rice-block-right 11s ease-in-out infinite alternate}
+.tutorial-color-blocks .block-bottom{background-image:url('assets/ui/elements/tutorial/rice-rice-baby/block-bottom.svg');animation:rice-block-corner 8s ease-in-out infinite alternate}
+.tutorial-color-blocks .block-top{background-image:url('assets/ui/elements/tutorial/rice-rice-baby/block-top.svg');animation:rice-block-corner 10s ease-in-out -3s infinite alternate-reverse}
+@keyframes rice-block-left{from{transform:translate(-1.5%,-1%) rotate(-1deg);opacity:.85}to{transform:translate(2.5%,1%) rotate(1deg);opacity:1}}
+@keyframes rice-block-right{from{transform:translate(1.5%,0) rotate(1deg);opacity:.8}to{transform:translate(-2.5%,-1%) rotate(-1deg);opacity:1}}
+@keyframes rice-block-corner{from{transform:translate(-1%,1%);opacity:.6}to{transform:translate(2%,-2%);opacity:1}}
+@media(prefers-reduced-motion:reduce){#tutorial .tutorial-color-blocks i{animation:none!important}}
+.game:has(#motion:checked) #tutorial .tutorial-color-blocks i{animation:none!important}
+
+/* Keep the score at the right when the formal-round phase label is hidden. */
+.topline #score{margin-left:auto}
+
+/* Demonstration-only status label: no input interception or practice label. */
+.demo-label{position:absolute;z-index:4;left:50%;top:3%;width:clamp(170px,30cqw,450px);height:auto;transform:translateX(-50%);pointer-events:none}
+
+/* The framed demo status replaces the duplicate phase line while it is visible. */
+.demo-label:not([hidden])~.topline #phase{visibility:hidden}
+
+/* Shared settings controls: match Pause and anchor to the same lower-right inset. */
+#startSettings,.unified-settings-icon{position:absolute;left:auto;right:calc(2.3% + env(safe-area-inset-right,0px));top:auto;bottom:4.4%;width:clamp(32px,5cqw,64px);height:clamp(32px,5cqw,64px);z-index:7;padding:0;aspect-ratio:1}
+#startSettings img,.unified-settings-icon img{height:100%;width:100%;object-fit:contain}
+.settings-panel{display:block;padding:0}
+.settings-panel .panel-title{position:absolute;left:14%;top:7%;width:70%;height:15%;max-height:none;margin:0;object-fit:contain}
+.settings-panel .volume-row{position:absolute;left:11%;width:78%;height:10%;display:flex;gap:5%}
+.settings-panel .volume-row:nth-of-type(1){top:29%}.settings-panel .volume-row:nth-of-type(2){top:47%}
+.settings-panel .volume-row>img{width:31%;height:2.5cqw;max-height:none;object-fit:contain;object-position:left center}
+.settings-panel .volume-row input{flex:1;width:64%}
+.settings-panel .offset-row{position:absolute;left:11%;top:63%;width:78%;grid-template-columns:1fr auto;gap:.65cqw;align-items:center}
+.setting-label{width:auto;height:2.5cqw;object-fit:contain;object-position:left center;max-width:none}
+.offset-row .setting-label{max-width:70%}.settings-type-art{display:block;width:auto;height:2.5cqw;max-width:100%;overflow:visible}
+.settings-panel .motion-row{position:absolute;left:11%;top:76%;width:78%;gap:1cqw}
+.settings-panel .motion-row input{width:1.5cqw;height:1.5cqw}
+.settings-panel #settingsBack{position:absolute;left:13%;width:74%;top:86%;height:10%}.settings-panel #settingsBack img{height:100%;object-fit:contain}
+.pause-panel #resume{top:29%}.pause-panel #retry{top:47%}.pause-panel #pauseHome{top:65%}
+.pause-panel #settingsToggle{top:84%;left:25%;width:50%;height:8%;padding:0;text-decoration:none}
+.pause-panel #settingsToggle img{width:100%;height:100%;object-fit:contain}
+
+.setting-label-slot{display:block;flex:0 0 31%;height:2.5cqw}.setting-label-slot img{display:block;width:auto;height:100%;max-width:none;object-fit:contain}
+.setting-label-slot{min-width:0}.offset-row .setting-label{max-width:none}.settings-panel #settingsBack{top:84%}
+
+/* More room for all controls; secondary labels are 85% size and 75% stem weight. */
+.settings-panel{aspect-ratio:670/760}
+.settings-panel .volume-row:nth-of-type(1){top:28%}.settings-panel .volume-row:nth-of-type(2){top:46%}
+.settings-panel .offset-row{top:64%;gap:1.1cqw}.settings-panel .motion-row{top:78%}
+.settings-panel .setting-label,.settings-panel .offset-row .settings-type-art{height:2.125cqw}
+.settings-panel .offset-row .settings-type-art g{stroke:var(--cream);stroke-width:7.5;paint-order:fill stroke;stroke-linejoin:round}
+.settings-panel #settingsBack{top:87%;height:9%}
+.pause-panel{aspect-ratio:670/800}
+.pause-panel .panel-title{top:7%;height:14%}
+.pause-panel #resume,.pause-panel #retry,.pause-panel #pauseHome,.pause-panel #settingsToggle{left:13%;width:74%;height:15.5%}
+.pause-panel #resume{top:25%}.pause-panel #retry{top:43%}.pause-panel #pauseHome{top:61%}.pause-panel #settingsToggle{top:79%}
+.pause-panel #resume img,.pause-panel #retry img,.pause-panel #pauseHome img,.pause-panel #settingsToggle img{width:100%;height:100%;object-fit:contain}
+
+.settings-panel,.pause-panel{background-image:url('assets/ui/elements/modals/panel-tall.svg')}
+.settings-panel #settingsBack{top:84%;height:9%;bottom:auto}
+
+/* Mirrored Pause/Settings control insets, including safe-area padding. */
+#startSettings,.unified-settings-icon{right:calc(2.3% + env(safe-area-inset-right,0px));bottom:calc(4.4% + env(safe-area-inset-bottom,0px));width:clamp(32px,5cqw,64px);height:clamp(32px,5cqw,64px)}
+
+/* LOCAL REVIEW: identical outer dimensions, four deliberate settings rows. */
+.settings-panel,.pause-panel{aspect-ratio:670/760}
+.settings-panel .panel-title,.pause-panel .panel-title{top:8%;height:14%}
+.settings-sections{position:absolute;left:11%;top:28%;width:78%;height:48%;display:grid;grid-template-rows:7fr 7fr 9fr 7fr;row-gap:12.5%;align-items:stretch}
+.settings-sections>.volume-row,.settings-sections>.offset-row,.settings-sections>.motion-row{position:static;inset:auto;width:100%;height:100%;margin:0}
+.settings-sections>.volume-row{display:flex;align-items:center}
+.settings-sections>.offset-row{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-content:space-between;gap:0}
+.settings-sections>.motion-row{display:flex;align-items:center}
+.settings-panel #settingsBack{top:82%;height:11%;bottom:auto}
+.pause-panel #resume{top:26%}.pause-panel #retry{top:43%}.pause-panel #pauseHome{top:60%}.pause-panel #settingsToggle{top:77%}
+
+.demo-label{top:calc(4.4% + env(safe-area-inset-top,0px));height:clamp(32px,5cqw,64px);width:auto;max-width:65%;object-fit:contain}
+/* LOCAL REVIEW refinement: balance top and bottom breathing room. */
+.settings-panel .panel-title,.pause-panel .panel-title{top:8%;height:14%}
+.settings-sections{top:27%;height:45%;row-gap:12.5%}
+.settings-panel #settingsBack{top:78%;height:11%}
+.pause-panel #resume{top:25%}.pause-panel #retry{top:41%}.pause-panel #pauseHome{top:57%}.pause-panel #settingsToggle{top:73%}
+.pause-panel #resume,.pause-panel #retry,.pause-panel #pauseHome,.pause-panel #settingsToggle{height:15%}
+/* LOCAL REVIEW: a little more breathing room between pause actions. */
+.pause-panel #resume{top:25%}.pause-panel #retry{top:41.75%}.pause-panel #pauseHome{top:58.5%}.pause-panel #settingsToggle{top:75.25%}

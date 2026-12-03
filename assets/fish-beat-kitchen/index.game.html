@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071b3a">
+  <title>How to Catch a Fish · 321 Serve!</title>
+  <link rel="stylesheet" href="fish.css">
+  <script src="rhythm.js" defer></script>
+  <script src="../audio/level2/title-voice.js" defer></script>
+  <script src="../audio/level2/game-audio.js" defer></script>
+  <script src="fish.js?v=playtest-fixes-20261201" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="button" href="../../index.html#level-2">← Levels</a>
+      <span id="round" aria-hidden="true">Level 2</span>
+      <button id="sound" type="button" aria-pressed="false">Mute</button>
+    </header>
+    <div class="stage">
+      <canvas id="scene" width="1846" height="852" role="img" aria-label="How to Catch a Fish. Three fish on the television and three fish on the kitchen counter."></canvas>
+      <div id="beat-status" class="beat-status" hidden>
+        <span id="phase"></span>
+        <span id="pips" aria-hidden="true"></span>
+      </div>
+      <div id="judgment" class="judgment" aria-hidden="true" hidden>
+        <img class="perfect" src="../ui/elements/feedback/perfect.svg" alt="Perfect!">
+        <img class="miss" src="../ui/elements/feedback/miss.svg" alt="Miss!">
+      </div>
+    </div>
+    <footer>
+      <p id="status" role="status">Watch the TV, then jump with the middle fish.</p>
+      <div class="directions" role="group" aria-label="Jump controls" aria-describedby="status">
+        <button type="button" data-direction="left" aria-label="A, jump left"><span>A</span> ←</button>
+        <button type="button" data-direction="up" aria-label="W, jump up"><span>W</span> ↑</button>
+        <button type="button" data-direction="right" aria-label="D, jump right"><span>D</span> →</button>
+      </div>
+      <button id="start" type="button" disabled>Start</button>
+    </footer>
+  </main>
+</body>
+</html>

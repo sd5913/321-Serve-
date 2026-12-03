@@ -1,0 +1,60 @@
+{
+  "format": "lossless WebP",
+  "visibleRgbaVerified": true,
+  "items": [
+    {
+      "source": "hand-chopsticks-pinch.png",
+      "file": "hand-chopsticks-pinch.webp",
+      "originalBytes": 857379,
+      "bytes": 536296
+    },
+    {
+      "source": "hand-chopsticks-flick-small.png",
+      "file": "hand-chopsticks-flick-small.webp",
+      "originalBytes": 864815,
+      "bytes": 548032
+    },
+    {
+      "source": "hand-chopsticks-flick-large.png",
+      "file": "hand-chopsticks-flick-large.webp",
+      "originalBytes": 799760,
+      "bytes": 499722
+    },
+    {
+      "source": "salmon-character-style-1-front.png",
+      "file": "salmon-character-style-1-front.webp",
+      "originalBytes": 86751,
+      "bytes": 64110
+    },
+    {
+      "source": "squid-character-frightened.png",
+      "file": "squid-character-frightened.webp",
+      "originalBytes": 240109,
+      "bytes": 168164
+    },
+    {
+      "source": "salmon-slice-set-b-5.png",
+      "file": "salmon-slice-set-b-5.webp",
+      "originalBytes": 147183,
+      "bytes": 105204
+    },
+    {
+      "source": "squid-slice-curved.png",
+      "file": "squid-slice-curved.webp",
+      "originalBytes": 670564,
+      "bytes": 432716
+    },
+    {
+      "source": "cutting-board-1.png",
+      "file": "cutting-board-1.webp",
+      "originalBytes": 280318,
+      "bytes": 187392
+    },
+    {
+      "source": "plate-round.png",
+      "file": "plate-round.webp",
+      "originalBytes": 808756,
+      "bytes": 398180
+    }
+  ]
+}

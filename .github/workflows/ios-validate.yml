@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -44,6 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -63,8 +65,11 @@ jobs:
           bundle=org.5913.321serve
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$bundle"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$app/Info.plist")" = '321 Serve'
-          cmp index.html "$app/public/index.html"
-          cmp rice-audio.js "$app/public/rice-audio.js"
+          for file in index.html assets/fish-beat-kitchen/index.html assets/sushi-making/index.html \
+            level04/index.html to-be-continued.html menu-music.js assets/audio/menu/rolling-rhythm.mp3 \
+            tutorial-flow.js assets/ui/session-flow.js level04/vendor/supersonic/core/wasm/clockwork-scsynth.wasm; do
+            cmp "$file" "$app/public/$file"
+          done
           diff -qr --exclude='cordova.js' --exclude='cordova_plugins.js' www-ios "$app/public"
           jq -e --arg bundle "$bundle" '.appId == $bundle and (.server.url == null)' "$app/capacitor.config.json"
 

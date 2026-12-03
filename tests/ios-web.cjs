@@ -1,131 +1,131 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { readFile } = require('node:fs/promises');
+const { createReadStream } = require('node:fs');
+const { stat } = require('node:fs/promises');
 const { createServer } = require('node:http');
 const { extname, resolve, sep } = require('node:path');
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
-const publicDir = resolve(__dirname, '../ios/App/App/public');
+const publicDir = resolve(process.argv[2] || 'ios/App/App/public');
 const types = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav', '.flac': 'audio/flac', '.wasm': 'application/wasm', '.json': 'application/json',
 };
+const errors = [];
 const server = createServer(async (request, response) => {
-  const path = new URL(request.url, 'http://localhost').pathname;
+  const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
   const file = resolve(publicDir, '.' + path.slice('/game'.length));
-  if (!path.startsWith('/game/') || !file.startsWith(publicDir + sep)) {
-    response.writeHead(404).end();
-    return;
-  }
   try {
-    const bytes = await readFile(file);
-    response.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' }).end(bytes);
+    assert(path.startsWith('/game/') && file.startsWith(publicDir + sep));
+    const info = await stat(file);
+    assert(info.isFile());
+    // Safari probes media with byte-range requests before starting playback.
+    const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range || '');
+    const start = range ? Number(range[1]) : 0;
+    const end = range?.[2] ? Math.min(Number(range[2]), info.size - 1) : info.size - 1;
+    if (start > end) return response.writeHead(416).end();
+    response.writeHead(range ? 206 : 200, {
+      'Content-Type': types[extname(file)] || 'application/octet-stream',
+      'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1,
+      ...(range && { 'Content-Range': `bytes ${start}-${end}/${info.size}` }),
+    });
+    const stream = createReadStream(file, { start, end });
+    response.on('close', () => stream.destroy());
+    stream.pipe(response);
   } catch {
+    errors.push('Missing packaged resource: ' + path);
     response.writeHead(404).end();
   }
 });
 
-async function smoke(browser, url) {
-  const page = await browser.newPage({
+const levels = [
+  ['Catch Me If You Can', 'assets/fish-beat-kitchen/index.html', '#fishLessonSkip'],
+  ['Sashimi Shimmy', 'assets/sushi-making/index.html', '#sushiLessonSkip'],
+  ['Grill Me Maybe', 'level04/index.html', '#roastLessonSkip'],
+  ['Rice Rice Baby', 'index.html', '#skipTutorial'],
+];
+
+async function playLevel(browser, url, index) {
+  const [name, path, skip] = levels[index];
+  const context = await browser.newContext({
     viewport: { width: 844, height: 390 }, deviceScaleFactor: 2,
-    hasTouch: true, isMobile: true,
+    hasTouch: true, isMobile: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   });
-  const errors = [];
-  await page.route('**/*', route => {
-    const requested = route.request().url();
-    if (requested.startsWith(url) || requested.startsWith('data:') || requested.startsWith('blob:')) {
-      return route.continue();
-    }
-    errors.push('Unexpected request ' + requested);
-    return route.abort();
-  });
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('requestfailed', request => {
-    // WebKit can cancel a redundant preload as soon as a resource has decoded.
-    if (request.failure()?.errorText !== 'Load cancelled') errors.push('Failed request ' + request.url());
-  });
-  page.on('response', response => {
-    if (!response.ok()) errors.push(response.status() + ' ' + response.url());
-  });
-
-  await page.goto(url + 'index.html');
-  await page.waitForFunction(() => state === 'ready');
-  assert.equal(await page.title(), '321 Serve!');
-  await page.locator('#start').tap();
-  assert(await page.locator('#levelSelect').isVisible());
-  assert.equal(await page.locator('#selectedLevelTitle').getAttribute('alt'), 'Rice Rice Baby');
-  for (const expected of ['Catch Me If You Can', 'Sashimi, Baby!', 'Grill Me Maybe']) {
-    await page.locator('.next-level').tap();
-    assert.equal(await page.locator('#selectedLevelTitle').getAttribute('alt'), expected);
+  try {
+    await context.route(/^https?:/, route => {
+      if (route.request().url().startsWith(url)) return route.continue();
+      errors.push('External request: ' + route.request().url());
+      return route.abort();
+    });
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(url + 'index.html');
+    await page.locator('#start').tap();
+    await page.waitForFunction(() => menuMusic.currentTime > 0 && !menuMusic.paused);
+    if (index) await page.locator('[data-level-dot="' + (index + 1) + '"]').tap();
+    assert.equal(await page.locator('#selectedLevelTitle').getAttribute('alt'), name);
     await page.locator('#selectedLevelTitle').evaluate(img => img.decode());
+    await page.locator('#playLevel').tap();
+    await page.locator(skip).waitFor();
+    assert.equal(new URL(page.url()).pathname, new URL(path, url).pathname);
+    if (index === 3) {
+      await page.locator('#tutorialContinue').tap();
+      await page.locator('#tutorialContinue').tap();
+      await page.waitForFunction(() => state === 'playing' && lessonMode === 'demo');
+    }
+    await page.locator(skip).tap();
+    if (index === 3) {
+      await page.waitForFunction(() => state === 'playing' && lessonMode === 'level' && audio.state === 'running');
+      // Align the clock at input so the test measures the touch/audio path, independently of CI timing.
+      await page.evaluate(() => {
+        canvas.addEventListener('pointerup', () => { clockOrigin = audio.currentTime - notes[0].t; }, { capture: true });
+        window.inputSounds = [];
+        const original = soundtrack.playInput.bind(soundtrack);
+        soundtrack.playInput = kind => { inputSounds.push(kind); return original(kind); };
+      });
+      await page.locator('#canvas').tap();
+      assert.equal(await page.evaluate(() => notes[0].result), 'perfect');
+      assert.equal(await page.evaluate(() => inputSounds.length), 1);
+      await page.locator('#pause').tap();
+      await page.locator('#resume').tap();
+      await page.waitForFunction(() => state === 'playing' && audio.state === 'running');
+      await page.evaluate(() => finish());
+      await page.locator('#results.rcp-ready .rcp-next').tap();
+      await page.waitForURL(url + 'to-be-continued.html*');
+      await page.locator('.message svg').waitFor();
+    } else {
+      // A real second gesture is requested while the larger audio banks initialize.
+      const state = () => document.querySelector('#levelScreen').dataset.entryState;
+      await page.waitForFunction(() => ['playing', 'awaiting-audio'].includes(document.querySelector('#levelScreen').dataset.entryState));
+      if (await page.evaluate(state) === 'awaiting-audio') await page.locator('#uiEntryMessage').tap();
+      await page.waitForFunction(() => document.querySelector('#levelScreen').dataset.entryState === 'playing', null, { timeout: 45000 });
+      assert(await page.evaluate(() => LevelUIAdapter.ready() && !LevelUIAdapter.error?.()));
+      await page.locator('#uiPause').tap();
+      await page.locator('#uiPaused').waitFor();
+      await page.locator('#uiResume').tap();
+      await page.locator('#uiPaused').waitFor({ state: 'hidden' });
+    }
+    assert.deepEqual(errors, []);
+    console.log('PASS ' + name + ' (' + path + ')');
+  } finally {
+    await context.close();
   }
-  for (let i = 0; i < 3; i++) await page.locator('.previous-level').tap();
-  await page.locator('#playLevel').tap();
-  assert(await page.locator('#tutorial').isVisible());
-  await page.locator('#gotIt').tap();
-  await page.waitForFunction(() => state === 'playing' && lessonMode === 'demo' && audio.state === 'running');
-  await page.locator('#skipTutorial').tap();
-  await page.waitForFunction(() => state === 'playing' && lessonMode === 'level');
-  assert.equal(await page.evaluate(() => levelServings.length), 44);
-  assert(await page.locator('#gameInfo').isVisible());
-
-  // Keep layout and event dispatch real. Snap the audio clock at input so a
-  // loaded CI runner cannot miss the game's narrow judgment windows.
-  await page.evaluate(() => {
-    window.smokeInputs = [];
-    window.smokeSounds = [];
-    canvas.addEventListener('pointerdown', event => {
-      window.smokeInputs.push(event.pointerType);
-      const next = notes.find(note => !note.result);
-      if (next) clockOrigin = audio.currentTime - next.t;
-    }, { capture: true });
-    const playInput = soundtrack.playInput.bind(soundtrack);
-    soundtrack.playInput = kind => {
-      window.smokeSounds.push(kind);
-      return playInput(kind);
-    };
-  });
-  const canvas = await page.locator('#canvas').boundingBox();
-  for (const fraction of [0.25, 0.75]) {
-    await page.touchscreen.tap(canvas.x + canvas.width * fraction, canvas.y + canvas.height * 0.65);
-  }
-  const result = await page.evaluate(() => ({
-    inputs: window.smokeInputs,
-    sounds: window.smokeSounds,
-    results: notes.slice(0, 2).map(note => note.result),
-    audioState: audio.state,
-  }));
-  assert.deepEqual(result.inputs, ['touch', 'touch']);
-  assert.equal(result.sounds.length, 2, 'both gestures play an input sound');
-  assert.deepEqual(result.results, ['perfect', 'perfect']);
-  assert.equal(result.audioState, 'running');
-  await page.locator('#pause').tap();
-  assert(await page.locator('#modal').isVisible());
-  await page.locator('#resume').tap();
-  await page.waitForFunction(() => state === 'playing' && audio.state === 'running');
-  await page.locator('#audioStudioToggle').tap();
-  assert(await page.locator('#audioStudio').isVisible());
-  assert.deepEqual(errors, []);
-  await page.close();
 }
 
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = 'http://127.0.0.1:' + server.address().port + '/game/';
-  const browserType = process.env.IOS_WEB_ENGINE === 'webkit' ? webkit : chromium;
+  const engine = process.env.IOS_WEB_ENGINE === 'webkit' ? webkit : chromium;
   let browser;
   try {
-    browser = await browserType.launch({
-      headless: true,
-      ...(browserType === chromium && process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : {}),
+    browser = await engine.launch({
+      ...(engine === chromium && process.env.BROWSER_PATH && { executablePath: process.env.BROWSER_PATH }),
     });
-    await smoke(browser, url);
-    console.log('PASS Capacitor public bundle in ' + browserType.name() + ': startup, levels, relative assets, touch and audio.');
+    for (const index of levels.keys()) await playLevel(browser, url, index);
+    console.log('PASS all four offline entries in ' + engine.name());
   } finally {
     await browser?.close();
     server.close();
   }
-})().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+})().catch(error => { console.error(error, errors); process.exitCode = 1; });

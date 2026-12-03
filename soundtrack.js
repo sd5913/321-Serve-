@@ -127,7 +127,6 @@ class KitchenSoundtrack {
     // Live input is not a timeline event: do not wait for RAF or apply hit offsets.
     this.effect(kind, this.context.currentTime);
   }
-  add(t, kind, pitch = 1) { this.events.push({t, kind, pitch, scheduled:false}); }
   kindGain(kind) {
     if(!this.kindGains[kind]){
       const gain=this.context.createGain();
@@ -169,10 +168,14 @@ class KitchenSoundtrack {
     for (const n of chart.filter(n=>!n.group.cueKind)) add(n.beat, n.action === 'd' ? 'targetD' : 'targetA');
     return events;
   }
-  reset(groups, chart = [], applyEdits = true) {
+  reset(groups, chart = [], applyEdits = true, excerpt) {
     this.stop(0);
     this.applyEdits = applyEdits;
-    this.musicOffset=0;
+    this.excerpt = excerpt;
+    if (excerpt) {
+      this.events = excerpt.events.map(event => ({...event, scheduled:false}));
+      return;
+    }
     this.events = KitchenSoundtrack.buildEvents(groups,chart);
     if (this.editor && applyEdits) for (const event of this.events)
       event.t = this.editor.eventTime(event.id);
@@ -187,6 +190,8 @@ class KitchenSoundtrack {
       this.musicSource.disconnect();
       this.musicSource = null;
     }
+    this.musicEnvelope?.disconnect();
+    this.musicEnvelope = undefined;
   }
   stop(t) {
     this.clearMusicSource();
@@ -205,22 +210,41 @@ class KitchenSoundtrack {
     if (step%4===2) this.hiss(at,.065,.032,1400);
     this.channel = 'effect';
   }
+  startBackingTrack(buffer, t, musicStart) {
+    const at = this.context.currentTime + Math.max(0, musicStart - t);
+    const source = this.context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = !this.applyEdits;
+    if (this.excerpt) {
+      const remaining = this.excerpt.end - Math.max(t, musicStart);
+      if (remaining <= 0) return;
+      source.loopStart = Math.max(0, -musicStart) % buffer.duration;
+      source.loopEnd = Math.min(buffer.duration, this.excerpt.end - musicStart);
+      source.loop = source.loopEnd > source.loopStart;
+      const envelope = this.context.createGain();
+      const gain = envelope.gain;
+      gain.setValueAtTime(0, at);
+      gain.linearRampToValueAtTime(1, at + Math.min(.24, remaining / 2));
+      gain.setValueAtTime(1, at + remaining - Math.min(.32, remaining / 2));
+      gain.linearRampToValueAtTime(0, at + remaining);
+      source.connect(envelope).connect(this.musicGain);
+      this.musicEnvelope = envelope;
+    } else {
+      source.connect(this.musicGain);
+    }
+    source.start(at, Math.max(0, t - musicStart) % buffer.duration);
+    this.musicSource = source;
+  }
   tick(t) {
     const horizon = t + .07;
     this.musicGain.gain.value = this.editor?.isTrackDeleted('music') ? 0 : this.editor?.project.musicVolume ?? 1;
     this.effectGain.gain.value = this.editor?.project.effectVolume ?? 1;
     for (const [kind,gain] of Object.entries(this.kindGains))
       gain.gain.value = this.editor?.project.trackVolumes[kind] ?? 1;
-    const musicStart = this.applyEdits ? (this.editor?.project.musicStart ?? 0)*BEAT : 0;
+    const fullMusicStart = (this.editor?.project.musicStart ?? 0)*BEAT;
+    const musicStart = this.excerpt ? fullMusicStart-this.excerpt.offset : this.applyEdits ? fullMusicStart : 0;
     const musicBuffer = this.editor?.audioBuffer('music');
-    if (musicBuffer && !this.musicSource && horizon >= musicStart) {
-      const source = this.context.createBufferSource();
-      source.buffer = musicBuffer; source.loop = !this.applyEdits;
-      source.connect(this.musicGain);
-      source.start(this.context.currentTime + Math.max(0, musicStart - t),
-        Math.max(0, t - musicStart + (this.musicOffset ?? 0)) % musicBuffer.duration);
-      this.musicSource = source;
-    }
+    if (musicBuffer && !this.musicSource && horizon >= musicStart) this.startBackingTrack(musicBuffer, t, musicStart);
     const halfBeat = BEAT / 2;
     this.musicStep = Math.max(this.musicStep, Math.ceil(Math.max(0,t-musicStart-.03)/halfBeat));
     while (!musicBuffer && musicStart+this.musicStep * halfBeat <= horizon) {

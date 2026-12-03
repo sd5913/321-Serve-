@@ -5,11 +5,13 @@ const perfectWindow = .24 * BEAT;
 const goodWindow = .4 * BEAT;
 const SFX_VOLUME = .9;
 const INK='#00133a',CREAM='#fffbed',RED='#ff583f',YELLOW='#ffe879';
+// Formal-round display toggles only; see docs/guides/input-guide-ring.md to restore.
+const LEVEL_UI_GUIDES=Object.freeze({phase:false,inputRing:false,actionHint:false});
 const assets = {};
 const ui = 'assets/ui/elements/';
 const assetPaths = {
   table: 'assets/level1/table.png',
-  machine: 'assets/level1/imgMachineNormal1.png',
+  machine: 'assets/level1/ui/machine-clean.svg',
   loose: 'assets/level1/imgRiceBefore1.png',
   shaped: 'assets/level1/imgRiceShaped1.png',
   inaccurate: 'assets/level1/imgRiceInaccurate1.png',
@@ -23,6 +25,8 @@ const assetPaths = {
   onBeat: ui + 'feedback/on-beat.svg',
   tooEarly: ui + 'feedback/too-early.svg',
   tooLate: ui + 'feedback/too-late.svg',
+  offBeat: ui + 'feedback/off-beat.svg',
+  mobileTap: 'assets/ui/tutorial/mobile/tap.svg', mobileSwipeDown: 'assets/ui/tutorial/mobile/swipe-down.svg',
   3: ui + 'countdown/3.svg', 2: ui + 'countdown/2.svg', 1: ui + 'countdown/1.svg'
 };
 let state='loading',audio,master,pausedAt=0,muted=false,notes=[],combo=0,best=0,score=0,perfect=0,good=0,misses=0,strays=0,fx=null,particles=[],lastFrame=0,offset=0;
@@ -53,10 +57,10 @@ const levelServings=servings.slice(),levelChart=chart.slice();
 const levelEnd=RICE_SCORE.duration;
 let END = levelEnd;
 const lessons = [
-  {kind:'rice', title:'正常出饭', hint:'听机器运转；A 捏成形，D 向下扫走。'},
-  {kind:'triple', title:'故障连出', hint:'听红灯与烟声；从右到左按三次 A，再按 D。'},
-  {kind:'bounce', title:'故障反弹', hint:'听卡顿机器与反弹声；饭落稳后 A 捏、D 扫。'},
-  {kind:'sponge', title:'海绵', hint:'听挤压声与“吧唧”；只按 D 拍走，A 捏住是错误分支。'}
+  {kind:'rice', title:'REGULAR RICE', hint:'Wait for the rice to land. Shape it, then send it away.'},
+  {kind:'triple', title:'TRIPLE RICE', hint:'Shape three portions from right to left, then send them away.'},
+  {kind:'bounce', title:'BOUNCING RICE', hint:'Wait for the rice to settle. Shape it, then send it away.'},
+  {kind:'sponge', title:'WATCH THE SPONGE', hint:'Send the sponge away. Do not shape it.'}
 ];
 let lessonMode = 'level', lessonIndex = -1;
 const time = () => state === 'playing' ? audio.currentTime - clockOrigin : pausedAt;
@@ -72,7 +76,7 @@ async function prepareAudio() {
     return true;
   } catch {
 
-    $('status').textContent = '音效未能启动，请重新点击开始。';
+    $('status').textContent = 'Audio could not start. Please try again.';
     return false;
   } finally {
     startingPlayback = false;
@@ -86,8 +90,8 @@ function actionSound(kind,slot,action) {
   return action==='a'?'pinch':'slap';
 }
 function beginRound(mode, index = -1) {
-  const continuing=mode!=='level' && lessonMode!=='level' && lessonIndex===index;
-  const musicOffset=continuing ? (soundtrack.musicOffset ?? 0)+time() : 0;
+  window.ReceiptResults?.reset();
+  let excerpt;
   lessonMode = mode;
   lessonIndex = index;
   if (mode === 'level') {
@@ -95,19 +99,29 @@ function beginRound(mode, index = -1) {
     chart.splice(0, chart.length, ...levelChart);
     END = levelEnd;
   } else {
-    const kind = lessons[index].kind, phrase = phrases[kind];
-    const group = {...phrase, beat:2, kind, count:kind==='triple'?3:1,
-      length:phrase.length+1};
+    const kind = lessons[index].kind;
+    const groupIndex = levelServings.findIndex(entry => entry.kind === kind);
+    const formalGroup = levelServings[groupIndex];
+    const offsetBeats = Math.max(0, formalGroup.beat - 2);
+    const group = {...formalGroup, beat:formalGroup.beat-offsetBeats, length:phrases[kind].length+1};
+    const cueId = 'e' + groupIndex;
+    const events = [];
+    if(!studio.isClipDeleted(cueId)) {
+      events.push({kind:group.cueKind, t:(studio.eventTime(cueId)-offsetBeats)*BEAT});
+    }
     servings.splice(0, servings.length, group);
-    chart.splice(0, chart.length, ...phrase.keys.map((_, slot) => ({
-      beat:group.beat+phrase.keys[slot], group, slot,
-      action:slot===phrase.keys.length-1?'d':'a'
-    })));
+    chart.length = 0;
+    levelChart.forEach((note,i)=>{
+      if(note.group!==formalGroup)return;
+      const beat=note.beat-offsetBeats;
+      chart.push({...note,group,beat});
+      if(!studio.isClipDeleted('hit'+i))events.push({kind:actionSound(kind,note.slot,note.action),t:beat*BEAT});
+    });
     END = (group.beat+group.length)*BEAT+.3;
+    excerpt = { offset:offsetBeats*BEAT, end:END, events };
   }
   pausedAt = 0;
-  soundtrack.reset(servings, chart, mode === 'level');
-  soundtrack.musicOffset=musicOffset;
+  soundtrack.reset(servings, chart, mode === 'level', excerpt);
   notes = chart.map((event, i) => ({...event, t:event.beat*BEAT, i, result:null}));
   combo = best = score = perfect = good = misses = strays = 0;
   particles = []; fx = null; gesture = null;
@@ -117,8 +131,8 @@ function beginRound(mode, index = -1) {
   showGameplay(); updateHUD(0); canvas.inert = false; $('modal').hidden = true;
   $('pause').disabled = false; $('pause').setAttribute('aria-label','Pause game');
   $('status').textContent = mode === 'level'
-    ? '音乐关卡：跟随音乐捏饭、拍走；海绵只按 D，A 是误捏。'
-    : '教学 '+(index+1)+'/4 · '+(mode==='demo'?'先看示范：':'轮到你：')+lessons[index].hint+' 短音响起时按键，前后 0.4 拍内算跟上。';
+    ? 'Follow the rhythm. Shape rice, then sweep. Sweep sponges only.'
+    : 'LESSON '+(index+1)+'/4 · '+(mode==='demo'?'WATCH THE DEMO · ':'YOUR TURN · ')+lessons[index].hint;
   canvas.focus();
   if (document.hidden) pause();
 }
@@ -137,27 +151,33 @@ async function start(mode = 'demo') {
   studio.stopTimeline();
   await studio.ready;
   soundtrack.editor = studio;
-  beginRound(mode === 'level' ? 'level' : 'demo', mode === 'level' ? -1 : 0);
+  if(mode==='level') tutorialFlow.countIn();
+  else tutorialFlow.explain(0);
 }
 function pause(){
  if(state!=='playing')return;
- pausedAt=time();soundtrack.stop(pausedAt);state='paused';audio.suspend();
+ pausedAt=time();soundtrack.stop(pausedAt);state='paused';audio.suspend();$('demoLabel').hidden=true;
  $('modal').hidden=false;$('resume').focus();
 }
 async function resume(){
- if(state!=='paused'||!await prepareAudio())return;
+ if(state!=='paused'||SessionFlow.isCounting(document.querySelector('.game')))return;
+ $('modal').hidden=true;
+ if(!await SessionFlow.countdown(document.querySelector('.game'))||state!=='paused')return;
+ if(!await prepareAudio()){$('modal').hidden=false;return;}
  studio.stopTimeline();
- clockOrigin=audio.currentTime-pausedAt;state='playing';$('modal').hidden=true;canvas.focus();
+ clockOrigin=audio.currentTime-pausedAt;state='playing';$('demoLabel').hidden=lessonMode!=='demo';$('modal').hidden=true;canvas.focus();
 }
 function finish(){
- soundtrack.stop(END);state='result';pausedAt=END;audio.suspend();
- const acc=Math.round((perfect+good*.7)/(notes.length+strays)*100);
- for(const id of ['modal','settings','quitDialog','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])$(id).hidden=true;
+ soundtrack.stop(END);state='result';window.ServeComboUI?.set(0,false);pausedAt=END;audio.suspend();
+ const extra=window.ReceiptResults.extras().length;
+ const acc=window.ReceiptResults.calculate({hits:perfect+good,total:notes.length,extra}).accuracy;
+ for(const id of ['demoLabel','modal','settings','quitDialog','judgmentLayer','beatHud','pause','gameInfo','progressTrack'])$(id).hidden=true;
  $('results').hidden=false;
  $('accuracy').src=ui+'result/percentages/'+String(acc).padStart(3,'0')+'.svg';
  $('accuracy').alt=acc+'%';$('accuracy').setAttribute('aria-label',acc+' percent accuracy');
  $('resultStats').textContent='PERFECT '+perfect+' / GOOD '+good+' / MISS '+misses+'\nBEST COMBO '+best+' / SCORE '+score.toLocaleString();
- $('resultRetry').focus();$('status').textContent='Order complete.';
+ window.ReceiptResults?.show($('results'),{level:1,hits:perfect+good,total:notes.length,extra,labels:notes.map(n=>window.ReceiptResults.label(n)||(['perfect','good'].includes(n.result)?'on-beat':n.result==='miss'?'too-late':'off-beat'))});
+ $('resultRetry').focus({preventScroll:true});$('status').textContent='Order complete.';
 }
 function demonstrate(t) {
   for (const n of notes) {
@@ -169,29 +189,19 @@ function demonstrate(t) {
       group.exit = {t:n.t, action:n.action, inputAt:n.t};
     }
     gesture = {action:n.action, t:n.t, note:n};
-    if (n.action === 'd') {
-      const kind=actionSound(group.kind,n.slot,'d');
-      for (let i=0;i<1;i++) soundtrack.add(n.t+studio.hitOffset(kind,0)+i*.045,kind,1+i*.05);
-    } else {
-      const kind=actionSound(group.kind,n.slot,'a');
-      soundtrack.add(n.t+studio.hitOffset(kind,0),kind);
-    }
     n.result = 'demo';
   }
 }
 function advanceTutorial() {
-  if (lessonMode === 'demo') {
-    beginRound('practice', lessonIndex);
-    return;
-  }
+  if (lessonMode === 'demo') {tutorialFlow.turn(lessonIndex);return;}
   const passed = misses === 0 && strays === 0 &&
     notes.every(n => n.result === 'perfect' || n.result === 'good');
   if (!passed) {
-    beginRound('practice', lessonIndex);
-    $('status').textContent = '再练一次 · '+lessons[lessonIndex].hint;
-  } else if (lessonIndex < lessons.length-1) {
-    beginRound('demo', lessonIndex+1);
-  } else beginRound('level');
+    beginRound('demo', lessonIndex);
+    $('status').textContent='Watch again, then try · '+lessons[lessonIndex].hint;
+  }
+  else if (lessonIndex < lessons.length-1) tutorialFlow.explain(lessonIndex+1);
+  else tutorialFlow.complete();
 }
 function hit(action = 'a') {
   if (state !== 'playing' || lessonMode === 'demo') return;
@@ -201,20 +211,24 @@ function hit(action = 'a') {
   const expectedFeedbackNote = notes.find(note => !note.result);
   const current = servings.find(g => beat >= g.beat && beat < g.beat + g.length);
   const settled = current && beat >= current.beat + current.landing;
-  const active = settled && !current.exit;
+  // Animation landing must not shorten an otherwise valid input window.
+  const inWindow = current && notes.some(note => note.group === current &&
+    !note.result && note.action === action && Math.abs(note.t - judge) <= goodWindow);
+  const active = current && !current.exit && (settled || inWindow);
   const slot = current?.pinches.length || 0;
   let n;
-  if (active && action === 'a' && current.kind !== 'sponge' && slot < current.count) {
-    n = notes.find(note => note.group === current && note.action === 'a' && note.slot === slot);
-    // Physical contact follows input even if the rhythm judgment is late.
-    current.pinches.push({t, clean: Math.abs(n.t - judge) <= goodWindow});
+  if (active && action === 'a' && current.kind !== 'sponge') {
+    // Judge each remaining tap independently; a missed earlier slot cannot consume this tap.
+    n = notes.filter(note => note.group === current && note.action === 'a' && !note.result)
+      .sort((a,b)=>Math.abs(a.t-judge)-Math.abs(b.t-judge))[0];
+    if(n)current.pinches[n.slot]={t, clean: Math.abs(n.t - judge) <= goodWindow};
   } else if (active && (action === 'd' || current.kind === 'sponge') &&
-             (current.count === 1 || slot === current.count)) {
+             (current.count === 1 || slot === current.count || notes.filter(note=>note.group===current&&note.action==='a').every(note=>note.result))) {
     n = notes.find(note => note.group === current && (current.kind === 'sponge' || note.action === 'd'));
     current.exit = {t: t + (action === 'a' ? .25 : 0), action, inputAt: t};
   }
   gesture.note = n;
-  if (n && (lessonMode !== 'level' || action !== n.action || !studio.isClipDeleted('hit' + n.i))) {
+  if (n && lessonMode === 'level' && (action !== n.action || !studio.isClipDeleted('hit' + n.i))) {
     if (action === 'a') {
       const kind=actionSound(current.kind,n.slot,'a');
       soundtrack.playInput(kind);
@@ -253,6 +267,7 @@ function feedbackLabel(kind, t, note, context) {
 function feedback(kind, t, n, delta, context) {
   const success = kind === 'perfect' || kind === 'good';
   fx = { kind, t, n, delta, label:feedbackLabel(kind,t,n,context) };
+  if(lessonMode==='level')window.ReceiptResults?.record(fx.label,n);
 
   if (success) {
 
@@ -260,12 +275,12 @@ function feedback(kind, t, n, delta, context) {
       particles.push({ x: 600, y: 425, vx: (Math.random() - .5) * 700,
         vy: -120 - Math.random() * 500, born: t, r: Math.random() * 4 + 3 });
     }
-    if (combo % 8 === 0) $('status').textContent = combo + ' 连击！饭团很开心。';
+    if (combo % 8 === 0) $('status').textContent = combo + ' COMBO! Keep it going.';
   } else {
     soundtrack.effect('mistake', audio.currentTime);
-    $('status').textContent = fx.label === 'tooEarly' ? '按早了，听下一次提示再出手。'
-      : fx.label === 'tooLate' ? '按晚了或漏拍了，跟上下一拍。'
-      : '按键不对应或多按了：A 捏饭，D 扫走；海绵只按 D。';
+    $('status').textContent = fx.label === 'tooEarly' ? 'Too early. Listen for the next cue.'
+      : fx.label === 'tooLate' ? 'Too late or missed. Catch the next beat.'
+      : 'Wrong or extra input. Shape rice, then sweep. Sweep sponges only.';
   }
 }
 function rr(x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=3;c.stroke();}}
@@ -287,10 +302,10 @@ function drawFeedback(t, y) {
   const label=fx.label||(hit?'onBeat':fx.kind==='miss'?'tooLate':'offBeat');
   const art=$('judgmentArt'),text=$('judgmentText'),detail=$('judgmentDetail');
   layer.hidden=false;layer.dataset.feedback=label;
-  art.hidden=label==='offBeat';text.hidden=label!=='offBeat';detail.hidden=!hit;
-  if(label==='offBeat'){text.textContent='OFF BEAT!';text.style.top=((y+14)/675*100)+'%';}
-  else {if(art.dataset.name!==label){art.src=assetPaths[label];art.dataset.name=label;}art.style.top=(y/675*100)+'%';art.style.width='calc('+(hit?284:350)+' / 675 * 100cqh)';}
-  if(hit){detail.textContent=fx.kind.toUpperCase()+' · '+(fx.delta>0?'+':'')+Math.round(fx.delta*1000)+' ms';detail.style.top=((y+79)/675*100)+'%';}
+  art.hidden=false;text.hidden=true;detail.hidden=true;
+  if(art.dataset.name!==label){art.src=assetPaths[label];art.dataset.name=label;}
+  art.style.top=(y/675*100)+'%';
+  art.style.width='calc('+(hit?284:350)+' / 675 * 100cqh)';
 }
 
 function hand(x,y,size=240,rotation=Math.PI/2,open=false){const a=assets.hand;if(!a)return;c.save();c.translate(x,y);c.rotate(rotation);c.drawImage(a,0,open?0:a.height/2,a.width/3,a.height/2,-size/2,-size/2,size,size);c.restore();}
@@ -343,15 +358,41 @@ function drawSmoke(age,charge,outletX,outletY) {
     c.restore();
   }
 }
+// Display geometry only: table.png is stretched to the full canvas.
+// Rail inner edges are at y=62/852 and x=1783/1846 in the original artwork.
+function bounceRailGeometry(sceneLeft, sceneWidth) {
+  const railPixels=canvas.height*.10;
+  const topRail=(railPixels/(canvas.height/675)-61)*(1950/1200);
+  const rightRail=sceneLeft+sceneWidth*(1-railPixels/canvas.width);
+  // Loose-rice PNG has transparent padding. Account for the existing .44 impact squash.
+  const topRadius = 368 * (0.5 - 225 / 1024) / 1.44;
+  const rightRadius = 552 * (1179 / 1536 - 0.5) * 0.56;
+  return {topRail, rightRail, topY:topRail + topRadius, rightX:rightRail - rightRadius};
+}
 function draw(t) {
   const scale=canvas.height/675;
   c.setTransform(scale,0,0,scale,(canvas.width-1200*scale)/2,0);
-  c.clearRect(0,0,1200,675);
+  // Cover the entire display with the original table art, without moving gameplay objects.
+  c.setTransform(1,0,0,1,0,0);
+  c.clearRect(0,0,canvas.width,canvas.height);
+  c.drawImage(assets.table,0,0,canvas.width,canvas.height);
+  const railPixels=canvas.height*.10,tw=assets.table.width,th=assets.table.height;
+  // Draw rails at native canvas resolution, avoiding stretched raster borders.
+  function crispRail(x,y,w,h,vertical){
+    const line=Math.max(2,canvas.height*2.2/675),radius=Math.min(w,h)*.28;
+    c.save();c.beginPath();c.roundRect(x+line/2,y+line/2,w-line,h-line,radius);c.fillStyle='#87DCB0';c.fill();
+    c.save();c.clip();c.fillStyle='#fff8df';
+    if(vertical)c.fillRect(x+w*.35,y,w*.30,h);else c.fillRect(x,y+h*.35,w,h*.30);
+    c.restore();c.strokeStyle='#18394e';c.lineWidth=line;c.stroke();c.restore();
+  }
+  crispRail(canvas.width-railPixels,0,railPixels,canvas.height,true);
+  crispRail(0,0,canvas.width,railPixels,false);
+  c.setTransform(scale,0,0,scale,(canvas.width-1200*scale)/2,0);
   c.save();
   c.translate(0, 61);
   c.scale(1200 / 1950, 1200 / 1950);
-  c.beginPath(); c.rect(0, 0, 1950, 900); c.clip();
-  image('table', 0, 0, 1950, 900);
+  const clipScene=()=>{c.beginPath();c.rect(0,0,1950,900);c.clip();};
+  c.save();clipScene();
   const playing = ['playing', 'paused', 'result'].includes(state);
   const beat = playing ? t / BEAT : -10;
   const group = servings.find(g => beat >= g.beat && beat < g.beat + g.length);
@@ -362,13 +403,16 @@ function draw(t) {
   const releaseAge = group ? local - group.charge : -1;
   const recoil = releaseAge >= 0 ? Math.sin(releaseAge*38)*Math.exp(-releaseAge*13) : 0;
   const shake = reduce ? 0 : charging ? Math.sin(t*83)*(.3+pressure)*(fault?23:3) : recoil*23;
-  const machineX = 327.5 + shake - pressure*20;
+  const machineScale=1.2;
+  const sceneLeft=-(canvas.width/scale-1200)/2*(1950/1200);
+  const machineX=sceneLeft+325.4*machineScale+1.5+shake-pressure*20;
   const machineY = 449.5 + (reduce ? 0 : charging && fault ? Math.cos(t*67)*11 : 0);
+  c.restore();c.save(); // Glow shares the machine frame and reaches the full canvas.
   if (fault) {
     const intensity = charging ? .5 + .2*Math.sin(t*24) : .22;
     c.save();
     c.translate(machineX, machineY);
-    c.scale(1,1.13);
+    c.scale(machineScale,1.13*machineScale);
     const glow = c.createRadialGradient(0,0,190,0,0,490);
     glow.addColorStop(0, 'rgba(255,40,35,0)');
     glow.addColorStop(.55, 'rgba(255,45,30,'+intensity+')');
@@ -376,12 +420,17 @@ function draw(t) {
     c.fillStyle=glow; c.fillRect(-500,-500,1000,1000);
     c.restore();
   }
+  c.restore();c.save();
+  const bounceRails=bounceRailGeometry(sceneLeft,(canvas.width/scale)*(1950/1200));
   for (const batch of servings) {
     const age = beat - batch.beat;
     if (age < batch.charge) break;
     const endTime = (batch.beat + batch.length) * BEAT;
     const exitAge = batch.exit ? t - batch.exit.t : t - endTime;
     if (exitAge > .85) continue;
+    c.save();
+    // Bouncing rice reaches the full-screen rails; other patterns retain their original clip.
+    if(batch.kind!=='bounce')clipScene();
     const departure = easeIn((exitAge-.08)/.32)*1250;
     for (let i=batch.count-1; i>=0; i--) {
       const target = batch.count === 3 ? 1460-i*272 : 1105;
@@ -406,7 +455,7 @@ function draw(t) {
         }
       }
       if (batch.kind === 'bounce') {
-        const points = [[485,450],[850,375],[1170,125],[1780,380],[target,450]];
+        const points = [[485,450],[850,375],[1170,bounceRails.topY],[bounceRails.rightX,380],[target,450]];
         const impacts=batch.bounces ?? [1.2,1.4];
         const times = [batch.charge,(batch.charge+impacts[0])/2,...impacts,batch.landing];
         const seg = times.slice(1).findIndex(end => age < end);
@@ -418,7 +467,7 @@ function draw(t) {
           y = points[seg][1]+(points[seg+1][1]-points[seg][1])*f-35*Math.sin(Math.PI*u);
         }
         for (const [at,axis] of [[impacts[0],1],[impacts[1],-1],[batch.landing,1]]) {
-          if (at < batch.landing) impactFlash(at===impacts[0]?1170:1850,at===impacts[0]?55:380,age-at,.3,120);
+          if (at < batch.landing) impactFlash(at===impacts[0]?1170:bounceRails.rightRail,at===impacts[0]?bounceRails.topRail:380,age-at,.3,120);
           const dt = age-at;
           if (dt>=-.045 && dt<.22) squash += axis*.44*(dt<0 ? easeIn(1+dt/.045) : Math.cos(dt*36)*Math.exp(-dt*18));
         }
@@ -447,19 +496,30 @@ function draw(t) {
         x += fling ? departure*.65 : 0;
         y += fling ? -departure : departure;
       }
+      if(batch.kind==='bounce' && age<batch.landing){
+        // Keep the visible rice silhouette against the rails as impact squash changes.
+        const visibleTop=h/(1+squash)*(0.5-225/1024);
+        const visibleRight=w*(1+squash)*(1179/1536-0.5);
+        y=Math.max(y,bounceRails.topRail+visibleTop);
+        x=Math.min(x,bounceRails.rightRail-visibleRight);
+      }
       transformed(name,x,y,w*(1+squash),h/(1+squash),rotation);
     }
+    c.restore();
   }
-  // Machine covers objects still inside its outlet.
+  // Tutorial and formal rounds use the same machine frame; food/hands retain their coordinates.
+  c.restore();c.save();
+  c.translate(machineX,machineY);c.scale(machineScale,machineScale);
   c.save();
   c.shadowColor = fault ? '#ff3020' : 'transparent';
   c.shadowBlur = fault ? (charging ? 42 : 22) : 0;
-  transformed('machine', machineX, machineY, 1139, 759*(1-pressure*.06), -Math.PI/2);
+  transformed('machine', 0, 0, 1139, 759*(1-pressure*.06), -Math.PI/2);
   c.restore();
   if (fault) {
-    ellipse(machineX-89.5,machineY-203.5,21,21,'#ff2020');
-    if (group.kind === 'triple') drawSmoke(local, group.charge, machineX+285, machineY-8);
+    ellipse(-89.5,-203.5,21,21,'#ff2020');
+    if (group.kind === 'triple') drawSmoke(local, group.charge,285,-8);
   }
+  c.restore();c.save();clipScene();
   const age = gesture ? t - gesture.t : 99;
   if (age >= 0 && age < .48) {
     if (gesture.action === 'd') {
@@ -483,35 +543,25 @@ function draw(t) {
     transformed('drops', 905 - splash * 180, 240 - splash * 180, 244, 191, -166.2 * Math.PI / 180, true);
     c.globalAlpha = 1;
   }
-  c.restore();
-  if (playing && lessonMode !== 'level' && t < 1.7 && (!fx || t - fx.t >= .7)) {
-    rr(329, 75, 542, 102, 18, 'rgba(255,251,237,.94)', INK);
-    txt('教学 '+(lessonIndex+1)+'/4 · '+lessons[lessonIndex].title,600,116,24,INK,'center');
-    txt(lessonMode==='demo'?'先看一遍，记住声音与动作':'轮到你：听短音，在节奏点按键',600,151,19,INK,'center');
-  }
+  c.restore();c.restore();
   const next = notes.find(n => !n.result);
   const waiting = next && next.t - t > .45 && !charging;
-  const instruction = waiting ? '准备 · 听下一拍' : charging ? (fault ? '红灯蓄力 · 等待出饭' : '蓄力出饭') : next?.action === 'd' ? 'D · 向下扫走' : 'A · 捏饭团';
-  txt(playing ? instruction : 'A 捏饭 · D 手刀 · 海绵直接拍走', 600, 645, 22, INK, 'center');
+  const instruction = waiting ? 'WAIT · LISTEN FOR THE CUE' : charging ? (fault ? 'RED LIGHT · WAIT FOR RICE' : 'RICE IS COMING') : next?.action === 'd' ? 'D · SWEEP DOWN' : 'A · SHAPE RICE';
+  if(lessonMode==='level'&&LEVEL_UI_GUIDES.actionHint)txt(playing ? instruction : 'A · SHAPE   D · SWEEP   SWEEP SPONGES ONLY', 600, 645, 22, INK, 'center');
+  window.ServeComboUI?.set(combo,playing);
   if (playing) {
-    txt(combo + ' COMBO', 35, 645, 18);
-    const phase = group ? {rice:'正常出饭',bounce:'蓄力弹饭',triple:'连续三份',sponge:'小心海绵'}[group.kind] : '准备下一句';
+    const phase = group ? {rice:'REGULAR RICE',bounce:'BOUNCING RICE',triple:'TRIPLE RICE',sponge:'WATCH THE SPONGE'}[group.kind] : 'NEXT PATTERN';
     const phaseText = lessonMode === 'level' ? 'RICE RICE BABY · '+phase
-      : '教学 '+(lessonIndex+1)+'/4 · '+lessons[lessonIndex].title+' · '+(lessonMode==='demo'?'看示范':'你来操作');
+      : 'LESSON '+(lessonIndex+1)+'/4 · '+lessons[lessonIndex].title+' · '+(lessonMode==='demo'?'WATCH':'YOUR TURN');
     const phaseLabel = $('phase');
     if(phaseLabel.textContent!==phaseText)phaseLabel.textContent=phaseText;
-    if (next) {
+    if (next && lessonMode==='level' && LEVEL_UI_GUIDES.inputRing) {
       const distance = (next.t - t) / BEAT;
       const onBeat = Math.abs(distance) <= .14;
-      c.strokeStyle = onBeat ? RED : INK; c.lineWidth = onBeat ? 6 : 3;
-      c.beginPath(); c.arc(1040, 150, 20 + Math.max(0, Math.min(2, distance)) * 11, 0, Math.PI * 2); c.stroke();
-      txt(next.action.toUpperCase(),1040,158,24,onBeat?RED:INK,'center');
-      txt(onBeat?'现在按！':'圆环收拢时按',1040,210,16,onBeat?RED:INK,'center');
-    }
-    if (beat < (lessonMode === 'level' ? 0 : 2)) {
-      const count = (lessonMode === 'level' ? 3 : 2) - Math.floor(t / BEAT);
-      if (count > 0) centeredArt(count, 300, 200, 180);
-      else txt('GO!',600,330,90,INK,'center');
+        c.strokeStyle = onBeat ? RED : INK; c.lineWidth = onBeat ? 6 : 3;
+        c.beginPath(); c.arc(1040, 150, 20 + Math.max(0, Math.min(2, distance)) * 11, 0, Math.PI * 2); c.stroke();
+        txt(next.action.toUpperCase(),1040,158,24,onBeat?RED:INK,'center');
+        txt(onBeat?'PRESS NOW!':'PRESS AS THE RING CLOSES',1040,210,16,onBeat?RED:INK,'center');
     }
   }
   drawFeedback(t, 100);
@@ -536,7 +586,7 @@ function loop(ms){
   if(scoreLabel.textContent!==scoreText)scoreLabel.textContent=scoreText;
   $('progress').style.width=Math.min(100,Math.max(0,t/END*100))+'%';
   if (state === 'playing')updateHUD(t);
-  if(state!=='paused'&&state!=='result')draw(t);
+  if(state==='playing')draw(t);
   lastFrame=ms;
 }
 // Display-only HUD: tutorial groups use slim slots; level judgments stay in four-input pages.
@@ -598,14 +648,16 @@ function updateHUD(t) {
   paintDots(notes, tutorial ? 0 : hudStart, count, advanced && !fresh);
 }
 async function skipTutorial() {
-  if (startingPlayback) return;
-  if (state === 'tutorial') await start('level');
-  else if (state === 'playing' && lessonMode !== 'level') beginRound('level');
+  if(startingPlayback || state==='count-in')return;
+  if(state==='playing' && lessonMode!=='level'){
+    soundtrack.stop(time());state='tutorial';
+  }
+  if(state==='tutorial')await start('level');
 }
-function showGameplay(){$('skipTutorial').hidden=lessonMode==='level';for(const id of ['overlay','tutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','levelSelect','emptyLevel'])$(id).hidden=true;for(const id of ['pause','gameInfo','progressTrack'])$(id).hidden=false;resizeCanvas();}
-function showTutorial(){if(state!=='ready')return;state='tutorial';$('skipTutorial').hidden=false;$('overlay').hidden=true;$('tutorial').hidden=false;canvas.inert=true;$('gotIt').disabled=false;$('gotIt').focus();}
-function goHome(){if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['tutorial','skipTutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
-function openSettings(){if(state==='playing')pause();$('settings').hidden=false;$('musicVolume').focus();}
+function showGameplay(){$('demoLabel').hidden=lessonMode!=='demo';$('phase').hidden=lessonMode==='level'&&!LEVEL_UI_GUIDES.phase;$('skipTutorial').hidden=lessonMode==='level';$('tutorialBack').hidden=lessonMode==='level';for(const id of ['overlay','tutorial','modal','settings','quitDialog','results','judgmentLayer','beatHud','levelSelect','emptyLevel'])$(id).hidden=true;for(const id of ['pause','gameInfo','progressTrack'])$(id).hidden=false;resizeCanvas();}
+function showTutorial(){if(state!=='ready')return;tutorialFlow.intro();}
+function goHome(){window.ServeComboUI?.set(0,false);tutorialFlow.cancel();if(soundtrack)soundtrack.stop(0);if(audio)audio.suspend();pausedAt=0;state='ready';notes=[];gesture=fx=null;for(const id of ['demoLabel','tutorial','skipTutorial','tutorialBack','modal','settings','quitDialog','results','judgmentLayer','beatHud','pause','gameInfo','progressTrack','levelSelect','emptyLevel'])$(id).hidden=true;$('overlay').hidden=false;$('pause').disabled=true;canvas.inert=true;$('start').focus();}
+function openSettings(){if(state==='playing')pause();$('modal').hidden=true;$('settings').hidden=false;$('musicVolume').focus();}
 function sliderFill(el){el.style.setProperty('--fill',((Number(el.value)-Number(el.min||0))/(Number(el.max||100)-Number(el.min||0))*100)+'%');}
 function resizeCanvas(){
   const {width,height}=canvas.getBoundingClientRect();
@@ -622,19 +674,23 @@ function resizeCanvas(){
 }
 new ResizeObserver(resizeCanvas).observe(canvas);window.addEventListener('resize',resizeCanvas);
 $('skipTutorial').onclick=skipTutorial;
-$('start').onclick=showTutorial;$('gotIt').onclick=start;$('resultRetry').onclick=start;$('retry').onclick=start;$('resume').onclick=resume;
+$('start').onclick=showTutorial;$('resultRetry').onclick=()=>start('level');$('retry').onclick=()=>start('level');$('resume').onclick=resume;
 $('pause').onclick=()=>state==='paused'?resume():pause();
 $('pauseHome').onclick=()=>{$('quitDialog').hidden=false;$('cancelQuit').focus();};
 $('cancelQuit').onclick=()=>{$('quitDialog').hidden=true;$('resume').focus();};
-$('confirmQuit').onclick=goHome;$('resultHome').onclick=goHome;
-$('startSettings').onclick=openSettings;$('settingsToggle').onclick=openSettings;$('settingsBack').onclick=()=>{$('settings').hidden=true;(state==='paused'?$('resume'):$('startSettings')).focus();};
-$('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:SFX_VOLUME;$('sound').textContent='SOUND '+(muted?'OFF':'ON');$('sound').setAttribute('aria-pressed',String(muted));};
+function returnToLevelSelect(){goHome();window.ServeSelectLevel(3);}
+$('confirmQuit').onclick=returnToLevelSelect;$('resultHome').onclick=returnToLevelSelect;
+$('startSettings').onclick=openSettings;$('settingsToggle').onclick=openSettings;$('settingsBack').onclick=()=>{$('settings').hidden=true;if(state==='paused')$('modal').hidden=false;(state==='paused'?$('resume'):$('startSettings')).focus();};
+$('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:SFX_VOLUME;$('sound').textContent='SOUND '+(muted?'OFF':'ON');$('sound').setAttribute('aria-pressed',String(muted));UISounds.toggle();};
 $('musicVolume').oninput=e=>{if(soundtrack)soundtrack.uiMusicGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};
 $('sfxVolume').oninput=e=>{if(soundtrack)soundtrack.uiSfxGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector('.game').requestFullscreen().catch(()=>{});};
 $('offset').oninput=e=>{offset=Number(e.target.value);$('offsetLabel').textContent=offset+' ms';};$('motion').onchange=e=>{reduce=e.target.checked;};
-canvas.tabIndex=0;canvas.onpointerdown=e=>{if(e.button!==0)return;const bounds=canvas.getBoundingClientRect();hit(e.clientX-bounds.left>bounds.width/2?'d':'a');};
-document.addEventListener('keydown',e=>{if(e.target.matches('input')||e.target.closest('#audioStudio'))return;if(['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat){if(e.code==='Space'&&e.target.matches('button'))return;e.preventDefault();if(state==='ready')showTutorial();else hit(e.code==='KeyD'?'d':'a');}if(e.code==='Escape'&&state==='playing'){e.preventDefault();pause();}});
+canvas.tabIndex=0;canvas.onpointerdown=e=>{if(e.button!==0||e.pointerType==='touch')return;const bounds=canvas.getBoundingClientRect();hit(e.clientX-bounds.left>bounds.width/2?'d':'a');};
+document.addEventListener('keydown',e=>{if(window.HUDConfirm?.isOpen)return;if(e.target.matches('input')||e.target.closest('#audioStudio'))return;if(['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat){if(e.code==='Space'&&e.target.matches('button'))return;e.preventDefault();if(state==='ready')showTutorial();else hit(e.code==='KeyD'?'d':'a');}if(e.code==='Escape'&&state==='playing'){e.preventDefault();UISounds.play('pause');pause();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 studio=new AudioStudio({groups:levelServings,chart:levelChart,getAudio:()=>audio,getSoundtrack:()=>soundtrack,pauseGame:pause});
-Promise.all(Object.entries(assetPaths).map(([n,path])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{assets[n]=img;resolve();};img.onerror=()=>reject(new Error(n));img.src=path;}))).then(()=>{state='ready';$('start').disabled=false;}).catch(e=>{$('status').textContent='素材未能加载：'+e.message;});requestAnimationFrame(loop);
+Promise.all(Object.entries(assetPaths).map(([n,path])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{assets[n]=img;resolve();};img.onerror=()=>reject(new Error(n));img.src=path;}))).then(()=>{state='ready';$('start').disabled=false;}).catch(e=>{$('status').textContent='Could not load artwork: '+e.message;});requestAnimationFrame(loop);
+
+// Mobile gestures dispatch the same actions as the retained keyboard controls.
+MobileGestures.bind(canvas,{active:()=>state==='playing'&&lessonMode!=='demo',onTap:()=>hit('a'),onSwipeDown:()=>hit('d')});
