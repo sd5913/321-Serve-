@@ -112,6 +112,10 @@ export class RoastSuperSonicAudio {
     this.bootPromise = (async () => {
       const sonic = new SuperSonic({
         baseURL: './vendor/supersonic/dist/',
+        ...(window.RoastFileRuntime ? {
+          workletUrl: window.RoastFileRuntime.workletURL,
+          wasmBytes: window.RoastFileRuntime.wasmBytes,
+        } : {}),
         coreBaseURL: './vendor/supersonic/core/',
         synthdefBaseURL: './vendor/supersonic/synthdefs/',
         sampleBaseURL: './vendor/supersonic/samples/',

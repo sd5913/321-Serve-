@@ -130,3 +130,10 @@ This ongoing record stays linked from the same repository. It introduces no addi
 - Moved all four READY completion-card small-text blocks downward, corrected Level 3 tutorial PAUSED title positioning, and applied optical spacing to tutorial small text, including gesture captions. Tutorial card underlay colors remain unchanged.
 - Fixed Level 1 valid-window inputs being rejected before the landing animation completes. Timing windows, chart, music and native score rules preserved.
 - Retained the intervening GitHub receipt/stamp audio and Level 4 file-entry updates. Validation: shared result formula and rounding tests, four actual result entrypoints at desktop/phone sizes, Level 1 input regression, tutorial layout/pause checks. See [result rules](guides/result-percentages.md).
+
+## 3 December · Level 4 direct-file compatibility (local)
+
+- Added a generated file-only bundle so the downloaded game opens Level 4 directly from the root HTML menu or its own HTML, without Node.js or a local server. Retains the original SuperSonic WASM engine, original MP3 and sound resources, and unchanged game source. HTTP entry remains separate and does not load the 9 MB file bundle.
+- Validation in macOS Chrome: file-menu entry, 17 SynthDefs / 19 buffers, active tutorial audio, 126 formal actions, a correct hit, pause/resume and final receipt; no HTTP/network requests. All 34 bundled inputs are byte-identical to their source files. HTTP extra-input accounting also passes.
+
+- Replaced the start-page clock-hands sprite with the approved clearer transparent asset; preserved its existing canvas placement and fixed angles. Cache versions updated for the sprite and renderer.

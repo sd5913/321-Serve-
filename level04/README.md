@@ -8,6 +8,14 @@
 
 已内置最小化 SuperSonic 运行时（`vendor/supersonic/`），无需 `npm install` 或外部 CDN；在无 COOP/COEP 响应头的静态托管（如 GitHub Pages）下会自动切换至 `postMessage` 模式运行。
 
+## 下载后直接打开 / Open the downloaded files
+
+完整解压下载的文件夹后，直接双击根目录 `index.html`，在选关页进入第四关即可；也可以直接双击 `level04/index.html`。不需要安装 Node.js、启动服务器或连接网络。已在 macOS Chrome 验证。
+
+文件模式使用 `file-runtime.js`，其中打包原始 SuperSonic 模块、WASM、音乐、采样和 SynthDef。通过内嵌模块加载，仍运行同一套音频引擎与游戏代码，不采用替代音色或改写谱面。网页模式继续走原来的模块入口，不加载该文件包。
+
+开发者修改 `game.js`、`audio-supersonic.js` 或所打包音频资源后，运行 `node level04/build-file-runtime.cjs` 重新生成文件包，再提交二者。打包完整性测试：`node tests/level4-file-package.cjs`。
+
 ## 本地低延迟运行 / Run Locally (SharedArrayBuffer Mode)
 
 无需安装依赖，只需本地已安装 Node.js：
@@ -17,7 +25,7 @@
   ```bash
   node level04/server.cjs
   ```
-  浏览器打开 `http://127.0.0.1:4104/` 并从主菜单选第 4 关，也可直接打开 `http://127.0.0.1:4104/level04/`。文件方式（`file://`）进入第 4 关时，会自动连接运行中的默认本地服务。该服务启用 `SharedArrayBuffer` 低延迟音频模式。
+  浏览器打开 `http://127.0.0.1:4104/` 并从主菜单选第 4 关，也可直接打开 `http://127.0.0.1:4104/level04/`。直接文件打开不再依赖该服务；如需手动使用此服务，它会启用 `SharedArrayBuffer` 低延迟音频模式。
 
 ## 操作与关卡结构 / Controls & Structure
 
@@ -39,3 +47,4 @@
 - `assets/` — 12 张 Figma 精灵图与 UI 素材 + `Kitchen Party-90bpm.mp3`
 - `vendor/supersonic/` — 精简内置 SuperSonic 运行时、WASM、17 个 SynthDef 与 10 个采样
 - `server.cjs`, `start.bat` — 本地零依赖 COOP/COEP 静态服务器
+

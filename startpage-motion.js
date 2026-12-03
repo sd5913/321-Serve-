@@ -9,7 +9,7 @@
  let size;
  new ResizeObserver(([entry])=>{size=entry.contentRect;lastDraw=-Infinity;}).observe(canvas);
  const bounce=p=>p>=0&&p<1?Math.sin(p*Math.PI)*Math.exp(-p*1.8):0;
- Promise.all(names.map(name=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images[name]=img;resolve();};img.onerror=reject;img.src='assets/ui/startpage-motion/'+name+'.png';}))).then(()=>requestAnimationFrame(frame)).catch(()=>{/* Keep the static artwork fallback if a layer cannot load. */});
+ Promise.all(names.map(name=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images[name]=img;resolve();};img.onerror=reject;img.src='assets/ui/startpage-motion/'+name+'.png'+(name==='clock-hands'?'?v=clear-pointer-20261203':'');}))).then(()=>requestAnimationFrame(frame)).catch(()=>{/* Keep the static artwork fallback if a layer cannot load. */});
  function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden||overlay.hidden){origin=null;lastDraw=-Infinity;return;}
