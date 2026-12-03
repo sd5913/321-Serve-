@@ -45,7 +45,7 @@ function play(){
  UISounds.play('start',{carry:selected===1||selected===2||selected===3});
  if(selected===1){window.location.assign(new URL('assets/fish-beat-kitchen/index.html?v=local-integrated-20261203-4',document.baseURI).href);return;}
  if(selected===2){window.location.assign(new URL('assets/sushi-making/index.html?v=local-integrated-20261203-4',document.baseURI).href);return;}
- if(selected===3){window.location.assign(new URL('level04/index.html?v=local-integrated-20261203-4',document.baseURI).href);return;}
+ if(selected===3){window.location.assign(new URL('level04/index.html?v=local-integrated-20261203-4&entry=file-entry-1',document.baseURI).href);return;}
  menu.hidden=true;
  if(selected===0){state='ready';showTutorial();return;}
  state='empty-level';empty.hidden=false;empty.setAttribute('aria-label',levels[selected].name);canvas.inert=true;el('status').textContent=levels[selected].name;el('emptyBack').focus();

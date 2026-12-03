@@ -17,7 +17,7 @@
   ```bash
   node level04/server.cjs
   ```
-  浏览器打开 `http://127.0.0.1:4104/`（启用 `SharedArrayBuffer` 低延迟音频模式）。
+  浏览器打开 `http://127.0.0.1:4104/` 并从主菜单选第 4 关，也可直接打开 `http://127.0.0.1:4104/level04/`。文件方式（`file://`）进入第 4 关时，会自动连接运行中的默认本地服务。该服务启用 `SharedArrayBuffer` 低延迟音频模式。
 
 ## 操作与关卡结构 / Controls & Structure
 

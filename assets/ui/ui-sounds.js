@@ -2,7 +2,7 @@
   'use strict';
 
   const base = new URL('../audio/ui-sounds/', document.currentScript.src);
-  const clips = Object.fromEntries(['switch', 'pause', 'start', 'count', 'go', 'button'].map(name => {
+  const clips = Object.fromEntries(['switch', 'pause', 'start', 'count', 'go', 'button', 'print', 'stamp'].map(name => {
     const clip = new Audio(new URL(name + '.wav', base).href);
     clip.preload = 'auto';
     return [name, clip];
@@ -33,7 +33,11 @@
     else play('button');
   }
 
-  window.UISounds = Object.freeze({ play, toggle });
+  function stop(name) {
+    clips[name]?.pause();
+  }
+
+  window.UISounds = Object.freeze({ play, stop, toggle });
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0) return;
     const control = event.target.closest('button, a[href], [role="button"]');

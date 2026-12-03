@@ -46,6 +46,16 @@ const server = http.createServer((req, res) => {
     return sendError(res, 400, 'Bad Request');
   }
 
+  if (reqPath === '/level04/_ready' && req.method === 'GET') {
+    res.writeHead(200, {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Access-Control-Allow-Origin': 'null',
+      'Cache-Control': 'no-store',
+    });
+    res.end('321-serve-level04');
+    return;
+  }
+
   if (reqPath.endsWith('/')) reqPath += 'index.html';
   if (reqPath === '/favicon.ico') {
     res.writeHead(204, {
