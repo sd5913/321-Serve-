@@ -2,7 +2,7 @@
 'use strict';
 const el=id=>document.getElementById(id),menu=el('levelSelect'),empty=el('emptyLevel'),carousel=el('levelCarousel');
 const base='assets/ui/level-select/';
-const levels=[{name:'Rice Rice Baby',color:'#87DCB0'},{name:'Catch Me If You Can',color:'#357CFF'},{name:'Sashimi Shimmy',color:'#FF786E'},{name:'Grill Me Maybe',color:'#FDE880'}];
+const levels=[{"name":"Catch Me If You Can","color":"#357CFF"},{"name":"Sashimi Shimmy","color":"#FF786E"},{"name":"Grill Me Maybe","color":"#FDE880"},{"name":"Rice Rice Baby","color":"#87DCB0"}];
 const cards=Array.from(menu.querySelectorAll('.level-card')),dots=Array.from(menu.querySelectorAll('[data-level-dot]'));
 let selected=0,drag=null,suppressClickUntil=0;
 let switching=false,pending=null,selectionVersion=0;
@@ -10,7 +10,7 @@ function renderDots(index){dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed
 function render(){
  cards.forEach((card,i)=>{const active=i===selected;card.toggleAttribute('hidden',!active);card.style.opacity=active?'1':'0';card.style.transform='';card.tabIndex=active?0:-1;card.setAttribute('aria-pressed',String(active));});
  renderDots(selected);
- const title=el('selectedLevelTitle');title.src=base+`title-${selected+1}.svg`;title.alt=levels[selected].name;
+ const title=el('selectedLevelTitle');title.src=base+`title-${selected+1}.svg?v=reordered-20261203`;title.alt=levels[selected].name;
  el('clipFace').setAttribute('fill',levels[selected].color);
  menu.dataset.level=String(selected+1);menu.setAttribute('aria-label','Select a level: '+levels[selected].name);el('previousLevel').disabled=selected===0;el('nextLevel').disabled=selected===3;el('previousLevel').style.opacity=selected===0?'.35':'1';el('nextLevel').style.opacity=selected===3?'.35':'1';el('playLevel').setAttribute('aria-label','Start '+levels[selected].name);
 }
@@ -42,14 +42,15 @@ function showLevels(index=0){
 function home(){resetSelection(0);menu.hidden=true;empty.hidden=true;goHome();}
 function play(){
  if(state!=='level-select'||!el('settings').hidden||switching)return;
- UISounds.play('start',{carry:selected===1||selected===2||selected===3});
- if(selected===1){window.location.assign(new URL('assets/fish-beat-kitchen/index.html?v=local-integrated-20261203-4',document.baseURI).href);return;}
- if(selected===2){window.location.assign(new URL('assets/sushi-making/index.html?v=local-integrated-20261203-4',document.baseURI).href);return;}
- if(selected===3){window.location.assign(new URL('level04/index.html?v=local-integrated-20261203-4&entry=file-entry-1',document.baseURI).href);return;}
+ UISounds.play('start',{carry:selected!==3});
+ if(selected===0){window.location.assign(new URL('assets/fish-beat-kitchen/index.html?v=reordered-20261203',document.baseURI).href);return;}
+ if(selected===1){window.location.assign(new URL('assets/sushi-making/index.html?v=reordered-20261203',document.baseURI).href);return;}
+ if(selected===2){window.location.assign(new URL('level04/index.html?v=reordered-20261203',document.baseURI).href);return;}
  menu.hidden=true;
- if(selected===0){state='ready';showTutorial();return;}
+ if(selected===3){state='ready';showTutorial();return;}
  state='empty-level';empty.hidden=false;empty.setAttribute('aria-label',levels[selected].name);canvas.inert=true;el('status').textContent=levels[selected].name;el('emptyBack').focus();
 }
+window.ServeSelectLevel=index=>showLevels(index);
 el('start').onclick=showLevels;el('playLevel').onclick=play;el('levelBack').onclick=home;el('emptyBack').onclick=showLevels;
 el('levelSettings').onclick=openSettings;
 const oldSettingsBack=el('settingsBack').onclick;el('settingsBack').onclick=()=>{oldSettingsBack();if(state==='level-select')el('levelSettings').focus();};
@@ -88,3 +89,4 @@ addEventListener('pageshow',restoreReturnedLevel);
 restoreReturnedLevel();
 render();
 })();
+

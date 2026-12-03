@@ -137,3 +137,9 @@ This ongoing record stays linked from the same repository. It introduces no addi
 - Validation in macOS Chrome: file-menu entry, 17 SynthDefs / 19 buffers, active tutorial audio, 126 formal actions, a correct hit, pause/resume and final receipt; no HTTP/network requests. All 34 bundled inputs are byte-identical to their source files. HTTP extra-input accounting also passes.
 
 - Replaced the start-page clock-hands sprite with the approved clearer transparent asset; preserved its existing canvas placement and fixed angles. Cache versions updated for the sprite and renderer.
+
+## 3 December · Reorder displayed levels without gameplay changes
+
+- New displayed order: Catch Me If You Can → Sashimi Shimmy → Grill Me Maybe → Rice Rice Baby. Renumbered selector cards/numbers/titles/food/clip assets, tutorial background folders, demo stamps and result backgrounds.
+- Preserved stable engine IDs, native source/music and keyboard/touch actions; mapped display indices at navigation and shared asset loading boundaries. HOME/BACK returns to the current new display position; a fresh selector entry from the homepage starts at new Level 1.
+- Four-level end-to-end checks cover selection, tutorial back, physical key hits, pause/settings/restart confirmation/cancel/resume, result title and HOME; roast direct-file package and unified percentages remain valid. See [mapping](guides/level-order.md).

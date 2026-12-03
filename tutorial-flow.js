@@ -23,7 +23,7 @@ function mobilePanel(title,label,copy,gestures,sequence=''){
  mobile.innerHTML=`<img class="mobile-lesson-title" src="${mobileBase}title-${title}.svg" alt="${label}"><p class="mobile-lesson-eyebrow">${title==='rice'?'HOW TO PLAY':title==='complete'?'TUTORIAL COMPLETE':'LESSON 0'+(lessonIndex+1)+' / 04'}</p><p class="mobile-lesson-copy">${copy}</p><div class="mobile-gesture-row">${gestures.map(([icon,text])=>'<div class="mobile-gesture"><img src="'+mobileBase+icon+'.svg" alt=""><span>'+text+'</span></div>').join('')}</div>${sequence?'<p class="mobile-lesson-sequence">'+sequence+'</p>':''}`;
  mobile.hidden=false;
 }
-el('tutorialBack').onclick=()=>{cancel();goHome();document.getElementById('start').click();};
+el('tutorialBack').onclick=()=>{cancel();returnToLevelSelect();};
 function intro(){
  panel('intro');
  mobilePanel('rice','Rice Rice Baby','Shape the rice. Send it away on the cue.<br>Watch each pattern, then try it yourself.',[['tap','TAP TO SHAPE'],['swipe-down','SWIPE DOWN TO SEND']]);

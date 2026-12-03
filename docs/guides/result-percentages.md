@@ -34,13 +34,15 @@ TOO LATE、TOO EARLY、OFF BEAT 仅表示规定动作中的失败类别，不把
 
 ## 各关数据来源
 
-- 第一关：`game.js` 的 `finish()`，HITS 为 perfect + good；TOTAL 为 notes.length；EXTRA 为 `ReceiptResults.extras().length`。原生 strays 同时含部分已消耗动作的失败，不能直接拿来作 EXTRA。
-- 第二关：`fish-adapter.js`，新出现 hitAt 的响应表示本次输入消耗了动作（含按错）；没有消耗响应才增加 receiptExtras。
-- 第三关：`sushi-adapter.js`，每条鱼的 hit/miss 各算一次，Empty 输入另计 receiptExtras。
-- 第四关：`level04/game.js` 的 receiptExtras，与原生 stats.strays 分开；动作已被标记 charred 的失败不再增加 receiptExtras，正式游戏无可处理槽位的输入也计入 EXTRA。`roast-adapter.js` 传递这项计数。
+- 饭团（现第 4 关，固定引擎 1）：`game.js` 的 `finish()`，HITS 为 perfect + good；TOTAL 为 notes.length；EXTRA 为 `ReceiptResults.extras().length`。原生 strays 同时含部分已消耗动作的失败，不能直接拿来作 EXTRA。
+- 抓鱼（现第 1 关，固定引擎 2）：`fish-adapter.js`，新出现 hitAt 的响应表示本次输入消耗了动作（含按错）；没有消耗响应才增加 receiptExtras。
+- 刺身（现第 2 关，固定引擎 3）：`sushi-adapter.js`，每条鱼的 hit/miss 各算一次，Empty 输入另计 receiptExtras。
+- 烤鱼（现第 3 关，固定引擎 4）：`level04/game.js` 的 receiptExtras，与原生 stats.strays 分开；动作已被标记 charred 的失败不再增加 receiptExtras，正式游戏无可处理槽位的输入也计入 EXTRA。`roast-adapter.js` 传递这项计数。
 - 共用入口：`assets/ui/shared-level/shell.js`。
 - 公式、取整和小票：`assets/ui/receipt-results.js` / `.css`。
 
 ## 同轮第一关输入修复
 
 第一关过去在有效时间窗内仍要求饭团动画落稳，导致部分首拍提前约 100ms 输入被拒绝。现允许有效时间窗内的正确输入通过落稳限制；PERFECT 约 ±102.86ms、GOOD 约 ±171.43ms 保持原值。90 个规定动作在 -170/-150/-100/-50/0/+50/+100ms 受控模拟中全部成功；五组三连与中途漏拍后的恢复通过。受控模拟不代替手机实测。
+
+关卡显示顺序已调整，见 [关卡顺序与固定引擎标识](level-order.md)。上述计分公式未变。

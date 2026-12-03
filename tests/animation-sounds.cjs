@@ -37,6 +37,7 @@ const entries = [
       await page.goto(base + url);
       if (level === 1) {
         await page.click('#start');
+        await page.evaluate(() => ServeSelectLevel(3));
         await page.click('#playLevel');
       }
       for (let click = 0; click < clicks; click++) await page.click(next);
@@ -63,3 +64,4 @@ const entries = [
     await browser.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+

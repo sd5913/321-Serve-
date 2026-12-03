@@ -1,6 +1,6 @@
-# Level 04 — Roast Fish (Grill Me Maybe)
+# 第 3 关 — Grill Me Maybe（固定引擎目录 level04）
 
-第 4 关「烤鱼」独立可玩版本，严格还原 Figma 视觉帧，基于 [SuperSonic](https://github.com/samaaron/supersonic)（SuperCollider `scsynth` AudioWorklet WASM）构建，配乐为 `assets/Kitchen Party-90bpm.mp3`（实际全拍精确 93.00 BPM，48 小节）。
+第 3 关「烤鱼」独立可玩版本，严格还原 Figma 视觉帧，基于 [SuperSonic](https://github.com/samaaron/supersonic)（SuperCollider `scsynth` AudioWorklet WASM）构建，配乐为 `assets/Kitchen Party-90bpm.mp3`（实际全拍精确 93.00 BPM，48 小节）。
 
 ## 在线试玩 / Play Online (GitHub Pages)
 
@@ -25,7 +25,7 @@
   ```bash
   node level04/server.cjs
   ```
-  浏览器打开 `http://127.0.0.1:4104/` 并从主菜单选第 4 关，也可直接打开 `http://127.0.0.1:4104/level04/`。直接文件打开不再依赖该服务；如需手动使用此服务，它会启用 `SharedArrayBuffer` 低延迟音频模式。
+  浏览器打开 `http://127.0.0.1:4104/` 并从主菜单选第 3 关，也可直接打开 `http://127.0.0.1:4104/level04/`。直接文件打开不再依赖该服务；如需手动使用此服务，它会启用 `SharedArrayBuffer` 低延迟音频模式。
 
 ## 操作与关卡结构 / Controls & Structure
 

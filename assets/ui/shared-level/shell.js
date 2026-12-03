@@ -31,8 +31,8 @@ const countReady=Promise.all(countFiles.map(src=>new Promise((resolve,reject)=>{
 countReady.catch(()=>{});
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function deadline(promise,ms){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Loading timed out')),ms);})]).finally(()=>clearTimeout(timer));}
-function home(){location.assign(new URL('../../../index.html?v=return-current-20261203-3#level-'+level,bridgeBase));}
-function backToLevels(){location.assign(new URL('../../../index.html?v=return-current-20261203-3#level-'+level,bridgeBase));}
+function home(){location.assign(new URL('../../../index.html?v=return-current-20261203-3#level-'+([4,1,2,3][level-1]),bridgeBase));}
+function backToLevels(){location.assign(new URL('../../../index.html?v=return-current-20261203-3#level-'+([4,1,2,3][level-1]),bridgeBase));}
 function hideModals(){for(const id of ['uiPaused','uiSettingsPanel','uiQuit'])$(id).hidden=true;}
 function feedback(label){if(!started||paused||finished)return;const el=$('uiJudgment');el.dataset.label=label;el.src=asset('feedback/'+label+'.svg');el.alt=label.replaceAll('-',' ').toUpperCase();el.hidden=false;feedbackUntil=performance.now()+700;$('uiAnnounce').textContent=el.alt;}
 window.LevelUI={feedback};

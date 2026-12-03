@@ -5,7 +5,7 @@ const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  const page=await browser.newPage({reducedMotion:'reduce'}),errors=[],network=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
  await page.goto(pathToFileURL(resolve(__dirname,'../index.html')).href);await page.click('#start');
- for(let level=2;level<=4;level++){await page.click('#nextLevel');await page.waitForFunction(level=>document.getElementById('levelSelect').dataset.level===String(level),level)}
+ for(let level=2;level<=3;level++){await page.click('#nextLevel');await page.waitForFunction(level=>document.getElementById('levelSelect').dataset.level===String(level),level)}
  await page.click('#playLevel');await page.waitForFunction(()=>window.RoastTutorial?.active,null,{timeout:30000});assert.ok(page.url().startsWith('file:'));
  await page.click('#roastLessonNext');await page.click('#roastLessonNext');await page.waitForFunction(()=>__roastGame.getTutorialState()?.phase==='demo'&&__roastGame.state.audio.ready,null,{timeout:60000});
  const debug=await page.evaluate(()=>__roastGame.state.audio);assert.equal(debug.loadedSynthDefs,17);assert.equal(debug.loadedBuffers,19);assert.equal(debug.audioContextState,'running');assert.equal(debug.metrics.engineWasmErrors,0);

@@ -8,7 +8,7 @@
   const mobileBase = '../assets/ui/tutorial/mobile/';
   const riceBase = elementsBase + 'tutorial/rice-rice-baby/';
   const controlsBase = elementsBase + 'tutorial/controls/';
-  const levelTitleSrc = '../assets/ui/level-select/title-4.svg';
+  const levelTitleSrc = '../assets/ui/level-select/title-3.svg?v=reordered-20261203';
 
   const layer = document.createElement('section');
   layer.className = 'roast-tutorial fish-tutorial';
@@ -363,7 +363,7 @@
     cancelLoop();
     active = false;
     game()?.stop?.();
-    location.assign(new URL('../index.html?v=return-current-20261203-3' + (toLevels ? '#level-4' : ''), location.href));
+    location.assign(new URL('../index.html?v=return-current-20261203-3' + (toLevels ? '#level-3' : ''), location.href));
   }
 
   $('roastLessonBack').onclick = () => goHome(true);

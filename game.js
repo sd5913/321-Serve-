@@ -675,7 +675,7 @@ $('start').onclick=showTutorial;$('resultRetry').onclick=start;$('retry').onclic
 $('pause').onclick=()=>state==='paused'?resume():pause();
 $('pauseHome').onclick=()=>{$('quitDialog').hidden=false;$('cancelQuit').focus();};
 $('cancelQuit').onclick=()=>{$('quitDialog').hidden=true;$('resume').focus();};
-function returnToLevelSelect(){goHome();$('start').click();}
+function returnToLevelSelect(){goHome();window.ServeSelectLevel(3);}
 $('confirmQuit').onclick=returnToLevelSelect;$('resultHome').onclick=returnToLevelSelect;
 $('startSettings').onclick=openSettings;$('settingsToggle').onclick=openSettings;$('settingsBack').onclick=()=>{$('settings').hidden=true;if(state==='paused')$('modal').hidden=false;(state==='paused'?$('resume'):$('startSettings')).focus();};
 $('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:SFX_VOLUME;$('sound').textContent='SOUND '+(muted?'OFF':'ON');$('sound').setAttribute('aria-pressed',String(muted));UISounds.toggle();};
