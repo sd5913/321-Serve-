@@ -29,17 +29,16 @@ class AudioStudio {
     this.redoStack = [];
     this.duration = Math.ceil(groups.at(-1).beat + groups.at(-1).length + 1);
     this.baseTracks = [
-      ['music','纯音乐 · 背景'],['bouncePinch','反弹饭 · 捏'],['bounceSlap','反弹饭 · 拍'],['triplePinch1','三连 · 第一捏'],['triplePinch2','三连 · 第二捏'],['triplePinch3','三连 · 第三捏'],['tripleSlap','三连 · 拍走'],['cueRice','正常出饭预备'],['cueTriple','连出三份预备'],['cueBounce','反弹预备'],['cueSponge','海绵出场预备'],['motor','正常机器运转'],['normal','正常弹出'],
+      ['music','新版饭团 · 伴奏'],['triplePinch1','三连 · 第一捏'],['triplePinch2','三连 · 第二捏'],['triplePinch3','三连 · 第三捏'],['tripleSlap','三连 · 拍走'],['cueRice','正常出饭预备'],['cueTriple','连出三份预备'],['cueSponge','海绵出场预备'],['motor','正常机器运转'],['normal','正常弹出'],
       ['motorFault','故障机器运转'],['warning','红灯闪烁'],['smoke','黑烟'],
       ['fault','连续弹出'],['collision','饭团碰撞'],
-      ['motorStutter','卡顿机器运转'],['bounceOut','猛力弹出'],['bounce','墙面反弹'],
       ['spongeCharge','海绵挤压预备'],['spongeOut','海绵吧唧弹出'],
       ['pinch','捏饭响应'],['slap','拍饭响应'],['spongePinch','误捏海绵'],
       ['spongeSlap','拍海绵响应'],['targetA','A 操作提示'],['targetD','D 操作提示'],
       ['mistake','漏拍与错误提示']
     ];
     const defaults = {positions:{},hitOffsets:{},trackVolumes:{},custom:[],drafts:{},deletedTracks:[],deletedClips:[],musicStart:0,musicVolume:1,effectVolume:1,snap:'quarter'};
-    try {this.project = {...defaults,...JSON.parse(localStorage.getItem('serve-rice-actions-20261124-audio-studio')||'{}')};}
+    try {this.project = {...defaults,...JSON.parse(localStorage.getItem('serve-rice-actions-v2-corrected-audio-studio')||'{}')};}
     catch {this.project = defaults;}
     this.project.positions ||= {};
     this.project.hitOffsets ||= {};
@@ -123,11 +122,11 @@ class AudioStudio {
         const files=Object.fromEntries(await Promise.all(Object.entries(draft.files).map(async ([kind,record])=>
           [kind,{name:record.name,type:record.type,bytes:await record.blob.arrayBuffer()}])));
         await this.writeFile('@saved-project',{project:draft.project,files,savedAt});
-        try {localStorage.removeItem('serve-rice-actions-20261124-audio-saved-project');} catch {}
+        try {localStorage.removeItem('serve-rice-actions-v2-corrected-audio-saved-project');} catch {}
       } catch {
         const files=Object.fromEntries(await Promise.all(Object.entries(draft.files).map(async ([kind,record])=>
           [kind,await this.packFile(record)])));
-        localStorage.setItem('serve-rice-actions-20261124-audio-saved-project',JSON.stringify({project:draft.project,files,savedAt}));
+        localStorage.setItem('serve-rice-actions-v2-corrected-audio-saved-project',JSON.stringify({project:draft.project,files,savedAt}));
       }
       this.savedDraft=draft;
       this.savedAt=savedAt;
@@ -185,7 +184,7 @@ class AudioStudio {
     if (!window.indexedDB) return null;
     try {
       return await new Promise((resolve, reject) => {
-        const request = indexedDB.open('serve-rice-actions-20261124-audio-studio', 1);
+        const request = indexedDB.open('serve-rice-actions-v2-corrected-audio-studio', 1);
         request.onupgradeneeded = () => request.result.createObjectStore('files');
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -201,7 +200,7 @@ class AudioStudio {
       request.onerror=()=>reject(request.error);
     });
     let localSaved, databaseSaved;
-    try {localSaved=JSON.parse(localStorage.getItem('serve-rice-actions-20261124-audio-saved-project'));} catch {}
+    try {localSaved=JSON.parse(localStorage.getItem('serve-rice-actions-v2-corrected-audio-saved-project'));} catch {}
     try {databaseSaved=await read('@saved-project');} catch {}
     const backup=localSaved && (!databaseSaved || localSaved.savedAt>=databaseSaved.savedAt);
     const saved=backup ? localSaved : databaseSaved;
@@ -223,7 +222,7 @@ class AudioStudio {
             if(record && backup)record=this.unpackFile(record);
           } else {
             let fallback;
-            try {fallback=localStorage.getItem('serve-rice-actions-20261124-audio-file-' + kind);} catch {}
+            try {fallback=localStorage.getItem('serve-rice-actions-v2-corrected-audio-file-' + kind);} catch {}
             record=fallback ? (fallback==='null'?null:this.unpackFile(JSON.parse(fallback))) : await read(kind);
           }
           if (!record && (!saved || kind==='tripleSlap') && RICE_AUDIO[kind])record=this.unpackFile({name:kind+(kind==='music'?'.mp3':'.wav'),type:kind==='music'?'audio/mpeg':'audio/wav',data:RICE_AUDIO[kind]});
@@ -1322,7 +1321,7 @@ class AudioStudio {
     const files={};
     for(const [kind,record] of Object.entries(this.files)) files[kind]=await this.packFile(record);
     const blob=new Blob([JSON.stringify({version:1,project:this.project,files})],{type:'application/json'});
-    const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='321-serve-rice-actions-20261124-audio-project.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='321-serve-rice-actions-v2-corrected-audio-project.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
     this.message('工程已导出，包含当前音频文件和时间调整。');
   }
   async importProject(file) {
