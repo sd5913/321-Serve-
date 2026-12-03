@@ -36,7 +36,7 @@ test('allocates distinct increasing build numbers for runs and retries', () => {
   assert.throws(() => buildNumber('1', '1000'), /build-number range/);
 });
 
-function mockApple({ bundleId = 'org.5913.321serve', brokenRange = false, state = 'UPLOAD_COMPLETE' } = {}) {
+function mockApple({ bundleId = 'org.sd5913.321serve', brokenRange = false, state = 'UPLOAD_COMPLETE' } = {}) {
   const calls = [];
   const api = 'https://api.appstoreconnect.apple.com/v1/';
   const asset = 'https://delivery.example/';

@@ -62,7 +62,7 @@ jobs:
       - name: Check build contents and launch
         run: |
           app="$RUNNER_TEMP/serve-build/Build/Products/Debug-iphonesimulator/App.app"
-          bundle=org.5913.321serve
+          bundle=org.sd5913.321serve
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$bundle"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$app/Info.plist")" = '321 Serve'
           for file in index.html assets/fish-beat-kitchen/index.html assets/sushi-making/index.html \

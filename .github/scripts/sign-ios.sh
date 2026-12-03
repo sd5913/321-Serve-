@@ -11,7 +11,7 @@ done
 [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]
 [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]
 [[ "$MARKETING_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-bundle_id=org.5913.321serve
+bundle_id=org.sd5913.321serve
 
 work="$(mktemp -d "$RUNNER_TEMP/321-serve-signing.XXXXXX")"
 keychain="$work/signing.keychain-db"

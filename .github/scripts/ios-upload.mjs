@@ -4,7 +4,7 @@ import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const apiOrigin = 'https://api.appstoreconnect.apple.com';
-const bundleId = 'org.5913.321serve';
+const bundleId = 'org.sd5913.321serve';
 
 export function buildNumber(run, attempt) {
   if (!/^[1-9]\d{0,4}$/.test(run) || Number(run) > 99989 || !/^[1-9]\d{0,2}$/.test(attempt)) {
