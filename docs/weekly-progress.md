@@ -143,3 +143,23 @@ This ongoing record stays linked from the same repository. It introduces no addi
 - New displayed order: Catch Me If You Can → Sashimi Shimmy → Grill Me Maybe → Rice Rice Baby. Renumbered selector cards/numbers/titles/food/clip assets, tutorial background folders, demo stamps and result backgrounds.
 - Preserved stable engine IDs, native source/music and keyboard/touch actions; mapped display indices at navigation and shared asset loading boundaries. HOME/BACK returns to the current new display position; a fresh selector entry from the homepage starts at new Level 1.
 - Four-level end-to-end checks cover selection, tutorial back, physical key hits, pause/settings/restart confirmation/cancel/resume, result title and HOME; roast direct-file package and unified percentages remain valid. See [mapping](guides/level-order.md).
+
+## 3 December · Unified local session and tutorial flow (not uploaded)
+
+- All four RESTART/RETRY actions enter the formal level. Resuming either demonstration/practice or formal play shows 3, 2, 1, GO while the underlying game/audio remains paused; countdown input is blocked.
+- All tutorial text cards use INSTRUCTION as their shared main heading; subtitles identify the level and lesson. Existing path-font optical spacing remains in use. Desktop teaching captions identify A/D/W, and a small real-time prompt appears below the dots during practice only. Touch devices keep their gesture instructions and have no desktop prompt.
+- Grilling (now displayed Level 3) explicitly uses visible butter: A = no butter, D = butter, independent of fish species. No input windows, schedules, music or scoring formulas were changed.
+- Added a full-row NEXT LEVEL button below RETRY/HOME with the same button height. It opens the next level tutorial in the new order; the final level disables NEXT LEVEL.
+- Local Chrome checks: all four physical correct-key hits, pause/settings/back, restart confirmation/cancel, resume countdown, receipt titles, NEXT LEVEL navigation and dimensions; tutorial restart and frozen countdown input across all four; rice A/D hints and touch suppression; 16 tutorial cards at two widths. Source/package parity and unified result percentage unit checks pass. Human timing feel and actual mobile devices remain manual checks.
+
+### Local follow-up · PRESS-only prompts and ending page
+
+- Removed the idle LISTEN FOR THE CUE prompt across all four tutorials; only the imminent PRESS A/D/W hint is shown.
+- Final-level NEXT LEVEL now opens `to-be-continued.html`: three subtle red blocks based on the selector’s #fa2e45 background, navy path-font text and a 500 ms one-to-six-dot loop. Earlier NEXT LEVEL links remain unchanged.
+- Browser verification covers final receipt navigation, all six dot states and wraparound, layout at 1358×650 and 844×390, and no page errors. Local only; not uploaded.
+
+### 3 December · Approved session-flow and ending-page sync
+
+- Approved for direct `main` synchronization: unified formal RESTART/RETRY, frozen 3–2–1–GO resume, INSTRUCTION tutorial headings and level/lesson subtitles, desktop PRESS-only practice prompts, visible-butter grilling instructions, receipt NEXT LEVEL navigation, and the final TO BE CONTINUED page.
+- The ending page uses the selector’s red palette in three blocks, centered smaller navy lettering, one-to-six animated dots, a fixed landscape frame, and the same subtle 9/11-second block motion as tutorial backgrounds. Reduced-motion settings stop background movement.
+- Preserve all existing charts, input windows, music resources and result formulas. No pull request is created. Earlier “local” entries above record the review stage before this approved synchronization.

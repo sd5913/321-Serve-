@@ -160,7 +160,10 @@ function pause(){
  $('modal').hidden=false;$('resume').focus();
 }
 async function resume(){
- if(state!=='paused'||!await prepareAudio())return;
+ if(state!=='paused'||SessionFlow.isCounting(document.querySelector('.game')))return;
+ $('modal').hidden=true;
+ if(!await SessionFlow.countdown(document.querySelector('.game'))||state!=='paused')return;
+ if(!await prepareAudio()){$('modal').hidden=false;return;}
  studio.stopTimeline();
  clockOrigin=audio.currentTime-pausedAt;state='playing';$('demoLabel').hidden=lessonMode!=='demo';$('modal').hidden=true;canvas.focus();
 }
@@ -671,7 +674,7 @@ function resizeCanvas(){
 }
 new ResizeObserver(resizeCanvas).observe(canvas);window.addEventListener('resize',resizeCanvas);
 $('skipTutorial').onclick=skipTutorial;
-$('start').onclick=showTutorial;$('resultRetry').onclick=start;$('retry').onclick=start;$('resume').onclick=resume;
+$('start').onclick=showTutorial;$('resultRetry').onclick=()=>start('level');$('retry').onclick=()=>start('level');$('resume').onclick=resume;
 $('pause').onclick=()=>state==='paused'?resume():pause();
 $('pauseHome').onclick=()=>{$('quitDialog').hidden=false;$('cancelQuit').focus();};
 $('cancelQuit').onclick=()=>{$('quitDialog').hidden=true;$('resume').focus();};

@@ -113,6 +113,10 @@
   }
 
   function card(titleSrc, alt, eyebrow, copy, gestures) {
+    if (!matchMedia('(pointer:fine)').matches) {
+      copy=copy.replaceAll('Press A','Tap the left half').replaceAll('press A','tap the left half').replaceAll('Press D','Tap the right half').replaceAll('press D','tap the right half');
+      gestures=gestures.map(([icon,label])=>[icon,label.replace('A / NO BUTTER','LEFT / NO BUTTER').replace('D / BUTTER','RIGHT / BUTTER')]);
+    }
     const target = $('roastLessonCard');
     target.innerHTML =
       `<img class="mobile-lesson-title" src="${titleSrc}" alt="${alt}">` +
@@ -174,16 +178,16 @@
         svgTitle('RED FLAME'),
         'Red Flame',
         'LESSON 01 / 02',
-        'Watch the left grill. Listen to the four flame cues.<br>Tap the left half on each cue to sear plain fish.',
-        [['tap-left', 'TAP LEFT FOR RED FLAME']]
+        'No butter on the fish means press A.<br>Press A on each sound cue to sear all four sides.',
+        [['tap-left', 'A / NO BUTTER']]
       );
     } else {
       card(
         svgTitle('BLUE FLAME'),
         'Blue Flame',
         'LESSON 02 / 02',
-        'Look for the butter on top of the fish.<br>Tap the right half on each cue to sear all four sides.',
-        [['tap-right', 'TAP RIGHT FOR BLUE FLAME']]
+        'Butter on top of the fish means press D.<br>Press D on each sound cue to sear all four sides.',
+        [['tap-right', 'D / BUTTER']]
       );
     }
     button('Watch demonstration', () => begin('demo'), true);
@@ -300,7 +304,7 @@
       mobileBase + 'title-complete.svg',
       'Ready to serve!',
       'TUTORIAL COMPLETE',
-      'Follow the left grill. Match its flame and rhythm.<br>Red for plain fish. Blue for fish with butter.',
+      'Watch for butter, not the fish species.<br>No butter: A. Butter: D. Repeat the rhythm on the cues.',
       []
     );
     button('Continue to the full level', finish);
@@ -326,10 +330,10 @@
       svgTitle('GRILL ME MAYBE'),
       'Grill Me Maybe',
       'HOW TO PLAY',
-      'Watch the left grill. Match its flame and rhythm.<br>Tap the left half for red. Tap the right half for blue.',
+      'Look at the fish before you press: does it have butter?<br>Press A for no butter. Press D for butter. Follow the cues.',
       [
-        ['tap-left', 'TAP LEFT FOR RED FLAME'],
-        ['tap-right', 'TAP RIGHT FOR BLUE FLAME'],
+        ['tap-left', 'A / NO BUTTER'],
+        ['tap-right', 'D / BUTTER'],
       ]
     );
     button('Continue to the first lesson', () => explain(0));
@@ -347,7 +351,9 @@
   }
 
   async function resume() {
-    if (!paused) return;
+    if (!paused || SessionFlow.isCounting(stage)) return;
+    $('roastLessonPaused').hidden = true;
+    if (!await SessionFlow.countdown(stage) || !active) return;
     try {
       await game()?.resume?.();
       paused = false;
@@ -370,7 +376,7 @@
   $('roastLessonSkip').onclick = finish;
   $('roastLessonPause').onclick = pause;
   $('roastLessonResume').onclick = resume;
-  $('roastLessonRestart').onclick = () => begin('demo');
+  $('roastLessonRestart').onclick = finish;
   $('roastLessonHome').onclick = () => goHome();
 
   function closeTutorialSettings() {

@@ -73,7 +73,8 @@ function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-dr
 window.addEventListener('pointerup',endDrag);carousel.addEventListener('pointercancel',()=>{drag=null;});
 let returnObserver;
 function restoreReturnedLevel(){
- const match=location.hash.match(/^#level-([1-4])$/);if(!match)return;
+ const autoStart=location.hash.startsWith('#start-level-');
+ const match=location.hash.match(/^#(?:start-)?level-([1-4])$/);if(!match)return;
  const startButton=el('start');
  if(startButton.disabled){
   if(!returnObserver){returnObserver=new MutationObserver(()=>{if(!startButton.disabled){returnObserver.disconnect();returnObserver=null;restoreReturnedLevel();}});returnObserver.observe(startButton,{attributes:true,attributeFilter:['disabled']});}
@@ -83,6 +84,7 @@ function restoreReturnedLevel(){
  if(!['ready','level-select','empty-level'].includes(state))goHome();
  showLevels(index);
  history.replaceState(history.state,'',location.pathname+location.search);
+ if(autoStart)play();
 }
 addEventListener('hashchange',restoreReturnedLevel);
 addEventListener('pageshow',restoreReturnedLevel);
