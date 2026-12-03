@@ -8,7 +8,6 @@ for setting in APPLE_TEAM_ID DISTRIBUTION_P12 DISTRIBUTION_PASSWORD PROVISIONING
     exit 1
   fi
 done
-[[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]
 [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]
 [[ "$MARKETING_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
 bundle_id=org.sd5913.321serve
@@ -38,27 +37,7 @@ printf '%s' "$PROVISIONING_PROFILE" | base64 -D > "$work/app.mobileprovision"
 unset DISTRIBUTION_P12 PROVISIONING_PROFILE
 
 security cms -D -i "$work/app.mobileprovision" > "$work/profile.plist"
-profile_uuid="$(python3 - "$work/profile.plist" "$APPLE_TEAM_ID" "$bundle_id" <<'PY'
-import datetime
-import plistlib
-import sys
-import uuid
-
-path, team, bundle_id = sys.argv[1:]
-with open(path, 'rb') as source:
-    profile = plistlib.load(source)
-entitlements = profile["Entitlements"]
-assert profile["TeamIdentifier"] == [team], "Wrong provisioning team"
-prefix, _, application_id = entitlements["application-identifier"].partition(".")
-assert application_id == bundle_id and prefix in profile["ApplicationIdentifierPrefix"], "Wrong provisioning app ID"
-assert not entitlements.get("get-task-allow"), "Development profile"
-assert "ProvisionedDevices" not in profile and not profile.get("ProvisionsAllDevices"), "Expected App Store distribution profile"
-assert profile["ExpirationDate"] > datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None), "Expired profile"
-profile_uuid = profile["UUID"]
-assert str(uuid.UUID(profile_uuid)) == profile_uuid.lower(), "Invalid provisioning profile UUID"
-print(profile_uuid)
-PY
-)"
+profile_uuid="$(python3 .github/scripts/ios-signing.py validate-profile "$work/profile.plist" "$APPLE_TEAM_ID" "$bundle_id")"
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 mkdir -p "$profiles"
 profile_path="$profiles/$profile_uuid.mobileprovision"
@@ -108,22 +87,8 @@ test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$app/Info.plist")" = '321 Serve'
 codesign --verify --strict --deep "$app"
 
-python3 - "$work/export.plist" "$APPLE_TEAM_ID" "$bundle_id" "$profile_uuid" "$distribution_identity" <<'PY'
-import plistlib
-import sys
-
-path, team, bundle_id, profile, identity = sys.argv[1:]
-with open(path, 'wb') as output:
-    plistlib.dump({
-        "method": "app-store-connect",
-        "destination": "export",
-        "signingStyle": "manual",
-        "signingCertificate": identity,
-        "teamID": team,
-        "provisioningProfiles": {bundle_id: profile},
-        "manageAppVersionAndBuildNumber": False,
-    }, output)
-PY
+python3 .github/scripts/ios-signing.py export-options \
+  "$work/export.plist" "$APPLE_TEAM_ID" "$bundle_id" "$profile_uuid" "$distribution_identity"
 
 test ! -e "$IPA_DIR"
 xcodebuild -exportArchive -archivePath "$work/321-Serve.xcarchive" \
