@@ -77,6 +77,15 @@ async function playLevel(browser, url, index) {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url + 'index.html');
+    if (index === 0) {
+      const policy = page.getByRole('link', { name: 'Privacy Policy', exact: true });
+      await policy.waitFor({ state: 'visible', timeout: 5000 });
+      await policy.tap();
+      await page.waitForURL(url + 'privacy.html');
+      await page.getByRole('heading', { name: '321 Serve Privacy Policy' }).waitFor();
+      await page.getByRole('link', { name: 'Back to 321 Serve' }).tap();
+      await page.waitForURL(url + 'index.html');
+    }
     await page.locator('#start').tap();
     await page.waitForFunction(() => menuMusic.currentTime > 0 && !menuMusic.paused);
     if (index) await page.locator('[data-level-dot="' + (index + 1) + '"]').tap();
