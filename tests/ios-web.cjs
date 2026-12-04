@@ -46,6 +46,17 @@ const levels = [
   ['Rice Rice Baby', 'index.html', '#skipTutorial'],
 ];
 
+async function swipe(page, x, y, dy) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await session.detach();
+  }
+}
+
 async function playLevel(browser, url, index) {
   const [name, path, skip] = levels[index];
   const context = await browser.newContext({
@@ -58,6 +69,11 @@ async function playLevel(browser, url, index) {
       errors.push('External request: ' + route.request().url());
       return route.abort();
     });
+    await context.addInitScript(() => {
+      window.Capacitor = { getPlatform: () => 'ios' };
+      const matchMedia = window.matchMedia.bind(window);
+      window.matchMedia = query => query === '(pointer:fine)' ? { matches: true } : matchMedia(query);
+    });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url + 'index.html');
@@ -69,6 +85,9 @@ async function playLevel(browser, url, index) {
     await page.locator('#playLevel').tap();
     await page.locator(skip).waitFor();
     assert.equal(new URL(page.url()).pathname, new URL(path, url).pathname);
+    assert(await page.evaluate(() => MobileGestures.usesTouchControls()));
+    const tutorialCopy = await page.locator('.mobile-lesson-copy:visible').getAttribute('aria-label');
+    assert.doesNotMatch(tutorialCopy, /\bpress [ADW]\b/i);
     if (index === 3) {
       await page.getByRole('button', { name: 'Continue to the first lesson' }).tap();
       await page.getByRole('button', { name: 'Watch demonstration' }).tap();
@@ -77,6 +96,10 @@ async function playLevel(browser, url, index) {
     await page.locator(skip).tap();
     if (index === 3) {
       await page.waitForFunction(() => state === 'playing' && lessonMode === 'level' && audio.state === 'running');
+      await page.evaluate(() => { clockOrigin = audio.currentTime - notes[0].t; });
+      await page.keyboard.press('KeyA');
+      assert.equal(await page.evaluate(() => notes[0].result), null,
+        'iOS gameplay ignores an external keyboard');
       // Align the clock at input so the test measures the touch/audio path, independently of CI timing.
       await page.evaluate(() => {
         canvas.addEventListener('pointerup', () => { clockOrigin = audio.currentTime - notes[0].t; }, { capture: true });
@@ -84,9 +107,19 @@ async function playLevel(browser, url, index) {
         const original = soundtrack.playInput.bind(soundtrack);
         soundtrack.playInput = kind => { inputSounds.push(kind); return original(kind); };
       });
-      await page.locator('#canvas').tap();
+      const riceSurface = page.locator('#canvas');
+      const riceBox = await riceSurface.boundingBox();
+      await riceSurface.tap({ position: { x: riceBox.width * 0.75, y: riceBox.height * 0.4 } });
       assert.equal(await page.evaluate(() => notes[0].result), 'perfect');
       assert.equal(await page.evaluate(() => inputSounds.length), 1);
+      if (browser.browserType().name() === 'chromium') {
+        await page.evaluate(() => {
+          canvas.addEventListener('pointermove', () => { clockOrigin = audio.currentTime - notes[1].t; },
+            { capture: true, once: true });
+        });
+        await swipe(page, riceBox.x + riceBox.width * 0.25, riceBox.y + riceBox.height * 0.4, 60);
+        assert.equal(await page.evaluate(() => notes[1].result), 'perfect');
+      }
       await page.locator('#pause').tap();
       await page.locator('#resume').tap();
       await page.waitForFunction(() => state === 'playing' && audio.state === 'running');
@@ -101,6 +134,35 @@ async function playLevel(browser, url, index) {
       if (await page.evaluate(state) === 'awaiting-audio') await page.locator('#uiEntryMessage').tap();
       await page.waitForFunction(() => document.querySelector('#levelScreen').dataset.entryState === 'playing', null, { timeout: 45000 });
       assert(await page.evaluate(() => LevelUIAdapter.ready() && !LevelUIAdapter.error?.()));
+      if (index < 2) {
+        await page.evaluate(() => {
+          window.inputDirections = [];
+          const input = LevelUIAdapter.input;
+          LevelUIAdapter.input = direction => { inputDirections.push(direction); return input(direction); };
+        });
+        const surface = page.locator('#levelScreen');
+        const box = await surface.boundingBox();
+        for (const side of [0.25, 0.75]) {
+          await surface.tap({ position: { x: box.width * side, y: box.height * 0.6 } });
+        }
+        const expected = ['left', 'right'];
+        if (index === 0 && browser.browserType().name() === 'chromium') {
+          await swipe(page, box.x + box.width * 0.5, box.y + box.height * 0.65, -60);
+          expected.push('up');
+        }
+        assert.deepEqual(await page.evaluate(() => inputDirections), expected);
+      } else {
+        const side = await page.evaluate(() => {
+          const game = window.__roastGame;
+          const slot = game.state.schedule.rightSlots[0];
+          game.seekToBeat(slot.notes[0].beat);
+          return slot.flameType === 'blue' ? 0.75 : 0.25;
+        });
+        const grill = page.locator('#stage');
+        const box = await grill.boundingBox();
+        await grill.tap({ position: { x: box.width * side, y: box.height * 0.65 } });
+        assert.equal(await page.evaluate(() => __roastGame.state.stats.hits), 1);
+      }
       await page.locator('#uiPause').tap();
       await page.locator('#uiPaused').waitFor();
       await page.locator('#uiResume').tap();

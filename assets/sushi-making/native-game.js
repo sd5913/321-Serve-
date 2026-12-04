@@ -678,7 +678,7 @@ $('#keyL').addEventListener('click',e=>{e.stopPropagation();keySignal('L');judge
 $('#keyR').addEventListener('click',e=>{e.stopPropagation();keySignal('R');judge('R');});
 /* ：=，=（） */
 gameEl.addEventListener('click',e=>{
-  if(e.target.closest('.overlay'))return;
+  if(window.MobileGestures?.isIOSApp()||e.target.closest('.overlay'))return;
   if(!$('#demoPanel').classList.contains('hidden'))return;
   if(!running){ startGame(); return; }   /*  */
   const r=gameEl.getBoundingClientRect();

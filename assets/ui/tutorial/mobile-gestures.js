@@ -24,5 +24,16 @@ function bind(surface,{active,onTap,onSwipeUp,onSwipeDown}){
  window.addEventListener('blur',reset);document.addEventListener('visibilitychange',reset);
  return reset;
 }
-window.MobileGestures={bind};
+const isIOSApp=()=>window.Capacitor?.getPlatform?.()==='ios';
+const usesTouchControls=()=>isIOSApp()||!matchMedia('(pointer:fine)').matches;
+const gameplayKeys=new Set(['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight','Space','Enter','Escape']);
+// Keep native control activation and text editing available on connected keyboards.
+window.addEventListener('keydown',event=>{
+ if(!isIOSApp()||!gameplayKeys.has(event.code))return;
+ if(event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+ if(['Enter','Space'].includes(event.code)&&event.target.closest?.('button,a'))return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+},true);
+window.MobileGestures={bind,isIOSApp,usesTouchControls};
 })();

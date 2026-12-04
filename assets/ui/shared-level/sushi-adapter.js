@@ -35,7 +35,7 @@ if(!direct)window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.prevent
 window.removeEventListener('keydown',handleKey,true);document.removeEventListener('keydown',handleKey,true);
 window.addEventListener('keydown',handleKey,true);document.addEventListener('keydown',handleKey,true);
 document.addEventListener('click',e=>{if(held&&(!direct||e.target.closest('#nativeLayer'))){e.preventDefault();e.stopImmediatePropagation();}},true);
-document.addEventListener('click',e=>{if(!window.SushiTutorial?.active&&!held&&running&&(!direct||e.target.closest('#nativeLayer'))&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
+document.addEventListener('click',e=>{if(!window.MobileGestures?.isIOSApp()&&!window.SushiTutorial?.active&&!held&&running&&(!direct||e.target.closest('#nativeLayer'))&&!e.target.closest('#game'))judge(e.clientX<innerWidth/2?'L':'R');});
 window.LevelUIAdapter={
 settings:applyUserSettings,
 ready:()=>artReady,

@@ -543,8 +543,11 @@ function draw(t) {
   c.restore();c.restore();
   const next = notes.find(n => !n.result);
   const waiting = next && next.t - t > .45 && !charging;
-  const instruction = waiting ? 'WAIT · LISTEN FOR THE CUE' : charging ? (fault ? 'RED LIGHT · WAIT FOR RICE' : 'RICE IS COMING') : next?.action === 'd' ? 'D · SWEEP DOWN' : 'A · SHAPE RICE';
-  if(lessonMode==='level'&&LEVEL_UI_GUIDES.actionHint)txt(playing ? instruction : 'A · SHAPE   D · SWEEP   SWEEP SPONGES ONLY', 600, 645, 22, INK, 'center');
+  const touchControls = window.MobileGestures?.usesTouchControls();
+  const shapeHint = touchControls ? 'TAP TO SHAPE RICE' : 'A · SHAPE RICE';
+  const sweepHint = touchControls ? 'SWIPE DOWN TO SEND AWAY' : 'D · SWEEP DOWN';
+  const instruction = waiting ? 'WAIT · LISTEN FOR THE CUE' : charging ? (fault ? 'RED LIGHT · WAIT FOR RICE' : 'RICE IS COMING') : next?.action === 'd' ? sweepHint : shapeHint;
+  if(lessonMode==='level'&&LEVEL_UI_GUIDES.actionHint)txt(playing ? instruction : touchControls ? 'TAP TO SHAPE   SWIPE DOWN TO SEND' : 'A · SHAPE   D · SWEEP   SWEEP SPONGES ONLY', 600, 645, 22, INK, 'center');
   window.ServeComboUI?.set(combo,playing);
   if (playing) {
     const phase = group ? {rice:'REGULAR RICE',bounce:'BOUNCING RICE',triple:'TRIPLE RICE',sponge:'WATCH THE SPONGE'}[group.kind] : 'NEXT PATTERN';
@@ -557,8 +560,9 @@ function draw(t) {
       const onBeat = Math.abs(distance) <= .14;
         c.strokeStyle = onBeat ? RED : INK; c.lineWidth = onBeat ? 6 : 3;
         c.beginPath(); c.arc(1040, 150, 20 + Math.max(0, Math.min(2, distance)) * 11, 0, Math.PI * 2); c.stroke();
-        txt(next.action.toUpperCase(),1040,158,24,onBeat?RED:INK,'center');
-        txt(onBeat?'PRESS NOW!':'PRESS AS THE RING CLOSES',1040,210,16,onBeat?RED:INK,'center');
+        txt(touchControls ? (next.action === 'd' ? 'SWIPE' : 'TAP') : next.action.toUpperCase(),1040,158,24,onBeat?RED:INK,'center');
+        const timingHint = touchControls ? ['NOW!', 'FOLLOW THE RING'] : ['PRESS NOW!', 'PRESS AS THE RING CLOSES'];
+        txt(timingHint[onBeat ? 0 : 1],1040,210,16,onBeat?RED:INK,'center');
     }
   }
   drawFeedback(t, 100);
@@ -602,7 +606,7 @@ function paintDots(list, first, count, animate = false) {
       : ['perfect','good','demo'].includes(note.result) ? 'hit' : 'miss';
     el.dataset.result = result;
     el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', note ? 'Input '+(index+1)+' '+note.action.toUpperCase()+': '+result : 'No further input');
+    el.setAttribute('aria-label', note ? 'Input '+(index+1)+' '+(window.MobileGestures?.usesTouchControls() ? (note.action==='d'?'swipe down':'tap') : note.action.toUpperCase())+': '+result : 'No further input');
     track.appendChild(el);
     if (animate && !reduce) {
       el.getAnimations().forEach(animation => animation.cancel());
@@ -683,11 +687,17 @@ $('musicVolume').oninput=e=>{if(soundtrack)soundtrack.uiMusicGain.gain.value=Num
 $('sfxVolume').oninput=e=>{if(soundtrack)soundtrack.uiSfxGain.gain.value=Number(e.target.value)/100;sliderFill(e.target);};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector('.game').requestFullscreen().catch(()=>{});};
 $('offset').oninput=e=>{offset=Number(e.target.value);$('offsetLabel').textContent=offset+' ms';};$('motion').onchange=e=>{reduce=e.target.checked;};
-canvas.tabIndex=0;canvas.onpointerdown=e=>{if(e.button!==0||e.pointerType==='touch')return;const bounds=canvas.getBoundingClientRect();hit(e.clientX-bounds.left>bounds.width/2?'d':'a');};
+canvas.tabIndex=0;canvas.onpointerdown=e=>{if(window.MobileGestures?.isIOSApp()||e.button!==0||e.pointerType==='touch')return;const bounds=canvas.getBoundingClientRect();hit(e.clientX-bounds.left>bounds.width/2?'d':'a');};
 document.addEventListener('keydown',e=>{if(window.HUDConfirm?.isOpen)return;if(e.target.matches('input')||e.target.closest('#audioStudio'))return;if(['KeyA','KeyD','Space'].includes(e.code)&&!e.repeat){if(e.code==='Space'&&e.target.matches('button'))return;e.preventDefault();if(state==='ready')showTutorial();else hit(e.code==='KeyD'?'d':'a');}if(e.code==='Escape'&&state==='playing'){e.preventDefault();UISounds.play('pause');pause();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 studio=new AudioStudio({groups:levelServings,chart:levelChart,getAudio:()=>audio,getSoundtrack:()=>soundtrack,pauseGame:pause});
 Promise.all(Object.entries(assetPaths).map(([n,path])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{assets[n]=img;resolve();};img.onerror=()=>reject(new Error(n));img.src=path;}))).then(()=>{state='ready';$('start').disabled=false;}).catch(e=>{$('status').textContent='Could not load artwork: '+e.message;});requestAnimationFrame(loop);
 
-// Mobile gestures dispatch the same actions as the retained keyboard controls.
-MobileGestures.bind(canvas,{active:()=>state==='playing'&&lessonMode!=='demo',onTap:()=>hit('a'),onSwipeDown:()=>hit('d')});
+// Tap shapes rice anywhere on the canvas. A downward swipe sends it away.
+const shapeRice = () => hit('a');
+const sendRiceAway = () => hit('d');
+MobileGestures.bind(canvas,{
+  active:()=>state==='playing'&&lessonMode!=='demo',
+  onTap:shapeRice,
+  onSwipeDown:sendRiceAway,
+});

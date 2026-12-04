@@ -31,7 +31,7 @@ function art(text,title=false){text=text.toUpperCase().replace(/[‘’]/g,"'");
  svg.setAttribute('viewBox','-28 -3 '+(x+34)+' 120');svg.setAttribute('role','img');svg.setAttribute('aria-label',text);svg.style.width=((x+34)/120*(title?4.4:1.22))+'cqw';return svg;
 }
 function desktopCopy(text){
- if(!matchMedia('(pointer:fine)').matches)return text;
+ if(window.MobileGestures?.usesTouchControls() ?? !matchMedia('(pointer:fine)').matches)return text;
  const captions={'TAP TO SHAPE':'A / SHAPE','SWIPE DOWN TO SEND':'D / SEND','SHAPE':'A / SHAPE','SEND AWAY':'D / SEND','SEND THE SPONGE':'D / SEND','TAP LEFT':'A / LEFT','TAP RIGHT':'D / RIGHT','SWIPE UP':'W / UP','TAP LEFT TO JUMP LEFT':'A / JUMP LEFT','TAP RIGHT TO JUMP RIGHT':'D / JUMP RIGHT','SWIPE UP TO JUMP UP':'W / JUMP UP','TAP LEFT FOR SALMON':'A / SALMON','TAP RIGHT FOR SQUID':'D / SQUID','TAP → SWIPE DOWN':'A → D','TAP → TAP → TAP → SWIPE DOWN':'A → A → A → D','SWIPE DOWN ONLY':'D ONLY'};
  if(captions[text.toUpperCase()])return captions[text.toUpperCase()];
  return text.replace('Tap to shape, then swipe down on the next cue.','Press A to shape, then D to send on the next cue.').replace('Tap three times, then swipe down on the cue.','Press A three times, then D on the cue.').replace('Then tap and swipe down on the sound cues.','Then press A and D on the sound cues.').replace('Swipe down on the cue. Do not tap the sponge.','Press D on the cue. Do not press A.').replace('Swipe up to make the middle fish jump up.','Press W to make the middle fish jump up.').replace('Tap the left half for salmon. Tap the right half for squid.','Press A for salmon. Press D for squid.');

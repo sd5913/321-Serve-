@@ -35,7 +35,8 @@ function hintState(){
 }
 function update(){
  requestAnimationFrame(update);
- const data=matchMedia('(pointer:fine)').matches?hintState():null;
+ const touchControls=window.MobileGestures?.usesTouchControls() ?? !matchMedia('(pointer:fine)').matches;
+ const data=touchControls?null:hintState();
  if(!data?.bar||data.bar.hidden||!data.key||data.delta>.65){hint.hidden=true;return;}
  const text='PRESS '+data.key;
  if(hint.dataset.text!==text&&window.TutorialType){hint.dataset.text=text;hint.replaceChildren(TutorialType.art(text));hint.setAttribute('aria-label',text);}
