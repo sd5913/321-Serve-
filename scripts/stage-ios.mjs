@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const webDir = join(root, 'www-ios');
-const pages = new Set(['index.html', 'to-be-continued.html', 'assets/fish-beat-kitchen/index.html',
+const pages = new Set(['index.html', 'privacy.html', 'to-be-continued.html', 'assets/fish-beat-kitchen/index.html',
   'assets/sushi-making/index.html', 'level04/index.html']);
 // Preserve the engines' relative URLs, including filenames constructed in JS,
 // percent-encoded music names, worklet modules, synth definitions and licenses.

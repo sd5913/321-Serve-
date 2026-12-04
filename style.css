@@ -424,3 +424,5 @@ svg.studio-waveform {
 .pause-panel #resume,.pause-panel #retry,.pause-panel #pauseHome,.pause-panel #settingsToggle{height:15%}
 /* LOCAL REVIEW: a little more breathing room between pause actions. */
 .pause-panel #resume{top:25%}.pause-panel #retry{top:41.75%}.pause-panel #pauseHome{top:58.5%}.pause-panel #settingsToggle{top:75.25%}
+
+.home-privacy{position:absolute;left:calc(2.3% + env(safe-area-inset-left,0px));bottom:calc(4.4% + env(safe-area-inset-bottom,0px));z-index:7;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:5px;background:var(--cream);color:var(--ink);font-size:12px;text-decoration:underline}
