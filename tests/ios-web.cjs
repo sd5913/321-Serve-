@@ -96,13 +96,20 @@ async function playLevel(browser, url, index) {
     await page.locator(skip).tap();
     if (index === 3) {
       await page.waitForFunction(() => state === 'playing' && lessonMode === 'level' && audio.state === 'running');
-      await page.evaluate(() => { clockOrigin = audio.currentTime - notes[0].t; });
+      // Freeze chart time while the runner delivers input. A slow browser can otherwise
+      // expire a note between two Playwright calls, before the touch event reaches the game.
+      await page.evaluate(() => {
+        const sample = audio.currentTime;
+        Object.defineProperty(audio, 'currentTime', { configurable: true, get: () => sample });
+        clockOrigin = sample - notes[0].t;
+      });
       await page.keyboard.press('KeyA');
       assert.equal(await page.evaluate(() => notes[0].result), null,
         'iOS gameplay ignores an external keyboard');
       // Align the clock at input so the test measures the touch/audio path, independently of CI timing.
       await page.evaluate(() => {
-        canvas.addEventListener('pointerup', () => { clockOrigin = audio.currentTime - notes[0].t; }, { capture: true });
+        canvas.addEventListener('pointerup', () => { clockOrigin = audio.currentTime - notes[0].t; },
+          { capture: true, once: true });
         window.inputSounds = [];
         const original = soundtrack.playInput.bind(soundtrack);
         soundtrack.playInput = kind => { inputSounds.push(kind); return original(kind); };
@@ -120,6 +127,11 @@ async function playLevel(browser, url, index) {
         await swipe(page, riceBox.x + riceBox.width * 0.25, riceBox.y + riceBox.height * 0.4, 60);
         assert.equal(await page.evaluate(() => notes[1].result), 'perfect');
       }
+      await page.evaluate(() => {
+        const elapsed = time();
+        delete audio.currentTime;
+        clockOrigin = audio.currentTime - elapsed;
+      });
       await page.locator('#pause').tap();
       await page.locator('#resume').tap();
       await page.waitForFunction(() => state === 'playing' && audio.state === 'running');
