@@ -81,6 +81,7 @@ ON BEAT % = round(100 × HITS ÷ TOTAL)
 | 关卡设计与节拍编排 | [关卡设计指南](docs/guides/level-design.md) |
 | 声音与时间轴编辑 | [调音台指南](docs/guides/audio-studio.md) |
 | 代码结构、素材与验证 | [开发与迭代指南](docs/guides/development.md) · [美术素材目录](assets/README.md) |
+| 打包 iOS 与设置 TestFlight | [iOS / TestFlight 指南](docs/guides/ios-testflight.md) |
 | 开发进度与试玩记录 | [每周开发记录](docs/weekly-progress.md) · [试玩记录](docs/playtest-log.md) · [更新记录](docs/CHANGELOG.md) |
 
 仓库部分文件夹沿用旧关卡编号；请以上述当前显示顺序与[映射说明](docs/guides/level-order.md)为准。建议从根目录入口游玩，以获得统一的教程、HUD、设置与结算流程。
@@ -162,6 +163,7 @@ At the bottom of the receipt, **RETRY** replays the current formal level, **HOME
 | Level design and rhythm arrangement | [Level design guide](docs/guides/level-design.md) |
 | Audio and timeline editing | [Audio studio guide](docs/guides/audio-studio.md) |
 | Code structure, assets, and validation | [Development guide](docs/guides/development.md) · [Art asset index](assets/README.md) |
+| Build for iOS and set up TestFlight | [iOS and TestFlight guide](docs/guides/ios-testflight.md) |
 | Progress and playtests | [Weekly progress](docs/weekly-progress.md) · [Playtest log](docs/playtest-log.md) · [Changelog](docs/CHANGELOG.md) |
 
 Some repository folders retain their original level numbers. Use the current displayed order above and the [mapping document](docs/guides/level-order.md) when navigating the source. Start from the root entry for the shared tutorial, HUD, settings, and result flow.

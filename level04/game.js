@@ -2108,7 +2108,17 @@ function frame(ms) {
   }
 }
 
+function flameAt(x) {
+  const {left, width} = canvas.getBoundingClientRect();
+  return x < left + width / 2 ? 'red' : 'blue';
+}
+
+window.MobileGestures?.bind(canvas, {
+  active: () => window.MobileGestures.isIOSApp() && mode === 'playing' && !manuallyPaused && !window.HUDConfirm?.isOpen,
+  onTap: (x) => handlePlayerAction(flameAt(x)),
+});
 canvas.addEventListener('pointerdown', (e) => {
+  if (window.MobileGestures?.isIOSApp()) return;
   if (e.button !== undefined && e.button !== 0) return;
   if (manuallyPaused) return;
   if (mode === 'tutorial' || window.RoastTutorial?.active) return;
@@ -2120,9 +2130,7 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (mode !== 'playing') return;
-  const rect = canvas.getBoundingClientRect();
-  const relX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
-  handlePlayerAction(relX < 0.5 ? 'red' : 'blue');
+  handlePlayerAction(flameAt(e.clientX));
 });
 
 document.addEventListener('keydown', (e) => {

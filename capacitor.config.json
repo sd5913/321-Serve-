@@ -1,0 +1,8 @@
+{
+  "appId": "org.sd5913.321serve",
+  "appName": "321 Serve",
+  "webDir": "www-ios",
+  "ios": {
+    "backgroundColor": "#fcebd1"
+  }
+}

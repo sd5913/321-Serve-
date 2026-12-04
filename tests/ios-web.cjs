@@ -1,0 +1,205 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { createReadStream } = require('node:fs');
+const { stat } = require('node:fs/promises');
+const { createServer } = require('node:http');
+const { extname, resolve, sep } = require('node:path');
+const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+const publicDir = resolve(process.argv[2] || 'ios/App/App/public');
+const types = {
+  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav', '.flac': 'audio/flac', '.wasm': 'application/wasm', '.json': 'application/json',
+};
+const errors = [];
+const server = createServer(async (request, response) => {
+  const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+  const file = resolve(publicDir, '.' + path.slice('/game'.length));
+  try {
+    assert(path.startsWith('/game/') && file.startsWith(publicDir + sep));
+    const info = await stat(file);
+    assert(info.isFile());
+    // Safari probes media with byte-range requests before starting playback.
+    const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range || '');
+    const start = range ? Number(range[1]) : 0;
+    const end = range?.[2] ? Math.min(Number(range[2]), info.size - 1) : info.size - 1;
+    if (start > end) return response.writeHead(416).end();
+    response.writeHead(range ? 206 : 200, {
+      'Content-Type': types[extname(file)] || 'application/octet-stream',
+      'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1,
+      ...(range && { 'Content-Range': `bytes ${start}-${end}/${info.size}` }),
+    });
+    const stream = createReadStream(file, { start, end });
+    response.on('close', () => stream.destroy());
+    stream.pipe(response);
+  } catch {
+    errors.push('Missing packaged resource: ' + path);
+    response.writeHead(404).end();
+  }
+});
+
+const levels = [
+  ['Catch Me If You Can', 'assets/fish-beat-kitchen/index.html', '#fishLessonSkip'],
+  ['Sashimi Shimmy', 'assets/sushi-making/index.html', '#sushiLessonSkip'],
+  ['Grill Me Maybe', 'level04/index.html', '#roastLessonSkip'],
+  ['Rice Rice Baby', 'index.html', '#skipTutorial'],
+];
+
+async function swipe(page, x, y, dy) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await session.detach();
+  }
+}
+
+async function playLevel(browser, url, index) {
+  const [name, path, skip] = levels[index];
+  const context = await browser.newContext({
+    viewport: { width: 844, height: 390 }, deviceScaleFactor: 2,
+    hasTouch: true, isMobile: true, reducedMotion: 'reduce', serviceWorkers: 'block',
+  });
+  try {
+    await context.route(/^https?:/, route => {
+      if (route.request().url().startsWith(url)) return route.continue();
+      errors.push('External request: ' + route.request().url());
+      return route.abort();
+    });
+    await context.addInitScript(() => {
+      window.Capacitor = { getPlatform: () => 'ios' };
+      const matchMedia = window.matchMedia.bind(window);
+      window.matchMedia = query => query === '(pointer:fine)' ? { matches: true } : matchMedia(query);
+    });
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(url + 'index.html');
+    await page.locator('#start').tap();
+    await page.waitForFunction(() => menuMusic.currentTime > 0 && !menuMusic.paused);
+    if (index) await page.locator('[data-level-dot="' + (index + 1) + '"]').tap();
+    assert.equal(await page.locator('#selectedLevelTitle').getAttribute('alt'), name);
+    await page.locator('#selectedLevelTitle').evaluate(img => img.decode());
+    await page.locator('#playLevel').tap();
+    await page.locator(skip).waitFor();
+    assert.equal(new URL(page.url()).pathname, new URL(path, url).pathname);
+    assert(await page.evaluate(() => MobileGestures.usesTouchControls()));
+    const tutorialCopy = await page.locator('.mobile-lesson-copy:visible').getAttribute('aria-label');
+    assert.doesNotMatch(tutorialCopy, /\bpress [ADW]\b/i);
+    if (index === 3) {
+      await page.getByRole('button', { name: 'Continue to the first lesson' }).tap();
+      await page.getByRole('button', { name: 'Watch demonstration' }).tap();
+      await page.waitForFunction(() => state === 'playing' && lessonMode === 'demo');
+    }
+    await page.locator(skip).tap();
+    if (index === 3) {
+      await page.waitForFunction(() => state === 'playing' && lessonMode === 'level' && audio.state === 'running');
+      // Freeze chart time while the runner delivers input. A slow browser can otherwise
+      // expire a note between two Playwright calls, before the touch event reaches the game.
+      await page.evaluate(() => {
+        const sample = audio.currentTime;
+        Object.defineProperty(audio, 'currentTime', { configurable: true, get: () => sample });
+        clockOrigin = sample - notes[0].t;
+      });
+      await page.keyboard.press('KeyA');
+      assert.equal(await page.evaluate(() => notes[0].result), null,
+        'iOS gameplay ignores an external keyboard');
+      // Align the clock at input so the test measures the touch/audio path, independently of CI timing.
+      await page.evaluate(() => {
+        canvas.addEventListener('pointerup', () => { clockOrigin = audio.currentTime - notes[0].t; },
+          { capture: true, once: true });
+        window.inputSounds = [];
+        const original = soundtrack.playInput.bind(soundtrack);
+        soundtrack.playInput = kind => { inputSounds.push(kind); return original(kind); };
+      });
+      const riceSurface = page.locator('#canvas');
+      const riceBox = await riceSurface.boundingBox();
+      await riceSurface.tap({ position: { x: riceBox.width * 0.75, y: riceBox.height * 0.4 } });
+      assert.equal(await page.evaluate(() => notes[0].result), 'perfect');
+      assert.equal(await page.evaluate(() => inputSounds.length), 1);
+      if (browser.browserType().name() === 'chromium') {
+        await page.evaluate(() => {
+          canvas.addEventListener('pointermove', () => { clockOrigin = audio.currentTime - notes[1].t; },
+            { capture: true, once: true });
+        });
+        await swipe(page, riceBox.x + riceBox.width * 0.25, riceBox.y + riceBox.height * 0.4, 60);
+        assert.equal(await page.evaluate(() => notes[1].result), 'perfect');
+      }
+      await page.evaluate(() => {
+        const elapsed = time();
+        delete audio.currentTime;
+        clockOrigin = audio.currentTime - elapsed;
+      });
+      await page.locator('#pause').tap();
+      await page.locator('#resume').tap();
+      await page.waitForFunction(() => state === 'playing' && audio.state === 'running');
+      await page.evaluate(() => finish());
+      await page.locator('#results.rcp-ready .rcp-next').tap();
+      await page.waitForURL(url + 'to-be-continued.html*');
+      await page.locator('.message svg').waitFor();
+    } else {
+      // A real second gesture is requested while the larger audio banks initialize.
+      const state = () => document.querySelector('#levelScreen').dataset.entryState;
+      await page.waitForFunction(() => ['playing', 'awaiting-audio'].includes(document.querySelector('#levelScreen').dataset.entryState));
+      if (await page.evaluate(state) === 'awaiting-audio') await page.locator('#uiEntryMessage').tap();
+      await page.waitForFunction(() => document.querySelector('#levelScreen').dataset.entryState === 'playing', null, { timeout: 45000 });
+      assert(await page.evaluate(() => LevelUIAdapter.ready() && !LevelUIAdapter.error?.()));
+      if (index < 2) {
+        await page.evaluate(() => {
+          window.inputDirections = [];
+          const input = LevelUIAdapter.input;
+          LevelUIAdapter.input = direction => { inputDirections.push(direction); return input(direction); };
+        });
+        const surface = page.locator('#levelScreen');
+        const box = await surface.boundingBox();
+        for (const side of [0.25, 0.75]) {
+          await surface.tap({ position: { x: box.width * side, y: box.height * 0.6 } });
+        }
+        const expected = ['left', 'right'];
+        if (index === 0 && browser.browserType().name() === 'chromium') {
+          await swipe(page, box.x + box.width * 0.5, box.y + box.height * 0.65, -60);
+          expected.push('up');
+        }
+        assert.deepEqual(await page.evaluate(() => inputDirections), expected);
+      } else {
+        const side = await page.evaluate(() => {
+          const game = window.__roastGame;
+          const slot = game.state.schedule.rightSlots[0];
+          game.seekToBeat(slot.notes[0].beat);
+          return slot.flameType === 'blue' ? 0.75 : 0.25;
+        });
+        const grill = page.locator('#stage');
+        const box = await grill.boundingBox();
+        await grill.tap({ position: { x: box.width * side, y: box.height * 0.65 } });
+        assert.equal(await page.evaluate(() => __roastGame.state.stats.hits), 1);
+      }
+      await page.locator('#uiPause').tap();
+      await page.locator('#uiPaused').waitFor();
+      await page.locator('#uiResume').tap();
+      await page.locator('#uiPaused').waitFor({ state: 'hidden' });
+    }
+    assert.deepEqual(errors, []);
+    console.log('PASS ' + name + ' (' + path + ')');
+  } finally {
+    await context.close();
+  }
+}
+
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const url = 'http://127.0.0.1:' + server.address().port + '/game/';
+  const engine = process.env.IOS_WEB_ENGINE === 'webkit' ? webkit : chromium;
+  let browser;
+  try {
+    browser = await engine.launch({
+      ...(engine === chromium && process.env.BROWSER_PATH && { executablePath: process.env.BROWSER_PATH }),
+    });
+    for (const index of levels.keys()) await playLevel(browser, url, index);
+    console.log('PASS all four offline entries in ' + engine.name());
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => { console.error(error, errors); process.exitCode = 1; });

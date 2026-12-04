@@ -113,7 +113,7 @@
   }
 
   function card(titleSrc, alt, eyebrow, copy, gestures) {
-    if (!matchMedia('(pointer:fine)').matches) {
+    if (window.MobileGestures?.usesTouchControls() ?? !matchMedia('(pointer:fine)').matches) {
       copy=copy.replaceAll('Press A','Tap the left half').replaceAll('press A','tap the left half').replaceAll('Press D','Tap the right half').replaceAll('press D','tap the right half');
       gestures=gestures.map(([icon,label])=>[icon,label.replace('A / NO BUTTER','LEFT / NO BUTTER').replace('D / BUTTER','RIGHT / BUTTER')]);
     }

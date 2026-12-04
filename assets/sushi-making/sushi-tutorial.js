@@ -33,8 +33,18 @@ async function resume(){if(!paused||SessionFlow.isCounting(stage))return;el('Pau
 el('Back').onclick=()=>home(true);el('Skip').onclick=finish;el('Pause').onclick=pause;el('Resume').onclick=resume;el('Restart').onclick=finish;el('Home').onclick=()=>home();
 el('Settings').onclick=()=>{settingsOpen=true;el('Paused').hidden=true;document.getElementById('uiSettingsPanel').hidden=false;document.getElementById('musicVolume').focus()};
 function connectSettings(){const back=document.getElementById('uiSettingsBack');if(!back)return false;const original=back.onclick;back.onclick=()=>{if(settingsOpen){settingsOpen=false;document.getElementById('uiSettingsPanel').hidden=true;el('Paused').hidden=false;el('Settings').focus()}else original?.()};return true}if(!connectSettings()){const o=new MutationObserver(()=>{if(connectSettings())o.disconnect()});o.observe(document.body,{childList:true,subtree:true})}
-window.addEventListener('click',e=>{if(!active||e.target.closest('button,a,input')||window.HUDConfirm?.isOpen)return;e.preventDefault();e.stopImmediatePropagation();if(e.sourceCapabilities?.firesTouchEvents)return;const r=stage.getBoundingClientRect();input(e.clientX<r.left+r.width/2?'L':'R')},true);
-MobileGestures.bind(stage,{active:()=>active&&phase==='practice'&&!paused&&!window.HUDConfirm?.isOpen,onTap:x=>{const r=stage.getBoundingClientRect();input(x<r.left+r.width/2?'L':'R')}});
+window.addEventListener('click',e=>{if(!active||e.target.closest('button,a,input')||window.HUDConfirm?.isOpen)return;e.preventDefault();e.stopImmediatePropagation();if(MobileGestures.isIOSApp()||e.sourceCapabilities?.firesTouchEvents)return;const r=stage.getBoundingClientRect();input(e.clientX<r.left+r.width/2?'L':'R')},true);
+MobileGestures.bind(stage,{
+ active:()=>!window.HUDConfirm?.isOpen&&(active
+  ?phase==='practice'&&!paused
+  :MobileGestures.isIOSApp()&&running&&stage.dataset.entryState==='playing'),
+ onTap:x=>{
+  const {left,width}=stage.getBoundingClientRect();
+  const isLeft=x<left+width/2;
+  if(active)input(isLeft?'L':'R');
+  else window.LevelUIAdapter.input(isLeft?'left':'right');
+ },
+});
 window.addEventListener('keydown',e=>{if(!active||window.HUDConfirm?.isOpen)return;if(settingsOpen){if(e.code==='Escape')document.getElementById('uiSettingsBack').click();return}if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();paused?resume():pause();return}const side=['KeyA','ArrowLeft'].includes(e.code)?'L':['KeyD','ArrowRight'].includes(e.code)?'R':null;if(side){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)input(side)}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('pagehide',stopRound);
 window.SushiTutorial={present,input,pause,resume,restart:finish,get active(){return active},get phase(){return phase},get notes(){return round},get paused(){return paused},volume:v=>{volume=v;setVolume()},mute:v=>{muted=v;setVolume()}};
