@@ -70,8 +70,8 @@ async function playLevel(browser, url, index) {
     await page.locator(skip).waitFor();
     assert.equal(new URL(page.url()).pathname, new URL(path, url).pathname);
     if (index === 3) {
-      await page.locator('#tutorialContinue').tap();
-      await page.locator('#tutorialContinue').tap();
+      await page.getByRole('button', { name: 'Continue to the first lesson' }).tap();
+      await page.getByRole('button', { name: 'Watch demonstration' }).tap();
       await page.waitForFunction(() => state === 'playing' && lessonMode === 'demo');
     }
     await page.locator(skip).tap();

@@ -20,26 +20,25 @@ function action(name,label,handler){
  button.setAttribute('aria-label',label);button.onclick=handler;button.disabled=false;button.hidden=false;button.focus();
 }
 function mobilePanel(title,label,copy,gestures,sequence=''){
- mobile.innerHTML=`<img class="mobile-lesson-title" src="${mobileBase}title-${title}.svg" alt="${label}"><p class="mobile-lesson-eyebrow">${title==='rice'?'HOW TO PLAY':title==='complete'?'TUTORIAL COMPLETE':'LESSON 0'+(lessonIndex+1)+' / 04'}</p><p class="mobile-lesson-copy">${copy}</p><div class="mobile-gesture-row">${gestures.map(([icon,text])=>'<div class="mobile-gesture"><img src="'+mobileBase+icon+'.svg" alt=""><span>'+text+'</span></div>').join('')}</div>${sequence?'<p class="mobile-lesson-sequence">'+sequence+'</p>':''}`;
+ mobile.innerHTML=`<img class="mobile-lesson-title" src="${mobileBase}title-${title}.svg" alt="${label}"><p class="mobile-lesson-eyebrow">${title==='rice'?'HOW TO PLAY':title==='complete'?'TUTORIAL COMPLETE':'LESSON 0'+(lessonIndex+1)+' / '+String(lessons.length).padStart(2,'0')}</p><p class="mobile-lesson-copy">${copy}</p><div class="mobile-gesture-row">${gestures.map(([icon,text])=>'<div class="mobile-gesture"><img src="'+mobileBase+icon+'.svg" alt=""><span>'+text+'</span></div>').join('')}</div>${sequence?'<p class="mobile-lesson-sequence">'+sequence+'</p>':''}`;
  mobile.hidden=false;
 }
 el('tutorialBack').onclick=()=>{cancel();returnToLevelSelect();};
 function intro(){
  panel('intro');
  mobilePanel('rice','Rice Rice Baby','Shape the rice. Send it away on the cue.<br>Watch each pattern, then try it yourself.',[['tap','TAP TO SHAPE'],['swipe-down','SWIPE DOWN TO SEND']]);
- el('status').textContent='Learn four patterns. Watch first, then try.';
+ el('status').textContent='Learn three patterns. Watch first, then try.';
  action('continue-button','Continue to the first lesson',()=>start());
 }
 function explain(index){
  panel('explain');lessonIndex=index;
  const content=[
   ['regular','Regular rice','Wait for the rice to land.<br>Tap to shape, then swipe down on the next cue.','TAP → SWIPE DOWN'],
-  ['triple','Triple rice','Red light and smoke: three portions!<br>Tap three times, then swipe down on the cue.','TAP → TAP → TAP → SWIPE DOWN'],
-  ['bouncing','Bouncing rice','Listen to the bounces. Wait for the rice to settle.<br>Then tap and swipe down on the sound cues.','TAP → SWIPE DOWN'],
+  ['triple','Triple rice','Red light and smoke: three portions!<br>Shape from right to left, then swipe down on the cue.','TAP → TAP → TAP → SWIPE DOWN'],
   ['sponge','Watch the sponge','Listen for the squeeze and splat.<br>Swipe down on the cue. Do not tap the sponge.','SWIPE DOWN ONLY']
  ][index];
- mobilePanel(content[0],content[1],content[2],index===3?[['swipe-down','SEND THE SPONGE']]:[['tap','SHAPE'],['swipe-down','SEND AWAY']],content[3]);
- el('status').textContent='LESSON '+(index+1)+'/4 · '+lessons[index].title;
+ mobilePanel(content[0],content[1],content[2],lessons[index].kind==='sponge'?[['swipe-down','SEND THE SPONGE']]:[['tap','SHAPE'],['swipe-down','SEND AWAY']],content[3]);
+ el('status').textContent='LESSON '+(index+1)+'/'+lessons.length+' · '+lessons[index].title;
  action('watch-demo-button','Watch demonstration',async()=>{
   const current=token;button.disabled=true;
   if(!await prepareAudio()){if(current===token)button.disabled=false;return;}
@@ -72,7 +71,7 @@ function yourTurn(index,again=false){
  });
 }
 function complete(){
- panel('complete');mobilePanel('complete','Ready to serve!','All four patterns complete!<br>Listen closely. The full level is next.',[]);
+ panel('complete');mobilePanel('complete','Ready to serve!','All three patterns complete!<br>Listen closely. The full level is next.',[]);
  el('status').textContent='Tutorial complete. Ready to serve!';
  action('continue-button','Continue to the full level',()=>start('level'));
 }

@@ -1,0 +1,185 @@
+{
+  "duration": 76.85224489795918,
+  "groups": [
+    {
+      "kind": "rice",
+      "seconds": 1.3
+    },
+    {
+      "kind": "rice",
+      "seconds": 3
+    },
+    {
+      "kind": "rice",
+      "seconds": 4.7
+    },
+    {
+      "kind": "sponge",
+      "seconds": 7.0667
+    },
+    {
+      "kind": "sponge",
+      "seconds": 7.9
+    },
+    {
+      "kind": "sponge",
+      "seconds": 8.7333
+    },
+    {
+      "kind": "sponge",
+      "seconds": 9.5667
+    },
+    {
+      "kind": "sponge",
+      "seconds": 10.4
+    },
+    {
+      "kind": "triple",
+      "seconds": 12.2
+    },
+    {
+      "kind": "rice",
+      "seconds": 15.4333
+    },
+    {
+      "kind": "rice",
+      "seconds": 17.1333
+    },
+    {
+      "kind": "rice",
+      "seconds": 18.8332
+    },
+    {
+      "kind": "rice",
+      "seconds": 20.5332
+    },
+    {
+      "kind": "sponge",
+      "seconds": 22.4666
+    },
+    {
+      "kind": "sponge",
+      "seconds": 23.3332
+    },
+    {
+      "kind": "sponge",
+      "seconds": 24.1999
+    },
+    {
+      "kind": "sponge",
+      "seconds": 25.0666
+    },
+    {
+      "kind": "triple",
+      "seconds": 25.9333
+    },
+    {
+      "kind": "triple",
+      "seconds": 29.3333
+    },
+    {
+      "kind": "sponge",
+      "seconds": 32.7666
+    },
+    {
+      "kind": "sponge",
+      "seconds": 33.6332
+    },
+    {
+      "kind": "sponge",
+      "seconds": 34.4999
+    },
+    {
+      "kind": "rice",
+      "seconds": 35.9999
+    },
+    {
+      "kind": "rice",
+      "seconds": 37.7666
+    },
+    {
+      "kind": "rice",
+      "seconds": 39.4666
+    },
+    {
+      "kind": "rice",
+      "seconds": 41.1666
+    },
+    {
+      "kind": "rice",
+      "seconds": 42.8666
+    },
+    {
+      "kind": "rice",
+      "seconds": 44.5666
+    },
+    {
+      "kind": "rice",
+      "seconds": 46.2666
+    },
+    {
+      "kind": "rice",
+      "seconds": 47.9666
+    },
+    {
+      "kind": "rice",
+      "seconds": 49.6666
+    },
+    {
+      "kind": "rice",
+      "seconds": 51.4332
+    },
+    {
+      "kind": "rice",
+      "seconds": 53.1666
+    },
+    {
+      "kind": "rice",
+      "seconds": 54.8666
+    },
+    {
+      "kind": "sponge",
+      "seconds": 58.4666
+    },
+    {
+      "kind": "sponge",
+      "seconds": 59.3332
+    },
+    {
+      "kind": "sponge",
+      "seconds": 60.1999
+    },
+    {
+      "kind": "triple",
+      "seconds": 61.9333
+    },
+    {
+      "kind": "rice",
+      "seconds": 65.1665
+    },
+    {
+      "kind": "rice",
+      "seconds": 66.8665
+    },
+    {
+      "kind": "rice",
+      "seconds": 68.5665
+    },
+    {
+      "kind": "rice",
+      "seconds": 70.2665
+    },
+    {
+      "kind": "triple",
+      "seconds": 72.2
+    }
+  ],
+  "tripleSourceCutsSeconds": [
+    0,
+    1.68,
+    2.112,
+    2.573,
+    3.015,
+    3.2914285714285714
+  ]
+}

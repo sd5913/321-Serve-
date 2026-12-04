@@ -36,13 +36,12 @@ const chart = [];
 // Seconds within each supplied phrase; beat coordinates are derived without quantizing.
 const phraseSeconds = {
   rice:{charge:.60,landing:.94,keys:[1.04,1.50],cueKind:'cueRice'},
-  triple:{charge:.18,landing:1.70,launches:[.18,.65,1.18],keys:[1.84,2.2733,2.74,3.19],cueKind:'cueTriple'},
-  bounce:{charge:.015,landing:.55,bounces:[.07,.30],keys:[.61,.86],cueKind:'cueBounce'},
+  triple:{charge:.02,landing:1.495,travel:.20,launches:[.435,.855,1.295],keys:[1.680,2.112,2.573,3.015],cueKind:'cueTriple'},
   sponge:{charge:.02,landing:.35,keys:[.49],cueKind:'cueSponge'}
 };
 const phrases=Object.fromEntries(Object.entries(phraseSeconds).map(([kind,p])=>[kind,{
   ...p,charge:p.charge/BEAT,landing:p.landing/BEAT,keys:p.keys.map(t=>t/BEAT),
-  launches:p.launches?.map(t=>t/BEAT),bounces:p.bounces?.map(t=>t/BEAT),length:(p.keys.at(-1)+.25)/BEAT
+  launches:p.launches?.map(t=>t/BEAT),travel:p.travel && p.travel/BEAT,length:(p.keys.at(-1)+.25)/BEAT
 }]));
 for(let i=0;i<RICE_SCORE.groups.length;i++){
   const entry=RICE_SCORE.groups[i],phrase=phrases[entry.kind];
@@ -59,7 +58,6 @@ let END = levelEnd;
 const lessons = [
   {kind:'rice', title:'REGULAR RICE', hint:'Wait for the rice to land. Shape it, then send it away.'},
   {kind:'triple', title:'TRIPLE RICE', hint:'Shape three portions from right to left, then send them away.'},
-  {kind:'bounce', title:'BOUNCING RICE', hint:'Wait for the rice to settle. Shape it, then send it away.'},
   {kind:'sponge', title:'WATCH THE SPONGE', hint:'Send the sponge away. Do not shape it.'}
 ];
 let lessonMode = 'level', lessonIndex = -1;
@@ -85,7 +83,6 @@ async function prepareAudio() {
 
 function actionSound(kind,slot,action) {
   if(kind==='sponge')return action==='a'?'spongePinch':'spongeSlap';
-  if(kind==='bounce')return action==='a'?'bouncePinch':'bounceSlap';
   if(kind==='triple')return action==='a'?'triplePinch'+(slot+1):'tripleSlap';
   return action==='a'?'pinch':'slap';
 }
@@ -441,7 +438,7 @@ function draw(t) {
       if (batch.count === 3) {
         const launch = batch.launches?.[i] ?? batch.charge + i * ((.5-batch.charge)/3);
         if (age < launch) continue;
-        const travelTime = batch.launches ? .20/BEAT : (.5-batch.charge)/3;
+        const travelTime = batch.travel ?? (.5-batch.charge)/3;
         const u = clamp01((age-launch)/travelTime);
         x = 485 + (target-485)*easeOut(u);
         y = 450 - 35*Math.sin(Math.PI*u);
@@ -552,7 +549,7 @@ function draw(t) {
   if (playing) {
     const phase = group ? {rice:'REGULAR RICE',bounce:'BOUNCING RICE',triple:'TRIPLE RICE',sponge:'WATCH THE SPONGE'}[group.kind] : 'NEXT PATTERN';
     const phaseText = lessonMode === 'level' ? 'RICE RICE BABY · '+phase
-      : 'LESSON '+(lessonIndex+1)+'/4 · '+lessons[lessonIndex].title+' · '+(lessonMode==='demo'?'WATCH':'YOUR TURN');
+      : 'LESSON '+(lessonIndex+1)+'/'+lessons.length+' · '+lessons[lessonIndex].title+' · '+(lessonMode==='demo'?'WATCH':'YOUR TURN');
     const phaseLabel = $('phase');
     if(phaseLabel.textContent!==phaseText)phaseLabel.textContent=phaseText;
     if (next && lessonMode==='level' && LEVEL_UI_GUIDES.inputRing) {
