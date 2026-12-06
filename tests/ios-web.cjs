@@ -101,6 +101,14 @@ async function playLevel(browser, url, index) {
       });
     }, safeArea);
     const page = await context.newPage();
+    if (index === 2) {
+      await page.addInitScript(() => {
+        window.Worker = undefined; window.AudioWorkletNode = undefined; window.WebAssembly = undefined;
+      });
+      page.on('request', request => {
+        if (/supersonic|\.wasm|clockwork|\.flac|scsyndef/.test(request.url())) errors.push('Unexpected synthesis dependency: ' + request.url());
+      });
+    }
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url + 'index.html');
     await assertGameFillsViewport(page, '.game');
@@ -219,12 +227,59 @@ async function playLevel(browser, url, index) {
         const box = await grill.boundingBox();
         await grill.tap({ position: { x: box.width * side, y: box.height * 0.65 } });
         assert.equal(await page.evaluate(() => __roastGame.state.stats.hits), 1);
+        assert.equal(await page.evaluate(() => __roastGame.state.audio.mode), 'web-audio');
       }
       await assertControlsStayInSafeArea(page, '#uiPause');
       await page.locator('#uiPause').tap();
       await page.locator('#uiPaused').waitFor();
       await page.locator('#uiResume').tap();
       await page.locator('#uiPaused').waitFor({ state: 'hidden' });
+      if (index === 2) {
+        await page.waitForFunction(() => !__roastGame.state.paused && __roastGame.state.audio.audioContextState === 'running');
+        const levels = await page.evaluate(async () => {
+          const audio = __roastGame.audio;
+          await audio.stopAll();
+          const ac = audio.audioContext;
+          const sink = ac.createGain(); sink.gain.value = 0; sink.connect(ac.destination);
+          const music = ac.createAnalyser(), sfx = ac.createAnalyser();
+          music.fftSize = sfx.fftSize = 512;
+          audio.musicGain.connect(music); audio.sfxGain.connect(sfx);
+          music.connect(sink); sfx.connect(sink);
+          const energy = node => {
+            const data = new Float32Array(node.fftSize); node.getFloatTimeDomainData(data);
+            return Math.sqrt(data.reduce((sum, x) => sum + x*x, 0) / data.length);
+          };
+          const wait = () => new Promise(resolve => setTimeout(resolve, 80));
+          audio.setMix({ music: 0, sfx: 1 });
+          audio.schedulePracticeBar(audio.now(), 60/93, 0);
+          audio.sfxTorchSear(0, 'salmon', true);
+          await wait();
+          const effectsOnly = [energy(music), energy(sfx)];
+          await audio.stopAll();
+          audio.setMix({ music: 1, sfx: 0 });
+          audio.schedulePracticeBar(audio.now(), 60/93, 0);
+          audio.sfxTorchSear(0, 'salmon', true);
+          await wait();
+          const musicOnly = [energy(music), energy(sfx)];
+          await audio.stopAll();
+          audio.scheduleBgmStart(audio.now(), 10); await wait();
+          const background = energy(music);
+          audio.setMix({ muted: true }); await wait();
+          const muted = [energy(music), energy(sfx)];
+          await audio.stopAll();
+          audio.setMix({ music: 1, sfx: 1, muted: false });
+          audio.musicGain.disconnect(music); audio.sfxGain.disconnect(sfx);
+          music.disconnect(); sfx.disconnect(); sink.disconnect();
+          return { effectsOnly, musicOnly, background, muted };
+        });
+        assert.equal(levels.effectsOnly[0], 0);
+        assert(levels.effectsOnly[1] > 0.001, 'SFX plays while MUSIC is zero');
+        assert(levels.musicOnly[0] > 0.001, 'MUSIC plays while SFX is zero');
+        assert.equal(levels.musicOnly[1], 0);
+        assert(levels.background > 0.001, 'Separate MP3 background track is audible');
+        assert.deepEqual(levels.muted, [0, 0]);
+        console.log('PASS prerecorded grill music/SFX are audible and independently controlled');
+      }
     }
     assert.deepEqual(errors, []);
     console.log('PASS ' + name + ' (' + path + ')');
@@ -243,7 +298,7 @@ async function verifyGrillAudioRecovery(browser, url) {
     // Hold the boot request until after the first attempt and one reload.
     let releaseAudio;
     const held = new Promise(resolve => { releaseAudio = resolve; });
-    await page.route('**/clockwork-scsynth.wasm*', async route => {
+    await page.route('**/Kitchen*mp3*', async route => {
       await held;
       await route.continue().catch(() => {});
     });
