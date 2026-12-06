@@ -8,7 +8,7 @@ const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  for(let level=2;level<=3;level++){await page.click('#nextLevel');await page.waitForFunction(level=>document.getElementById('levelSelect').dataset.level===String(level),level)}
  await page.click('#playLevel');await page.waitForFunction(()=>window.RoastTutorial?.active,null,{timeout:30000});assert.ok(page.url().startsWith('file:'));
  await page.click('#roastLessonNext');await page.click('#roastLessonNext');await page.waitForFunction(()=>__roastGame.getTutorialState()?.phase==='demo'&&__roastGame.state.audio.ready,null,{timeout:60000});
- const debug=await page.evaluate(()=>__roastGame.state.audio);assert.equal(debug.loadedSynthDefs,17);assert.equal(debug.loadedBuffers,19);assert.equal(debug.audioContextState,'running');assert.equal(debug.metrics.engineWasmErrors,0);
+ const debug=await page.evaluate(()=>__roastGame.state.audio);assert.equal(debug.mode,'web-audio');assert.equal(debug.loadedBuffers,21);assert.equal(debug.audioContextState,'running');
  await page.click('#roastLessonSkip');await page.waitForFunction(()=>__roastGame.state.mode==='playing');
  await page.evaluate(()=>{const g=__roastGame,s=g.state.schedule.rightSlots[0];g.seekToBeat(s.notes[0].beat);(s.flameType==='blue'?g.pressD:g.pressA)()});assert.equal(await page.evaluate(()=>__roastGame.state.stats.hits),1);
  await page.click('#uiPause');await page.waitForFunction(()=>__roastGame.state.paused);await page.click('#uiResume');await page.waitForFunction(()=>!__roastGame.state.paused);

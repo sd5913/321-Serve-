@@ -2,7 +2,7 @@
   'use strict';
 
   if (location.protocol !== 'file:') {
-    import('./game.js?v=audio-loading-recovery').catch(error => {
+    import('./game.js?v=ordinary-audio-1').catch(error => {
       document.getElementById('nativeLayer').dataset.runtime = 'error';
       console.error('[Level 4 module error]', error);
     });
@@ -11,7 +11,7 @@
 
   // Classic scripts can load from file://; packed modules and audio run from local blobs.
   const runtime=document.createElement('script');
-  runtime.src='file-runtime.js?v=audio-loading-recovery';
+  runtime.src='file-runtime.js?v=ordinary-audio-1';
   runtime.onerror=()=>{
     document.getElementById('nativeLayer').dataset.runtime='error';
     document.getElementById('uiEntryMessage').textContent='The local game package is incomplete. Please extract the whole downloaded folder.';

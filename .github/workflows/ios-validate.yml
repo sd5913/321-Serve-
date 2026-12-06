@@ -67,7 +67,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$app/Info.plist")" = '321 Serve'
           for file in index.html assets/fish-beat-kitchen/index.html assets/sushi-making/index.html \
             level04/index.html to-be-continued.html menu-music.js assets/audio/menu/rolling-rhythm.mp3 \
-            tutorial-flow.js assets/ui/session-flow.js level04/vendor/supersonic/core/wasm/clockwork-scsynth.wasm; do
+            tutorial-flow.js assets/ui/session-flow.js level04/audio-web.js level04/assets/audio/torch-red-0.wav; do
             cmp "$file" "$app/public/$file"
           done
           diff -qr --exclude='cordova.js' --exclude='cordova_plugins.js' www-ios "$app/public"

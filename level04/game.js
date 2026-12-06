@@ -1,4 +1,4 @@
-import { RoastSuperSonicAudio } from './audio-supersonic.js';
+import { RoastWebAudio } from './audio-web.js';
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
@@ -201,7 +201,7 @@ let assetsReady = false;
 // ===========================================================================
 // Unified Continuous Clock — Exact FULL-BEAT Match to Kitchen Party-90bpm.mp3 (93.000 BPM)
 //
-//   Part 1 (NO main BGM — SuperSonic live 93.000 BPM kitchen groove):
+//   Part 1 (NO main BGM — prerecorded 93.000 BPM kitchen groove):
 //     Bars 0..12 (beats 0..51) : Steady kitchen groove (count-in + Salmon x2 + Squid x2)
 //     Beats 52..53             : Beat 52 gentle resolved chord + 1 beat clean breath (~1.3s)
 //                                (ZERO drum collision or speedup before Kitchen Party-90bpm.mp3!)
@@ -760,9 +760,9 @@ function resetFishForSlot(fish, species, pose, slotId, flameType = 'red') {
 }
 
 // ===========================================================================
-// SuperSonic Audio Engine + Session Clock State
+// Web Audio Playback + Session Clock State
 // ===========================================================================
-const audio = new RoastSuperSonicAudio(BGM_URL);
+const audio = new RoastWebAudio(BGM_URL);
 const IN_SHARED_SHELL =
   typeof document !== 'undefined' &&
   !!document.getElementById('levelScreen') &&
@@ -774,7 +774,7 @@ let assetError = null;
 let readyTime = 0;
 let schedule = null;
 let tutorialRun = null; // { lesson, phase, endBeat, finished, nextBar }
-let sessionStartNtp = 0;
+let sessionStartAudioTime = 0;
 let nextPracticeBarToSchedule = 0;
 let practiceEndingScheduled = false;
 let bgmScheduled = false;
@@ -850,7 +850,7 @@ function getSessionSec() {
   if (mode !== 'playing' && mode !== 'tutorial') return 0;
   if (manualSeekLock) return manualSessionSec;
   if (pausedAtSessionSec !== null) return pausedAtSessionSec;
-  return Math.max(0, audio.nowNtp() - sessionStartNtp);
+  return Math.max(0, audio.now() - sessionStartAudioTime);
 }
 
 /**
@@ -862,7 +862,7 @@ function getSessionSec() {
  */
 function getAudioOutputLatencySec() {
   if (manualSeekLock) return 0;
-  const ac = audio.sonic && audio.sonic.audioContext;
+  const ac = audio.audioContext;
   if (!ac) return 0;
   const raw = (ac.baseLatency || 0) + (ac.outputLatency || 0);
   const est = raw > 0.005 ? raw : 0.042;
@@ -924,7 +924,7 @@ async function startGame() {
     await audio.stopAll();
     if (version !== startupVersion) return;
   } catch (err) {
-    console.error('Failed to boot SuperSonic:', err);
+    console.error('Failed to load grill audio:', err);
     if (version === startupVersion) mode = 'ready';
     throw err;
   }
@@ -942,8 +942,8 @@ async function startGame() {
   resetFishForSlot(leftFish, 'salmon', 'empty', null, 'red');
   resetFishForSlot(rightFish, 'salmon', 'empty', null, 'red');
 
-  // Anchor unified session timeline 70ms ahead on SuperSonic's audio-thread NTP clock
-  sessionStartNtp = audio.nowNtp() + 0.07;
+  // Anchor unified session timeline 70ms ahead on Web Audio's sample clock
+  sessionStartAudioTime = audio.now() + 0.07;
   pumpAudioLookahead(0);
 
   mode = 'playing';
@@ -998,7 +998,7 @@ async function startTutorialRound(lessonIdx = 0, phase = 'demo') {
   resetFishForSlot(leftFish, 'salmon', 'empty', null, flameType);
   resetFishForSlot(rightFish, 'salmon', 'empty', null, flameType);
 
-  sessionStartNtp = audio.nowNtp() + 0.08;
+  sessionStartAudioTime = audio.now() + 0.08;
   pumpTutorialAudioLookahead(0);
   mode = 'tutorial';
 }
@@ -1011,7 +1011,7 @@ function pumpTutorialAudioLookahead(nowSec) {
   while (tutorialRun.nextBar < tutorialRun.totalBars) {
     const barSec = tutorialRun.nextBar * 4 * NOMINAL_BEAT;
     if (barSec > nowSec + BAR_LOOKAHEAD) break;
-    audio.schedulePracticeBar(sessionStartNtp + barSec, NOMINAL_BEAT, tutorialRun.nextBar);
+    audio.schedulePracticeBar(sessionStartAudioTime + barSec, NOMINAL_BEAT, tutorialRun.nextBar);
     tutorialRun.nextBar++;
   }
 
@@ -1023,7 +1023,7 @@ function pumpTutorialAudioLookahead(nowSec) {
       if (!slot.hopSfxScheduled && slot.hopTimeSec <= nowSec + SFX_LOOKAHEAD && slot.hopTimeSec >= nowSec - 0.05) {
         slot.hopSfxScheduled = true;
         slot.hopSfxPlayed = true;
-        audio.sfxEnterHop(pan, sessionStartNtp + slot.hopTimeSec);
+        audio.sfxEnterHop(pan, sessionStartAudioTime + slot.hopTimeSec);
       }
       if (!isRight) {
         for (let j = 0; j < slot.notes.length; j++) {
@@ -1032,12 +1032,12 @@ function pumpTutorialAudioLookahead(nowSec) {
             const turnSec = note.timeSec - (slot.turnLeadSec || TURN_LEAD_SEC);
             if (turnSec <= nowSec + SFX_LOOKAHEAD && turnSec >= nowSec - 0.05) {
               note.turnScheduled = true;
-              audio.sfxTurn(note.dir, false, sessionStartNtp + turnSec);
+              audio.sfxTurn(note.dir, false, sessionStartAudioTime + turnSec);
             }
           }
           if (!note.sfxScheduled && note.timeSec <= nowSec + SFX_LOOKAHEAD && note.timeSec >= nowSec - 0.05) {
             note.sfxScheduled = true;
-            audio.sfxTorchSear(note.idx, slot.species, false, sessionStartNtp + note.timeSec, slot.flameType);
+            audio.sfxTorchSear(note.idx, slot.species, false, sessionStartAudioTime + note.timeSec, slot.flameType);
           }
         }
       }
@@ -1062,7 +1062,7 @@ async function resumeGame() {
   const resumeSec = pausedAtSessionSec !== null ? pausedAtSessionSec : getSessionSec();
   if (audio.ready) {
     await audio.resume();
-    const ac = audio.sonic && audio.sonic.audioContext;
+    const ac = audio.audioContext;
     if (ac && ac.state !== 'running') {
       throw new Error('Audio not running');
     }
@@ -1070,18 +1070,18 @@ async function resumeGame() {
   manuallyPaused = false;
   pausedAtSessionSec = null;
   if (!manualSeekLock) {
-    sessionStartNtp = audio.nowNtp() - resumeSec + 0.06;
+    sessionStartAudioTime = audio.now() - resumeSec + 0.06;
     resetFutureScheduleFlags(resumeSec);
     if (mode === 'tutorial' && tutorialRun) {
-      tutorialRun.nextBar = Math.min(tutorialRun.totalBars, Math.ceil(resumeSec / (4 * NOMINAL_BEAT)));
+      tutorialRun.nextBar = Math.min(tutorialRun.totalBars, Math.floor(resumeSec / (4 * NOMINAL_BEAT)));
       pumpTutorialAudioLookahead(resumeSec);
     } else {
-      nextPracticeBarToSchedule = Math.min(PART1_GROOVE_BARS, Math.ceil(resumeSec / (4 * NOMINAL_BEAT)));
+      nextPracticeBarToSchedule = Math.min(PART1_GROOVE_BARS, Math.floor(resumeSec / (4 * NOMINAL_BEAT)));
       practiceEndingScheduled = resumeSec >= PART1_GROOVE_BARS * 4 * NOMINAL_BEAT;
       if (resumeSec >= BGM_START_SESSION_SEC) {
         bgmScheduled = true;
         const bgmOffset = Math.max(0, resumeSec - BGM_START_SESSION_SEC);
-        audio.scheduleBgmStart(audio.nowNtp() + 0.06, bgmOffset);
+        audio.scheduleBgmStart(audio.now() + 0.06, bgmOffset);
       } else {
         bgmScheduled = false;
       }
@@ -1125,8 +1125,8 @@ async function finishLevelAndResetToReady() {
 }
 
 /**
- * Sample-accurate lookahead scheduler into SuperSonic's WASM AudioWorklet queue:
- *   1) Part 1 steady 92.80 BPM kitchen drum groove bars (Bars 0..13)
+ * Sample-accurate lookahead scheduler into Web Audio's scheduled buffer sources:
+ *   1) Part 1 steady 93 BPM kitchen drum groove bars (Bars 0..13)
  *   2) Exact Kitchen Party-90bpm.mp3 start on the pickup into Bar 0
  *   3) Exact ON-BEAT Hop-On & Hop-Off cues for both grills (deduplicated during Unison Sprint!)
  *   4) Exact ON-BEAT Demo roast & subtle turn cues
@@ -1140,20 +1140,20 @@ function pumpAudioLookahead(nowSec) {
   while (nextPracticeBarToSchedule < PART1_GROOVE_BARS) {
     const barSessionSec = nextPracticeBarToSchedule * 4 * NOMINAL_BEAT;
     if (barSessionSec > nowSec + BAR_LOOKAHEAD) break;
-    const barNtp = sessionStartNtp + barSessionSec;
-    audio.schedulePracticeBar(barNtp, NOMINAL_BEAT, nextPracticeBarToSchedule);
+    const barAudioTime = sessionStartAudioTime + barSessionSec;
+    audio.schedulePracticeBar(barAudioTime, NOMINAL_BEAT, nextPracticeBarToSchedule);
     nextPracticeBarToSchedule++;
   }
   const endingChordSec = PART1_GROOVE_BARS * 4 * NOMINAL_BEAT; // Beat 52
   if (!practiceEndingScheduled && endingChordSec <= nowSec + BAR_LOOKAHEAD) {
     practiceEndingScheduled = true;
-    audio.schedulePracticeEndingHit(sessionStartNtp + endingChordSec);
+    audio.schedulePracticeEndingHit(sessionStartAudioTime + endingChordSec);
   }
 
   // 2) Seamless BGM launch right on the pickup before BGM Bar 0
   if (!bgmScheduled && BGM_START_SESSION_SEC <= nowSec + BAR_LOOKAHEAD) {
     bgmScheduled = true;
-    audio.scheduleBgmStart(sessionStartNtp + BGM_START_SESSION_SEC, 0);
+    audio.scheduleBgmStart(sessionStartAudioTime + BGM_START_SESSION_SEC, 0);
   }
 
   // 3) Sample-accurate ON-BEAT Hop-On and Demo Roast cues (exit hop-off is silent!)
@@ -1171,7 +1171,7 @@ function pumpAudioLookahead(nowSec) {
         if (slot.hopTimeSec <= nowSec + SFX_LOOKAHEAD && slot.hopTimeSec >= nowSec - 0.05) {
           slot.hopSfxScheduled = true;
           slot.hopSfxPlayed = true;
-          audio.sfxEnterHop(pan, sessionStartNtp + slot.hopTimeSec);
+          audio.sfxEnterHop(pan, sessionStartAudioTime + slot.hopTimeSec);
         }
       }
 
@@ -1182,13 +1182,13 @@ function pumpAudioLookahead(nowSec) {
             const turnSec = note.timeSec - (slot.turnLeadSec || TURN_LEAD_SEC);
             if (turnSec <= nowSec + SFX_LOOKAHEAD && turnSec >= nowSec - 0.05) {
               note.turnScheduled = true;
-              audio.sfxTurn(note.dir, false, sessionStartNtp + turnSec);
+              audio.sfxTurn(note.dir, false, sessionStartAudioTime + turnSec);
             }
           }
           if (!note.sfxScheduled) {
             if (note.timeSec <= nowSec + SFX_LOOKAHEAD && note.timeSec >= nowSec - 0.05) {
               note.sfxScheduled = true;
-              audio.sfxTorchSear(note.idx, slot.species, false, sessionStartNtp + note.timeSec, slot.flameType);
+              audio.sfxTorchSear(note.idx, slot.species, false, sessionStartAudioTime + note.timeSec, slot.flameType);
             }
           }
         }
@@ -2170,7 +2170,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Cleanly pause & resume SuperSonic timeline when tab loses/regains visibility
+// Cleanly pause & resume Web Audio timeline when tab loses/regains visibility
 document.addEventListener('visibilitychange', async () => {
   if (mode !== 'playing' || manualSeekLock || manuallyPaused) return;
   if (document.hidden) {
@@ -2180,16 +2180,16 @@ document.addEventListener('visibilitychange', async () => {
   } else if (pausedAtSessionSec !== null) {
     const resumeSec = pausedAtSessionSec;
     await audio.resume();
-    sessionStartNtp = audio.nowNtp() - resumeSec + 0.06;
+    sessionStartAudioTime = audio.now() - resumeSec + 0.06;
     pausedAtSessionSec = null;
     resetFutureScheduleFlags(resumeSec);
 
-    nextPracticeBarToSchedule = Math.min(PART1_GROOVE_BARS, Math.ceil(resumeSec / (4 * NOMINAL_BEAT)));
+    nextPracticeBarToSchedule = Math.min(PART1_GROOVE_BARS, Math.floor(resumeSec / (4 * NOMINAL_BEAT)));
     practiceEndingScheduled = resumeSec >= PART1_GROOVE_BARS * 4 * NOMINAL_BEAT;
     if (resumeSec >= BGM_START_SESSION_SEC) {
       bgmScheduled = true;
       const bgmOffset = Math.max(0, resumeSec - BGM_START_SESSION_SEC);
-      audio.scheduleBgmStart(audio.nowNtp() + 0.06, bgmOffset);
+      audio.scheduleBgmStart(audio.now() + 0.06, bgmOffset);
     } else {
       bgmScheduled = false;
     }
