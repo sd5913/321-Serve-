@@ -25,6 +25,9 @@ function bind(surface,{active,onTap,onSwipeUp,onSwipeDown}){
  return reset;
 }
 const isIOSApp=()=>window.Capacitor?.getPlatform?.()==='ios';
+if(isIOSApp() && /\biPhone\b/.test(navigator.userAgent)) {
+ document.documentElement.setAttribute('data-iphone-app','');
+}
 const usesTouchControls=()=>isIOSApp()||!matchMedia('(pointer:fine)').matches;
 const gameplayKeys=new Set(['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight','Space','Enter','Escape']);
 // Keep native control activation and text editing available on connected keyboards.

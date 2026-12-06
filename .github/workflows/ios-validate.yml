@@ -85,7 +85,14 @@ jobs:
           [[ "$pid" =~ ^[1-9][0-9]*$ ]]
           sleep 12
           kill -0 "$pid"
-          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/321-serve-ios-startup.png"
+          screenshot="$RUNNER_TEMP/321-serve-ios-startup.png"
+          xcrun simctl io "$device" screenshot "$screenshot"
+          width=$(sips -g pixelWidth "$screenshot" | awk '/pixelWidth:/ { print $2 }')
+          height=$(sips -g pixelHeight "$screenshot" | awk '/pixelHeight:/ { print $2 }')
+          if (( width <= height )); then
+            echo "Expected a landscape launch on iPhone, got ${width}x${height}" >&2
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: 321-serve-ios-startup
