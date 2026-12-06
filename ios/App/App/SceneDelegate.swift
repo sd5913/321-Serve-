@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 #if DEBUG
 import OSLog
+import WebKit
 #endif
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -56,6 +57,32 @@ final class GameViewController: UIViewController {
     }
 
     #if DEBUG
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard ProcessInfo.processInfo.arguments.contains("--verify-grill-audio"), let webView = game.webView else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            webView.callAsyncJavaScript("""
+                const base = new URL('/level04/', location.href);
+                const wav = new URL('assets/audio/practice-0.wav', base).href;
+                const mp3 = new URL('assets/Kitchen%20Party-90bpm.mp3', base).href;
+                const { RoastWebAudio } = await import(new URL('audio-web.js', base).href);
+                const audio = new RoastWebAudio(mp3);
+                audio._context();
+                await audio._load('practice-0', wav);
+                await audio._load('bgm', mp3);
+                return audio.buffers.get('practice-0').duration > 0 && audio.getDebugInfo().bgmDuration > 0;
+                """, arguments: [:], in: nil, in: .page) { result in
+                let logger = Logger(subsystem: "org.sd5913.321serve", category: "GrillAudio")
+                switch result {
+                case .success(let value):
+                    logger.notice("Grill bundle decoded: \(value as? Bool == true, privacy: .public)")
+                case .failure(let error):
+                    logger.error("Grill bundle failed: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         guard let window = view.window, let scene = window.windowScene, let webView = game.webView else { return }

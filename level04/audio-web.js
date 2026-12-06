@@ -15,7 +15,8 @@ export class RoastWebAudio {
     this.buffers = new Map();
     this.voices = new Set();
     this.bgmVoice = null;
-    this.bootPromise = null;
+    this.cuesPromise = null;
+    this.musicPromise = null;
     this.ready = false;
     this.lastError = null;
     this.musicVolume = 1;
@@ -44,35 +45,46 @@ export class RoastWebAudio {
   async _load(name, url) {
     if (this.buffers.has(name)) return;
     const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP ${response.status} loading ${url}`);
-    const buffer = await this.audioContext.decodeAudioData(await response.arrayBuffer());
-    this.buffers.set(name, buffer);
+    // Capacitor's iOS scheme handler serves media as a non-HTTP URLResponse.
+    // WKWebView returns its readable bytes with status 0 instead of HTTP 200.
+    const nativeMedia = window.Capacitor?.getPlatform?.() === 'ios' && response.status === 0
+      && response.type !== 'opaque' && response.type !== 'opaqueredirect';
+    if (!response.ok && !nativeMedia) throw new Error(`HTTP ${response.status} loading ${url}`);
+    const data = await response.arrayBuffer();
+    if (!data.byteLength) throw new Error(`Empty audio file: ${url}`);
+    this.buffers.set(name, await this.audioContext.decodeAudioData(data));
   }
 
-  async ensureBooted() {
-    // Resume is called before any fetch/await, in the original tap handler on iOS.
+  async preload({ includeMusic = true } = {}) {
+    this._context();
+    if (!this.cuesPromise) {
+      this.cuesPromise = Promise.all(CUES.map(name => this._load(name, `./assets/audio/${name}.wav`)))
+        .catch(error => { this.cuesPromise = null; throw error; });
+    }
+    if (includeMusic && !this.musicPromise) {
+      this.musicPromise = this._load('bgm', this.bgmUrl)
+        .catch(error => { this.musicPromise = null; throw error; });
+    }
+    try {
+      await Promise.all([this.cuesPromise, includeMusic ? this.musicPromise : null]);
+      this.ready = true;
+      this.lastError = null;
+    } catch (error) {
+      this.lastError = error;
+      throw error;
+    }
+  }
+
+  async ensureBooted(options) {
+    // Resume before the first await so the actual iOS tap can unlock audio.
     const ac = this._context();
     const unlocking = ac.state === 'running' ? Promise.resolve() : ac.resume();
-    if (!this.bootPromise) {
-      this.bootPromise = Promise.all([
-        this._load('bgm', this.bgmUrl),
-        ...CUES.map(name => this._load(name, `./assets/audio/${name}.wav`)),
-      ]).then(() => {
-        this.ready = true;
-        this.lastError = null;
-        return true;
-      }).catch(error => {
-        this.lastError = error;
-        this.bootPromise = null;
-        throw error;
-      });
-    }
-    await Promise.all([unlocking, this.bootPromise]);
+    await Promise.all([unlocking, this.preload(options)]);
     if (ac.state !== 'running') throw new Error('Tap to enable sound');
     return true;
   }
 
-  prepareAudio() { return this.ensureBooted(); }
+  prepareAudio() { return this.ensureBooted({ includeMusic: false }); }
   now() { return this.audioContext?.currentTime || 0; }
 
   _play(name, at = null, { music = false, volume = 1, rate = 1, pan = 0, offset = 0 } = {}) {
