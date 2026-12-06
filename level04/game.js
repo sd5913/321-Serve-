@@ -1,4 +1,4 @@
-import { RoastWebAudio } from './audio-web.js';
+import { RoastWebAudio } from './audio-web.js?v=ios-local-media';
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
@@ -953,7 +953,7 @@ async function startTutorialRound(lessonIdx = 0, phase = 'demo') {
   if (!assetsReady) return;
   const version = ++startupVersion;
   manuallyPaused = false;
-  await audio.ensureBooted();
+  await audio.ensureBooted({ includeMusic: false });
   if (version !== startupVersion) return;
   await audio.stopAll();
   if (version !== startupVersion) return;

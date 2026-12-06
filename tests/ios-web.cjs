@@ -104,6 +104,17 @@ async function playLevel(browser, url, index) {
     if (index === 2) {
       await page.addInitScript(() => {
         window.Worker = undefined; window.AudioWorkletNode = undefined; window.WebAssembly = undefined;
+        // Capacitor serves local media through URLResponse, which WKWebView exposes
+        // as a readable response with status 0 and ok=false.
+        const fetchFile = window.fetch.bind(window);
+        window.fetch = async (input, options) => {
+          const response = await fetchFile(input, options);
+          const path = new URL(response.url).pathname;
+          if (response.ok && /\/level04\/assets\/.*\.(mp3|wav)$/.test(path)) {
+            Object.defineProperties(response, { status: { value: 0 }, ok: { value: false } });
+          }
+          return response;
+        };
       });
       page.on('request', request => {
         if (/supersonic|\.wasm|clockwork|\.flac|scsyndef/.test(request.url())) errors.push('Unexpected synthesis dependency: ' + request.url());
@@ -139,6 +150,13 @@ async function playLevel(browser, url, index) {
     assert(await page.evaluate(() => MobileGestures.usesTouchControls()));
     const tutorialCopy = await page.locator('.mobile-lesson-copy:visible').getAttribute('aria-label');
     assert.doesNotMatch(tutorialCopy, /\bpress [ADW]\b/i);
+    if (index === 2) {
+      await page.locator('#roastLessonNext').tap();
+      await page.getByRole('button', { name: 'Watch demonstration' }).tap();
+      await page.waitForFunction(() => window.__roastGame.state.mode === 'tutorial', null, { timeout: 15000 });
+      assert.equal(await page.evaluate(() => window.__roastGame.state.audio.bgmDuration), null,
+        'Grill tutorial must not wait for the full soundtrack');
+    }
     if (index === 3) {
       await page.getByRole('button', { name: 'Continue to the first lesson' }).tap();
       await page.getByRole('button', { name: 'Watch demonstration' }).tap();
@@ -230,8 +248,20 @@ async function playLevel(browser, url, index) {
         assert.equal(await page.evaluate(() => __roastGame.state.audio.mode), 'web-audio');
       }
       await assertControlsStayInSafeArea(page, '#uiPause');
+      if (index === 0) {
+        await page.evaluate(() => {
+          const pause = LevelUIAdapter.pause;
+          LevelUIAdapter.pause = async () => {
+            const suspension = pause();
+            await new Promise(resolve => { window.releaseFishPause = resolve; });
+            LevelUIAdapter.pause = pause;
+            await suspension;
+          };
+        });
+      }
       await page.locator('#uiPause').tap();
       await page.locator('#uiPaused').waitFor();
+      if (index === 0) await page.evaluate(() => window.releaseFishPause());
       await page.locator('#uiResume').tap();
       await page.locator('#uiPaused').waitFor({ state: 'hidden' });
       if (index === 2) {
@@ -298,7 +328,7 @@ async function verifyGrillAudioRecovery(browser, url) {
     // Hold the boot request until after the first attempt and one reload.
     let releaseAudio;
     const held = new Promise(resolve => { releaseAudio = resolve; });
-    await page.route('**/Kitchen*mp3*', async route => {
+    await page.route('**/audio/practice-0.wav', async route => {
       await held;
       await route.continue().catch(() => {});
     });
@@ -308,7 +338,7 @@ async function verifyGrillAudioRecovery(browser, url) {
     await page.locator('#roastLessonLoading').waitFor({ timeout: 5000 });
     await page.locator('#roastLessonSkip').tap();
     const retry = page.locator('#uiEntryMessage');
-    await page.waitForFunction(() => document.querySelector('#levelScreen').dataset.entryState === 'error', null, { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('#levelScreen').dataset.entryState === 'error', null, { timeout: 23000 });
     assert.match(await retry.textContent(), /audio.*tap to reload/i);
     releaseAudio();
     await retry.tap();

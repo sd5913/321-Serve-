@@ -68,7 +68,12 @@ async function begin(){
  catch{if(isGrill)entryMessage('error','Game audio could not load. Tap to reload.');else entryMessage('awaiting-audio','Tap anywhere to enable sound');}
  finally{entryBusy=false;}
 }
-async function pause(){if(!started||finished||paused)return;UISounds.play('pause');paused=true;frame.inert=true;await adapter.pause();$('uiJudgment').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();}
+async function pause(){
+ if(!started||finished||paused)return;
+ UISounds.play('pause');paused=true;frame.inert=true;
+ $('uiJudgment').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();
+ try{await adapter.pause();}catch(error){console.warn('Could not suspend game audio',error);}
+}
 async function resume(){if(!paused||SessionFlow.isCounting(stage))return;hideModals();if(!await SessionFlow.countdown(stage))return;try{await adapter.resume();paused=false;frame.inert=false;frame.contentWindow.focus();}catch{$('uiPaused').hidden=false;$('uiAnnounce').textContent='Tap Resume to enable audio.';}}
 function sound(){muted=!muted;adapter?.mute(muted);$('uiSound').textContent=muted?'SOUND OFF':'SOUND ON';$('uiSound').setAttribute('aria-pressed',String(muted));UISounds.toggle();}
 function result(s){finished=true;$('uiHud').hidden=true;$('uiResults').hidden=false;hideModals();const accuracy=window.ReceiptResults.calculate({hits:s.hits,total:s.total,extra:s.offBeat||0}).accuracy;$('uiAccuracy').src=asset('result/percentages/'+String(accuracy).padStart(3,'0')+'.svg');$('uiAccuracy').alt=accuracy+'%';$('uiResultStats').textContent=`ON BEAT ${s.hits} / ${s.total} · SCORE ${s.score}`;window.ReceiptResults?.show($('uiResults'),{level,hits:s.hits,total:s.total,extra:s.offBeat||0,labels:s.judgmentLabels||s.results.map(x=>x==='hit'?'on-beat':'too-late')});$('uiResultRetry').focus({preventScroll:true});}
