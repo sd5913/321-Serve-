@@ -248,8 +248,20 @@ async function playLevel(browser, url, index) {
         assert.equal(await page.evaluate(() => __roastGame.state.audio.mode), 'web-audio');
       }
       await assertControlsStayInSafeArea(page, '#uiPause');
+      if (index === 0) {
+        await page.evaluate(() => {
+          const pause = LevelUIAdapter.pause;
+          LevelUIAdapter.pause = async () => {
+            const suspension = pause();
+            await new Promise(resolve => { window.releaseFishPause = resolve; });
+            LevelUIAdapter.pause = pause;
+            await suspension;
+          };
+        });
+      }
       await page.locator('#uiPause').tap();
       await page.locator('#uiPaused').waitFor();
+      if (index === 0) await page.evaluate(() => window.releaseFishPause());
       await page.locator('#uiResume').tap();
       await page.locator('#uiPaused').waitFor({ state: 'hidden' });
       if (index === 2) {
