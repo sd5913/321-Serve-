@@ -44,10 +44,19 @@ async function begin(){
  entryMessage('loading-countdown','Loading countdown…');
  try{await deadline(countReady,15000);}catch{entryBusy=false;entryMessage('error','Countdown could not load. Tap to retry.');return;}
  $('uiCount').src=countFiles[0];$('uiCount').alt='3';$('uiCount').hidden=false;
- let timeout;
- try{entryMessage('preparing-audio','');await Promise.race([preparingAudio,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Audio gesture needed')),700);})]);}
- catch{clearTimeout(timeout);entryBusy=false;entryMessage('awaiting-audio','Tap anywhere to enable sound');return;}
- clearTimeout(timeout);if(version!==entryVersion)return;
+ const isGrill=level===4;
+ try{
+  if(isGrill)$('uiCount').hidden=true;
+  entryMessage('preparing-audio',isGrill?'Loading game audio…':'');
+  await deadline(preparingAudio,isGrill?12000:700);
+ }catch{
+  entryBusy=false;
+  if(isGrill)entryMessage('error','Game audio could not load. Tap to reload.');
+  else entryMessage('awaiting-audio','Tap anywhere to enable sound');
+  return;
+ }
+ if(version!==entryVersion)return;
+ $('uiCount').hidden=false;
  entryMessage('countdown','');UISounds.play('count');
  for(let i=0;i<countFiles.length;i++){
   $('uiCount').src=countFiles[i];$('uiCount').alt=['3','2','1','GO!'][i];$('uiCount').dataset.step=String(i);$('uiCount').classList.toggle('is-number',i<3);$('uiAnnounce').textContent=$('uiCount').alt;
@@ -55,8 +64,8 @@ async function begin(){
   await delay(800);if(version!==entryVersion)return;
  }
  if(stage.dataset.countdownOnly==='true'){adapter.stop();$('uiCount').hidden=true;entryMessage('preview-complete','');entryBusy=false;return;}
- try{entryMessage('starting','');await adapter.start();if(version!==entryVersion)return;started=true;frame.inert=false;$('uiIntro').hidden=true;$('uiHud').hidden=false;entryMessage('playing','');frame.contentWindow.focus();}
- catch{entryMessage('awaiting-audio','Tap anywhere to enable sound');}
+ try{if(isGrill)$('uiCount').hidden=true;entryMessage('starting',isGrill?'Loading game audio…':'');await adapter.start();if(version!==entryVersion)return;started=true;frame.inert=false;$('uiIntro').hidden=true;$('uiHud').hidden=false;entryMessage('playing','');frame.contentWindow.focus();}
+ catch{if(isGrill)entryMessage('error','Game audio could not load. Tap to reload.');else entryMessage('awaiting-audio','Tap anywhere to enable sound');}
  finally{entryBusy=false;}
 }
 async function pause(){if(!started||finished||paused)return;UISounds.play('pause');paused=true;frame.inert=true;await adapter.pause();$('uiJudgment').hidden=true;$('uiPaused').hidden=false;$('uiResume').focus();}
@@ -84,7 +93,7 @@ function connectNative(){
  clearInterval(nativePoll);
  const waitReady=()=>{adapter=frame.contentWindow.LevelUIAdapter;if(!adapter){entryMessage('error','The game could not load. Tap to retry.');return;}if(adapter.error?.()){entryMessage('error','Artwork could not load. Tap to retry.');return;}if(adapter.ready()){adapter.settings?.(window.ServeSettings?.get());adapter.mute(muted);adapter.prepare().catch(()=>{});if(level===2&&frame.contentWindow.FishTutorial){$('uiIntro').hidden=true;frame.contentWindow.FishTutorial.present(begin);}else if(level===3&&frame.contentWindow.SushiTutorial){$('uiIntro').hidden=true;frame.contentWindow.SushiTutorial.present(begin);}else if(level===4&&frame.contentWindow.RoastTutorial){$('uiIntro').hidden=true;frame.contentWindow.RoastTutorial.present(begin);}else begin();return;}setTimeout(waitReady,100);};
  if(frame.contentWindow.LevelUIAdapter){waitReady();return;}
- const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=unified-results-20261203':level===4?'roast-adapter.js?v=unified-results-20261203':'sushi-adapter.js?v=approved-local-20261201-3',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
+ const script=doc.createElement('script');script.src=new URL(level===2?'fish-adapter.js?v=unified-results-20261203':level===4?'roast-adapter.js?v=audio-loading-recovery':'sushi-adapter.js?v=approved-local-20261201-3',bridgeBase).href;script.onload=waitReady;script.onerror=()=>entryMessage('error','The game could not load. Tap to retry.');doc.body.append(script);
 }
 // Unlock as part of existing navigation/Continue gestures, before asynchronous asset work.
 function tryPrepareEarly(event){

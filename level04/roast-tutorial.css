@@ -28,3 +28,21 @@
 #levelScreen[data-level="4"] {
   touch-action: none;
 }
+
+.roast-audio-message {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: .65em 1em;
+  max-width: 76%;
+  border: 0;
+  border-radius: .35em;
+  background: #00133a;
+  color: #fcebd1;
+  text-align: center;
+  font: inherit;
+}
+#roastLessonLoading { pointer-events: none; }

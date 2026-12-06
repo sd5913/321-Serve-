@@ -233,6 +233,42 @@ async function playLevel(browser, url, index) {
   }
 }
 
+async function verifyGrillAudioRecovery(browser, url) {
+  const context = await browser.newContext({
+    ...devices['iPhone 13 landscape'],
+    serviceWorkers: 'block',
+  });
+  try {
+    const page = await context.newPage();
+    // Hold the boot request until after the first attempt and one reload.
+    let releaseAudio;
+    const held = new Promise(resolve => { releaseAudio = resolve; });
+    await page.route('**/clockwork-scsynth.wasm*', async route => {
+      await held;
+      await route.continue().catch(() => {});
+    });
+    await page.goto(url + 'level04/index.html');
+    await page.locator('#roastLessonNext').tap();
+    await page.getByRole('button', { name: 'Watch demonstration' }).tap();
+    await page.locator('#roastLessonLoading').waitFor({ timeout: 5000 });
+    await page.locator('#roastLessonSkip').tap();
+    const retry = page.locator('#uiEntryMessage');
+    await page.waitForFunction(() => document.querySelector('#levelScreen').dataset.entryState === 'error', null, { timeout: 20000 });
+    assert.match(await retry.textContent(), /audio.*tap to reload/i);
+    releaseAudio();
+    await retry.tap();
+    await page.locator('#roastLessonSkip').tap();
+    await page.waitForFunction(() => ['playing', 'awaiting-audio'].includes(document.querySelector('#levelScreen').dataset.entryState));
+    if (await page.locator('#levelScreen').getAttribute('data-entry-state') === 'awaiting-audio') {
+      await retry.tap();
+    }
+    await page.waitForFunction(() => document.querySelector('#levelScreen').dataset.entryState === 'playing');
+    console.log('PASS Grill Me Maybe recovers after stalled audio and Skip');
+  } finally {
+    await context.close();
+  }
+}
+
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = 'http://127.0.0.1:' + server.address().port + '/game/';
@@ -243,6 +279,7 @@ async function playLevel(browser, url, index) {
       ...(engine === chromium && process.env.BROWSER_PATH && { executablePath: process.env.BROWSER_PATH }),
     });
     for (const index of levels.keys()) await playLevel(browser, url, index);
+    if (engine === webkit) await verifyGrillAudioRecovery(browser, url);
     console.log('PASS all four offline entries in ' + engine.name());
   } finally {
     await browser?.close();

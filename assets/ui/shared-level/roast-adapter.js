@@ -7,6 +7,24 @@
   document.head.append(style);
 
   const game = () => window.__roastGame;
+  const audioTimeoutMs = 12000;
+
+  async function withAudioDeadline(g, startup, isCurrent = () => true) {
+    let timer;
+    try {
+      return await Promise.race([
+        startup,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Grill audio loading timed out')), audioTimeoutMs);
+        }),
+      ]);
+    } catch (error) {
+      if (isCurrent()) g.stop();
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   window.LevelUIAdapter = {
     settings(values) {
@@ -31,8 +49,16 @@
     },
     async start() {
       const g = game();
-      if (!g) throw new Error('Level 4 engine not ready');
-      await g.start();
+      if (!g) throw new Error('Grill engine not ready');
+      await withAudioDeadline(g, g.start());
+    },
+    async startTutorial(lesson, mode, isCurrent) {
+      const g = game();
+      if (!g) throw new Error('Grill engine not ready');
+      await withAudioDeadline(g, (async () => {
+        await g.prepareAudio();
+        if (isCurrent()) await g.startTutorialRound(lesson, mode);
+      })(), isCurrent);
     },
     input(direction) {
       const g = game();
