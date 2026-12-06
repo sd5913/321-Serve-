@@ -60,25 +60,48 @@ final class GameViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         guard ProcessInfo.processInfo.arguments.contains("--verify-grill-audio"), let webView = game.webView else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            webView.callAsyncJavaScript("""
+        verifyGrillAudio(in: webView)
+    }
+
+    private func verifyGrillAudio(in webView: WKWebView, attemptsRemaining: Int = 15) {
+        let logger = Logger(subsystem: "org.sd5913.321serve", category: "GrillAudio")
+        webView.callAsyncJavaScript("""
+            if (location.protocol === 'about:' || window.Capacitor?.getPlatform?.() !== 'ios') return 'waiting for app';
+            let step = 'module import';
+            try {
                 const base = new URL('/level04/', location.href);
                 const wav = new URL('assets/audio/practice-0.wav', base).href;
                 const mp3 = new URL('assets/Kitchen%20Party-90bpm.mp3', base).href;
                 const { RoastWebAudio } = await import(new URL('audio-web.js', base).href);
                 const audio = new RoastWebAudio(mp3);
-                audio._context();
+                step = 'decoder setup';
+                // Byte decoding is independent of user-gesture playback permission.
+                audio.audioContext = new OfflineAudioContext(2, 1, 48000);
+                step = 'practice WAV';
                 await audio._load('practice-0', wav);
+                step = 'soundtrack MP3';
                 await audio._load('bgm', mp3);
-                return audio.buffers.get('practice-0').duration > 0 && audio.getDebugInfo().bgmDuration > 0;
-                """, arguments: [:], in: nil, in: .page) { result in
-                let logger = Logger(subsystem: "org.sd5913.321serve", category: "GrillAudio")
-                switch result {
-                case .success(let value):
-                    logger.notice("Grill bundle decoded: \(value as? Bool == true, privacy: .public)")
-                case .failure(let error):
-                    logger.error("Grill bundle failed: \(error.localizedDescription, privacy: .public)")
+                const valid = audio.buffers.get('practice-0').duration > 0 && audio.getDebugInfo().bgmDuration > 0;
+                return valid ? 'decoded' : 'zero audio duration';
+            } catch (error) {
+                return `${step}: ${error.name}: ${error.message}`;
+            }
+            """, arguments: [:], in: nil, in: .page) { [weak self] result in
+            switch result {
+            case .success(let value):
+                let outcome = value as? String ?? "missing result"
+                if outcome == "waiting for app", attemptsRemaining > 1 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                        self?.verifyGrillAudio(in: webView, attemptsRemaining: attemptsRemaining - 1)
+                    }
+                } else if outcome == "decoded" {
+                    logger.notice("Grill bundle decoded: true")
+                } else {
+                    logger.error("Grill bundle failed: \(outcome, privacy: .public)")
                 }
+            case .failure(let error):
+                let details = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
+                logger.error("Grill bundle failed: \(details, privacy: .public)")
             }
         }
     }
