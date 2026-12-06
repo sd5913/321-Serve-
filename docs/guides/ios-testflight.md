@@ -1,6 +1,6 @@
 # iOS and TestFlight for 321 Serve
 
-The iOS target uses Capacitor 8 and bundles the same root [index.html](../../index.html) that players open in a browser. The Xcode display name is **321 Serve**, and the bundle ID is **`org.sd5913.321serve`**. The app supports iOS 17 and later and loads its assets from its own bundle.
+The iOS target uses Capacitor 8 and bundles the same root [index.html](../../index.html) that players open in a browser. The Xcode display name is **321 Serve**, and the bundle ID is **`org.sd5913.321serve`**. The app targets **iOS 16.4 and later** and loads its assets from its own bundle. Grill Me Maybe requires WebAssembly SIMD for its bundled SuperSonic audio engine; [WebKit added SIMD in iOS 16.4](https://webkit.org/blog/13966/webkit-features-in-safari-16-4/#javascript-and-webassembly). Capacitor’s lower minimum does not remove this requirement.
 
 ## Build and play locally
 
@@ -21,7 +21,7 @@ Run the **App** scheme on an iPhone simulator. From **Select level**, start each
 | Grill Me Maybe | `level04/index.html` |
 | Rice Rice Baby | `index.html` (fourth menu card) |
 
-Try each tutorial, skip into play, then pause and resume. The final rice receipt leads to `to-be-continued.html`. Repeat on a physical iPhone in airplane mode with Wi-Fi off. Listen for menu and gameplay audio, check tap/swipe timing, then background and reopen the app. The simulator check verifies the bundle contents, installs and launches the app, and captures startup. The separate mobile Chromium and WebKit checks serve only Capacitor's copied files and block outside requests. They verify the menu music, four playable entries, rice touch/audio and the last receipt transition. Audible output, physical input latency and iOS audio interruptions require the device check.
+Try each tutorial, skip into play, then pause and resume. The final rice receipt leads to `to-be-continued.html`. Repeat on a physical iPhone in airplane mode with Wi-Fi off. Listen for menu and gameplay audio, check tap/swipe timing, then background and reopen the app. The simulator check verifies the bundle contents, installs and launches the app, and captures startup. The separate mobile Chromium and WebKit checks serve only Capacitor's copied files and block outside requests. They verify the menu music, four playable entries, rice touch/audio and the last receipt transition. Audible output, physical input latency and iOS audio interruptions require the device check. On an iOS 16 device, verify that TestFlight installs the build, then start both the Grill Me Maybe tutorial and the level and check that its beat and tap timing work offline. A newer simulator does not establish iOS 16 compatibility.
 
 [stage-ios.mjs](../../scripts/stage-ios.mjs) stages tracked web scripts, styles, music, production HTML and runtime asset types under `assets/` and `level04/`. It preserves their relative paths, including the grill audio worklet, WebAssembly and samples. Add an entry if a level introduces a new HTML page, asset directory or file type. Run `npm run ios:sync` and `npm run test:ios-web` from the repository root. Use the checked-in iOS target when syncing the web bundle. The PR workflow has read-only access and runs unsigned.
 

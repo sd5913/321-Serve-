@@ -4,6 +4,7 @@ set -euo pipefail
 # Resolve the pinned Swift package before exposing any Apple signing material.
 npm ci --ignore-scripts
 npm run ios:sync
+node --test tests/ios-deployment-target.test.mjs
 xcodebuild -version
 sdk=$(xcrun --sdk iphoneos --show-sdk-version)
 (( ${sdk%%.*} >= 26 ))
