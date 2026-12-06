@@ -768,6 +768,7 @@ const IN_SHARED_SHELL =
   !!document.getElementById('levelScreen') &&
   document.body?.dataset?.standalone === 'true';
 
+let startupVersion = 0;
 let mode = 'loading'; // 'loading' | 'ready' | 'booting' | 'playing' | 'tutorial' | 'finished'
 let assetError = null;
 let readyTime = 0;
@@ -913,15 +914,18 @@ function resetFutureScheduleFlags(fromSec) {
 
 async function startGame() {
   if (!assetsReady || mode === 'booting') return;
+  const version = ++startupVersion;
   mode = 'booting';
   manuallyPaused = false;
 
   try {
     await audio.ensureBooted();
+    if (version !== startupVersion) return;
     await audio.stopAll();
+    if (version !== startupVersion) return;
   } catch (err) {
     console.error('Failed to boot SuperSonic:', err);
-    mode = 'ready';
+    if (version === startupVersion) mode = 'ready';
     throw err;
   }
 
@@ -947,9 +951,12 @@ async function startGame() {
 
 async function startTutorialRound(lessonIdx = 0, phase = 'demo') {
   if (!assetsReady) return;
+  const version = ++startupVersion;
   manuallyPaused = false;
   await audio.ensureBooted();
+  if (version !== startupVersion) return;
   await audio.stopAll();
+  if (version !== startupVersion) return;
 
   const flameType = lessonIdx === 0 ? 'red' : 'blue';
   const side = phase === 'demo' ? 'left' : 'right';
@@ -1084,6 +1091,7 @@ async function resumeGame() {
 }
 
 async function stopGame() {
+  startupVersion++;
   manuallyPaused = false;
   pausedAtSessionSec = null;
   manualSeekLock = false;

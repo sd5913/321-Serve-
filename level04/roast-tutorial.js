@@ -36,6 +36,8 @@
         `<button id="roastLessonSettings" class="tutorial-pause-settings" aria-label="Settings"><img src="${elementsBase}buttons/unified/settings-pause.svg" alt="SETTINGS"></button>` +
       `</div>` +
     `</div>` +
+    `<p id="roastLessonLoading" class="roast-audio-message" role="status" hidden>Loading game audio…</p>` +
+    `<button type="button" id="roastLessonReload" class="roast-audio-message" hidden>Game audio could not load. Tap to reload.</button>` +
     `<span class="ui-sr-only" id="roastLessonStatus" role="status"></span>`;
 
   stage.append(layer);
@@ -102,6 +104,8 @@
       'roastLessonTurn',
       'roastLessonDots',
       'roastLessonFeedback',
+      'roastLessonLoading',
+      'roastLessonReload',
     ]) {
       $(id).hidden = true;
     }
@@ -197,6 +201,8 @@
   async function begin(mode) {
     panel(mode);
     const current = version;
+    const isCurrent = () => active && current === version;
+    $('roastLessonLoading').hidden = false;
     const next = $('roastLessonNext');
     next.disabled = true;
     lastEventId = '';
@@ -204,12 +210,10 @@
     roundToken = { lesson, mode, version: current };
 
     try {
-      await window.LevelUIAdapter.prepare();
-      const g = game();
-      if (!g || current !== version || !active) return;
-      await g.startTutorialRound(lesson, mode);
-      if (current !== version || !active) return;
+      await window.LevelUIAdapter.startTutorial(lesson, mode, isCurrent);
+      if (!isCurrent()) return;
 
+      $('roastLessonLoading').hidden = true;
       $('roastLessonDemo').hidden = mode !== 'demo';
       $('roastLessonPause').hidden = false;
       const dotCount = 4;
@@ -224,7 +228,7 @@
     } catch {
       if (current === version && active) {
         explain(lesson);
-        $('roastLessonStatus').textContent = 'Tap Watch Demo to enable sound.';
+        $('roastLessonReload').hidden = false;
       }
     }
   }
@@ -374,6 +378,7 @@
 
   $('roastLessonBack').onclick = () => goHome(true);
   $('roastLessonSkip').onclick = finish;
+  $('roastLessonReload').onclick = () => location.reload();
   $('roastLessonPause').onclick = pause;
   $('roastLessonResume').onclick = resume;
   $('roastLessonRestart').onclick = finish;
