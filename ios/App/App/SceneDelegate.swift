@@ -1,5 +1,8 @@
 import UIKit
 import Capacitor
+#if DEBUG
+import OSLog
+#endif
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -49,6 +52,16 @@ final class GameViewController: UIViewController {
         ])
         game.didMove(toParent: self)
     }
+
+    #if DEBUG
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let scene = view.window?.windowScene else { return }
+        let landscape = scene.interfaceOrientation.isLandscape && view.bounds.width > view.bounds.height
+        Logger(subsystem: "org.sd5913.321serve", category: "LaunchLayout")
+            .notice("Landscape game viewport: \(landscape, privacy: .public)")
+    }
+    #endif
 
     override var childForStatusBarStyle: UIViewController? { game }
     override var childForStatusBarHidden: UIViewController? { game }
