@@ -85,10 +85,17 @@ jobs:
           [[ "$pid" =~ ^[1-9][0-9]*$ ]]
           sleep 12
           kill -0 "$pid"
-          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/321-serve-ios-startup.png"
+          screenshot="$RUNNER_TEMP/321-serve-ios-startup.png"
+          xcrun simctl io "$device" screenshot "$screenshot"
+          layout=$(xcrun simctl spawn "$device" log show --last 5m --style compact \
+            --predicate 'subsystem == "org.sd5913.321serve" AND category == "LaunchLayout"' |
+            awk '/Landscape game viewport:/ { message = $0 } END { print message }')
+          echo "$layout"
+          [[ "$layout" == *'Landscape game viewport: true' ]]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
         with:
           name: 321-serve-ios-startup
           path: ${{ runner.temp }}/321-serve-ios-startup.png
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7

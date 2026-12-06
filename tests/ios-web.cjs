@@ -4,7 +4,7 @@ const { createReadStream } = require('node:fs');
 const { stat } = require('node:fs/promises');
 const { createServer } = require('node:http');
 const { extname, resolve, sep } = require('node:path');
-const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { chromium, devices, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const publicDir = resolve(process.argv[2] || 'ios/App/App/public');
 const types = {
@@ -57,10 +57,18 @@ async function swipe(page, x, y, dy) {
   }
 }
 
+async function assertGameFillsViewport(page, stageSelector) {
+  const stage = await page.locator(stageSelector).boundingBox();
+  assert(stage, `Expected a visible ${stageSelector}`);
+  const viewport = page.viewportSize();
+  assert.deepEqual(stage, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+}
+
 async function playLevel(browser, url, index) {
   const [name, path, skip] = levels[index];
   const context = await browser.newContext({
     viewport: { width: 844, height: 390 }, deviceScaleFactor: 2,
+    userAgent: devices['iPhone 13'].userAgent,
     hasTouch: true, isMobile: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   });
   try {
@@ -77,6 +85,7 @@ async function playLevel(browser, url, index) {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url + 'index.html');
+    await assertGameFillsViewport(page, '.game');
     if (index === 0) {
       const policy = page.getByRole('link', { name: 'Privacy Policy', exact: true });
       await policy.waitFor({ state: 'visible', timeout: 5000 });
@@ -93,6 +102,7 @@ async function playLevel(browser, url, index) {
     await page.locator('#selectedLevelTitle').evaluate(img => img.decode());
     await page.locator('#playLevel').tap();
     await page.locator(skip).waitFor();
+    await assertGameFillsViewport(page, index === 3 ? '.game' : '#levelScreen');
     assert.equal(new URL(page.url()).pathname, new URL(path, url).pathname);
     assert(await page.evaluate(() => MobileGestures.usesTouchControls()));
     const tutorialCopy = await page.locator('.mobile-lesson-copy:visible').getAttribute('aria-label');

@@ -76,3 +76,25 @@
 .fish-tutorial[data-phase="complete"] .mobile-lesson-panel>.mobile-lesson-eyebrow{top:65%}
 #tutorial[data-stage="complete"] .mobile-lesson-panel>.mobile-lesson-copy,
 .fish-tutorial[data-phase="complete"] .mobile-lesson-panel>.mobile-lesson-copy{top:76%;height:15%}
+
+/* The native iPhone window supplies the safe-area viewport. */
+html[data-iphone-app],
+html[data-iphone-app] body {
+  height: 100%;
+  overflow: hidden;
+}
+html[data-iphone-app] body > main {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  padding: 0;
+}
+html[data-iphone-app] body > main > :is(.game, .level-screen) {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+html[data-iphone-app] body > main > footer,
+html[data-iphone-app] body > footer {
+  display: none;
+}
