@@ -91,7 +91,7 @@ jobs:
             --predicate 'subsystem == "org.sd5913.321serve" AND category == "LaunchLayout"' |
             awk '/Landscape game viewport:/ { message = $0 } END { print message }')
           echo "$layout"
-          [[ "$layout" == *'Landscape game viewport: true' ]]
+          [[ "$layout" == *'Landscape game viewport: true, fills window: true' ]]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:

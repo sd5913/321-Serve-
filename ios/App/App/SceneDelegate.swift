@@ -44,11 +44,13 @@ final class GameViewController: UIViewController {
         view.addSubview(gameView)
 
         let safeArea = view.safeAreaLayoutGuide
+        // On iPhone the web layout keeps controls inside the safe area.
+        let edgeToEdge = traitCollection.userInterfaceIdiom == .phone
         NSLayoutConstraint.activate([
-            gameView.topAnchor.constraint(equalTo: safeArea.topAnchor),
-            gameView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-            gameView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
-            gameView.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor),
+            gameView.topAnchor.constraint(equalTo: edgeToEdge ? view.topAnchor : safeArea.topAnchor),
+            gameView.leadingAnchor.constraint(equalTo: edgeToEdge ? view.leadingAnchor : safeArea.leadingAnchor),
+            gameView.trailingAnchor.constraint(equalTo: edgeToEdge ? view.trailingAnchor : safeArea.trailingAnchor),
+            gameView.bottomAnchor.constraint(equalTo: edgeToEdge ? view.bottomAnchor : safeArea.bottomAnchor),
         ])
         game.didMove(toParent: self)
     }
@@ -56,10 +58,11 @@ final class GameViewController: UIViewController {
     #if DEBUG
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        guard let scene = view.window?.windowScene else { return }
+        guard let window = view.window, let scene = window.windowScene, let webView = game.webView else { return }
         let landscape = scene.interfaceOrientation.isLandscape && view.bounds.width > view.bounds.height
+        let fillsWindow = webView.convert(webView.bounds, to: window) == window.bounds
         Logger(subsystem: "org.sd5913.321serve", category: "LaunchLayout")
-            .notice("Landscape game viewport: \(landscape, privacy: .public)")
+            .notice("Landscape game viewport: \(landscape, privacy: .public), fills window: \(fillsWindow, privacy: .public)")
     }
     #endif
 

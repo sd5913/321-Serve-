@@ -30,12 +30,12 @@
 .mobile-lesson-panel{top:7%!important}
 /* One frame inset for all gameplay and navigation controls. */
 :root{--hud-frame-inset:7%;--hud-safe-right:var(--hud-frame-inset);--hud-safe-edge:var(--hud-frame-inset)}
-.pause-button,.ui-pause,.fish-tutorial-pause{right:var(--hud-frame-inset)!important;top:var(--hud-frame-inset)!important}
-.tutorial-back,.shared-page-back,.ui-back{left:var(--hud-frame-inset)!important;bottom:var(--hud-frame-inset)!important}
-#skipTutorial,#fishLessonSkip,.tutorial-skip{right:var(--hud-frame-inset)!important;bottom:var(--hud-frame-inset)!important}
-#tutorialContinue,.fish-tutorial-next,.beat-hud,.tutorial-beat-hud,.ui-beat-hud{bottom:var(--hud-frame-inset)!important}
-#startSettings,#levelSettings,.unified-settings-icon{right:var(--hud-frame-inset)!important;bottom:var(--hud-frame-inset)!important}
-.serve-combo{left:var(--hud-frame-inset)!important}
+.pause-button,.ui-pause,.fish-tutorial-pause{right:var(--hud-frame-right,var(--hud-frame-inset))!important;top:var(--hud-frame-top,var(--hud-frame-inset))!important}
+.tutorial-back,.shared-page-back,.ui-back{left:var(--hud-frame-left,var(--hud-frame-inset))!important;bottom:var(--hud-frame-bottom,var(--hud-frame-inset))!important}
+#skipTutorial,#fishLessonSkip,.tutorial-skip{right:var(--hud-frame-right,var(--hud-frame-inset))!important;bottom:var(--hud-frame-bottom,var(--hud-frame-inset))!important}
+#tutorialContinue,.fish-tutorial-next,.beat-hud,.tutorial-beat-hud,.ui-beat-hud{bottom:var(--hud-frame-bottom,var(--hud-frame-inset))!important}
+#startSettings,#levelSettings,.unified-settings-icon{right:var(--hud-frame-right,var(--hud-frame-inset))!important;bottom:var(--hud-frame-bottom,var(--hud-frame-inset))!important}
+.serve-combo{left:var(--hud-frame-left,var(--hud-frame-inset))!important}
 
 /* Match pause geometry while preserving the approved settings content scale. */
 .settings-panel,#uiSettingsPanel .ui-panel{width:var(--hud-panel-width)!important;aspect-ratio:670/760!important;transform:none!important}
