@@ -77,7 +77,17 @@
 #tutorial[data-stage="complete"] .mobile-lesson-panel>.mobile-lesson-copy,
 .fish-tutorial[data-phase="complete"] .mobile-lesson-panel>.mobile-lesson-copy{top:76%;height:15%}
 
-/* The native iPhone window supplies the safe-area viewport. */
+/* The iPhone game paints to the window edges. Only controls need safe-area insets. */
+html[data-iphone-app] {
+  --game-safe-top: env(safe-area-inset-top, 0px);
+  --game-safe-right: env(safe-area-inset-right, 0px);
+  --game-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --game-safe-left: env(safe-area-inset-left, 0px);
+  --hud-frame-top: max(var(--hud-frame-inset), var(--game-safe-top));
+  --hud-frame-right: max(var(--hud-frame-inset), var(--game-safe-right));
+  --hud-frame-bottom: max(var(--hud-frame-inset), var(--game-safe-bottom));
+  --hud-frame-left: max(var(--hud-frame-inset), var(--game-safe-left));
+}
 html[data-iphone-app],
 html[data-iphone-app] body {
   height: 100%;
@@ -97,4 +107,26 @@ html[data-iphone-app] body > main > :is(.game, .level-screen) {
 html[data-iphone-app] body > main > footer,
 html[data-iphone-app] body > footer {
   display: none;
+}
+html[data-iphone-app] .start-screen {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+html[data-iphone-app] .order-carousel {
+  inset: var(--game-safe-top) var(--game-safe-right) var(--game-safe-bottom) var(--game-safe-left);
+}
+html[data-iphone-app] .home-privacy {
+  left: max(2.3%, var(--game-safe-left));
+  bottom: max(4.4%, var(--game-safe-bottom));
+  padding: 0;
+  background: transparent;
+  font-size: 11px;
+  text-decoration: none;
+}
+html[data-iphone-app] .home-privacy span {
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--cream);
+  text-decoration: underline;
 }

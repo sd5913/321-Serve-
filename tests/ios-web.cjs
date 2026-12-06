@@ -64,6 +64,19 @@ async function assertGameFillsViewport(page, stageSelector) {
   assert.deepEqual(stage, { x: 0, y: 0, width: viewport.width, height: viewport.height });
 }
 
+const safeArea = { left: 64, right: 64, top: 0, bottom: 36 };
+
+async function assertControlsStayInSafeArea(page, selector) {
+  const viewport = page.viewportSize();
+  for (const control of await page.locator(selector).all()) {
+    const box = await control.boundingBox();
+    assert(box, `Expected a visible control matching ${selector}`);
+    assert(box.x >= safeArea.left && box.x + box.width <= viewport.width - safeArea.right
+      && box.y >= safeArea.top && box.y + box.height <= viewport.height - safeArea.bottom,
+      `Control crosses the simulated iPhone safe area: ${JSON.stringify(box)}`);
+  }
+}
+
 async function playLevel(browser, url, index) {
   const [name, path, skip] = levels[index];
   const context = await browser.newContext({
@@ -77,15 +90,25 @@ async function playLevel(browser, url, index) {
       errors.push('External request: ' + route.request().url());
       return route.abort();
     });
-    await context.addInitScript(() => {
+    await context.addInitScript(insets => {
       window.Capacitor = { getPlatform: () => 'ios' };
       const matchMedia = window.matchMedia.bind(window);
       window.matchMedia = query => query === '(pointer:fine)' ? { matches: true } : matchMedia(query);
-    });
+      document.addEventListener('DOMContentLoaded', () => {
+        for (const [edge, inset] of Object.entries(insets)) {
+          document.documentElement.style.setProperty(`--game-safe-${edge}`, `${inset}px`);
+        }
+      });
+    }, safeArea);
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url + 'index.html');
     await assertGameFillsViewport(page, '.game');
+    await assertGameFillsViewport(page, '.start-screen');
+    const privacyLabel = await page.locator('.home-privacy span').boundingBox();
+    const privacyTouchArea = await page.locator('.home-privacy').boundingBox();
+    assert(privacyTouchArea.height >= 44 && privacyLabel.height < 26);
+    await assertControlsStayInSafeArea(page, '#startSettings, .home-privacy');
     if (index === 0) {
       const policy = page.getByRole('link', { name: 'Privacy Policy', exact: true });
       await policy.waitFor({ state: 'visible', timeout: 5000 });
@@ -96,6 +119,7 @@ async function playLevel(browser, url, index) {
       await page.waitForURL(url + 'index.html');
     }
     await page.locator('#start').tap();
+    await assertControlsStayInSafeArea(page, '#previousLevel, #nextLevel, #levelBack, #levelSettings');
     await page.waitForFunction(() => menuMusic.currentTime > 0 && !menuMusic.paused);
     if (index) await page.locator('[data-level-dot="' + (index + 1) + '"]').tap();
     assert.equal(await page.locator('#selectedLevelTitle').getAttribute('alt'), name);
@@ -151,6 +175,7 @@ async function playLevel(browser, url, index) {
         delete audio.currentTime;
         clockOrigin = audio.currentTime - elapsed;
       });
+      await assertControlsStayInSafeArea(page, '#pause');
       await page.locator('#pause').tap();
       await page.locator('#resume').tap();
       await page.waitForFunction(() => state === 'playing' && audio.state === 'running');
@@ -158,6 +183,7 @@ async function playLevel(browser, url, index) {
       await page.locator('#results.rcp-ready .rcp-next').tap();
       await page.waitForURL(url + 'to-be-continued.html*');
       await page.locator('.message svg').waitFor();
+      await assertGameFillsViewport(page, '.continued');
     } else {
       // A real second gesture is requested while the larger audio banks initialize.
       const state = () => document.querySelector('#levelScreen').dataset.entryState;
@@ -194,6 +220,7 @@ async function playLevel(browser, url, index) {
         await grill.tap({ position: { x: box.width * side, y: box.height * 0.65 } });
         assert.equal(await page.evaluate(() => __roastGame.state.stats.hits), 1);
       }
+      await assertControlsStayInSafeArea(page, '#uiPause');
       await page.locator('#uiPause').tap();
       await page.locator('#uiPaused').waitFor();
       await page.locator('#uiResume').tap();
